@@ -28,7 +28,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 3fd3aa604480b4b01bd3fe7ea3407443, type: 3}
+        m_Texture: {fileID: 2800000, guid: 4f786b5faa25bf3418ebd3d5f89ab7c3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -48,7 +48,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 0d48a6c431c4d459da5b3fc86e08dd25, type: 3}
+        m_Texture: {fileID: 2800000, guid: 4f4137d22f51cd6488cc75c03d022e7c, type: 3}
         m_Scale: {x: 0.5, y: 0.5}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -86,19 +86,19 @@ Material:
     - _EnableExternalAlpha: 0
     - _FlipbookMode: 0
     - _FresnelPower: 5.18
-    - _Gloss: 1.9
+    - _Gloss: 6.3
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
     - _LightingEnabled: 1
     - _Metallic: 0
     - _Mode: 0
-    - _NormalScale: 1.64
+    - _NormalScale: 1.31
     - _OcclusionStrength: 1
     - _Parallax: 0.02
-    - _RimIntensity: 0.31
+    - _RimIntensity: 0.58
     - _RimPower: 2.99
-    - _Shine: 1.18
+    - _Shine: 2.9
     - _SmoothnessTextureChannel: 0
     - _SoftParticlesEnabled: 0
     - _SoftParticlesFarFadeDistance: 1
@@ -111,7 +111,7 @@ Material:
     - _StencilReadMask: 255
     - _StencilWriteMask: 255
     - _TextureStretch: 1.9
-    - _TriplanarScale: 0.24
+    - _TriplanarScale: 0.32
     - _UVSec: 0
     - _ZOffsetFactor: 0
     - _ZOffsetUnits: 0
@@ -121,7 +121,7 @@ Material:
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _FinalColor: {r: 0.9716981, g: 0.6856001, b: 0.38042897, a: 1}
+    - _FinalColor: {r: 0.62284505, g: 0.17254901, b: 1, a: 1}
     - _Flip: {r: 1, g: 1, b: 1, a: 1}
     - _LightColor: {r: 1, g: 1, b: 1, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
