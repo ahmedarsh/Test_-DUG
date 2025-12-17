@@ -52,7 +52,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -277,6 +277,7 @@ MonoBehaviour:
   _normalColorFadeDuration: 0.4
   _errorColor: {r: 1, g: 0, b: 0.33789968, a: 1}
   _highlightColor: {r: 0, g: 0.5264244, b: 1, a: 1}
+  _hintColor: {r: 0, g: 1, b: 0, a: 1}
   _errorColorFadeDuration: 0.5
   OutNodeLength: 20
 --- !u!120 &1039783462558184029
