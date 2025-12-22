@@ -19,6 +19,8 @@ namespace ArrowsPuzzle
 
         [SerializeField, Required] private LevelManager _levelManager;
 
+        [SerializeField] private SnakeHoleCoordinator _coordinator;
+
         #endregion
 
         #region Public properties
@@ -61,6 +63,7 @@ namespace ArrowsPuzzle
             EventManager.GamePlay.OnGamePlay += GamePlay_OnGamePlay;
             EventManager.GamePlay.OnNeedHint += GamePlay_OnNeedHint;
             EventManager.GamePlay.OnHinted += GamePlay_OnHinted;
+            EventManager.GamePlay.OnUpperFailNoSpace += GamePlay_OnUpperFailNoSpace;
         }
 
         private void GamePlay_OnHinted(Arrow arrow)
@@ -69,6 +72,15 @@ namespace ArrowsPuzzle
             {
                 arrow.Hint();
             }
+        }
+
+        private void GamePlay_OnUpperFailNoSpace()
+        {
+            if (IsGameCompleted || IsGameOver)
+                return;
+
+            IsGameOver = true;
+            EventManager.GamePlay.OnGameOverEvent();
         }
 
         private void GamePlay_OnNeedHint()
@@ -114,6 +126,13 @@ namespace ArrowsPuzzle
             _gamePlay.OnArrowHit += _gamePlay_OnArrowHit;
             _gamePlay.OnArrowCleared += _gamePlay_OnArrowCleared;
             Level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
+            
+            // Find coordinator if not assigned
+            if (_coordinator == null)
+            {
+                _coordinator = FindObjectOfType<SnakeHoleCoordinator>();
+            }
+            
             EventManager.GamePlay.OnGameStartedEvent(this);
 
             yield return null;
@@ -168,11 +187,31 @@ namespace ArrowsPuzzle
             {
                 return;
             }
-            if (_mapManager.IsLevelCleared())
+            if (IsLevelCleared())
             {
                 IsGameCompleted = true;
                 EventManager.GamePlay.OnGameCompletedEvent();
             }
+        }
+
+        /// <summary>
+        /// Checks if level is cleared: all arrows removed, coordinator resolved, storage empty
+        /// </summary>
+        private bool IsLevelCleared()
+        {
+            // Check if all arrows are removed from map
+            if (_mapManager.Arrows.Count != 0)
+            {
+                return false;
+            }
+
+            // Check if coordinator has resolved all removed snakes
+            if (_coordinator != null && !_coordinator.IsAllResolved)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         private void _gamePlay_OnArrowHit(Arrow arrow)

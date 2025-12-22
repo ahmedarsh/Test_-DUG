@@ -24,6 +24,10 @@ namespace ArrowsPuzzle
 
         private Arrow _currentArrow = null;
 
+        private SnakeHoleCoordinator _coordinator;
+
+        private BorderWaypoints _borderWaypoints;
+
         #endregion
 
         #region Public properties
@@ -46,6 +50,8 @@ namespace ArrowsPuzzle
         {
             _mapManager = _gameManager.MapManager;
             _camera = Camera.main;
+            _coordinator = FindObjectOfType<SnakeHoleCoordinator>();
+            _borderWaypoints = FindObjectOfType<BorderWaypoints>();
         }
 
         private float _holdTime = 0;
@@ -124,9 +130,34 @@ namespace ArrowsPuzzle
             if (can)
             {
                 _mapManager.RemoveArrow(arrow);
+                
                 _mapManager.ShowArrowDots(arrow);
                 arrow.Normal();
-                arrow.GoForward(ArrowGoForwardCallback);
+                
+                // Get target from coordinator (hole or storage)
+                Transform targetTransform = null;
+                if (_coordinator != null)
+                {
+                    targetTransform = _coordinator.RegisterRemovedSnakeAndGetTarget(arrow);
+                }
+                
+                // Move via borders to target
+                if (targetTransform != null && _borderWaypoints != null)
+                {
+                    arrow.MoveToHoleViaBorders(targetTransform, _borderWaypoints, ArrowGoForwardCallback);
+                }
+                else if (_borderWaypoints == null)
+                {
+                    // Fallback: use old movement if borders not set up
+                    Debug.LogWarning("BorderWaypoints not found! Using old movement system.");
+                    arrow.GoForward(ArrowGoForwardCallback);
+                }
+                else
+                {
+                    // No target (storage full, will fail) - still move via borders to a default position
+                    // Or use old movement as fallback
+                    arrow.GoForward(ArrowGoForwardCallback);
+                }
             }
             else
             {

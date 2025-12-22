@@ -65,6 +65,47 @@ namespace ArrowsPuzzle
             [EventAutoGen("enable")]
             public static event Action<bool> OnEnableInteraction;
 
+            [EventAutoGen("occupied", "openSlots", "totalSlots")]
+            public static event Action<int, int, int> OnStorageChanged;
+
+            [EventAutoGen]
+            public static event Action OnStorageUnlockSuggested;
+
+            [EventAutoGen("colorId")]
+            public static event Action<int> OnSnakeEnteredHole;
+
+            [EventAutoGen("colorId", "slotIndex")]
+            public static event Action<int, int> OnSnakeStored;
+
+            [EventAutoGen]
+            public static event Action OnUpperFailNoSpace;
+
+            // Temporary invocation methods until auto-generation runs
+            public static void OnStorageChangedEvent(int occupied, int openSlots, int totalSlots)
+            {
+                OnStorageChanged?.Invoke(occupied, openSlots, totalSlots);
+            }
+
+            public static void OnStorageUnlockSuggestedEvent()
+            {
+                OnStorageUnlockSuggested?.Invoke();
+            }
+
+            public static void OnSnakeEnteredHoleEvent(int colorId)
+            {
+                OnSnakeEnteredHole?.Invoke(colorId);
+            }
+
+            public static void OnSnakeStoredEvent(int colorId, int slotIndex)
+            {
+                OnSnakeStored?.Invoke(colorId, slotIndex);
+            }
+
+            public static void OnUpperFailNoSpaceEvent()
+            {
+                OnUpperFailNoSpace?.Invoke();
+            }
+
         }
     }
 }
