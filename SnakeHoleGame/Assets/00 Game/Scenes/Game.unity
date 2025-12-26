@@ -520,6 +520,7 @@ Transform:
   - {fileID: 1137861059}
   - {fileID: 2068185193}
   - {fileID: 2126619341}
+  - {fileID: 1951486716}
   m_Father: {fileID: 1153039946}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &519420028
@@ -659,6 +660,50 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+--- !u!1 &670518420
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 670518422}
+  - component: {fileID: 670518421}
+  m_Layer: 0
+  m_Name: StreamingAssetsLevelLoader
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &670518421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 670518420}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e6d553310ed545ba91f5bb495c328bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &670518422
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 670518420}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &782719779
 GameObject:
   m_ObjectHideFlags: 0
@@ -1058,6 +1103,11 @@ MonoBehaviour:
   _levelParent: {fileID: 172555230}
   _levelParentOffset: {x: 0, y: 1}
   _lineRendererHighlight: {fileID: 1613605895}
+  _snakePrefab: {fileID: 5047158961667663917, guid: 68d68f581b17e4de0b3ca7f7fa3a7881, type: 3}
+  parentTransform: {fileID: 1951486716}
+  outNodeLength: 0
+  colorId: 0
+  isNewSystem: 1
 --- !u!114 &1153039948
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1112,6 +1162,8 @@ MonoBehaviour:
   _gamePlay: {fileID: 1194116117}
   _levelManager: {fileID: 1194116118}
   _coordinator: {fileID: 1572643341}
+  _levelBuilder: {fileID: 0}
+  _useNewSystem: 1
 --- !u!4 &1194116116
 Transform:
   m_ObjectHideFlags: 0
@@ -1154,6 +1206,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _levelCollection: {fileID: 11400000, guid: c7c3e6a4eb9f4204b84b8909ffce4dba, type: 2}
+  _streamingAssetsLoader: {fileID: 0}
+  _useNewSystem: 1
 --- !u!1 &1219951208
 GameObject:
   m_ObjectHideFlags: 0
@@ -1800,6 +1854,65 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e4629b49c6c2a429cb24aaa2edf2082c, type: 3}
+--- !u!1 &1572113374
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1572113376}
+  - component: {fileID: 1572113375}
+  m_Layer: 0
+  m_Name: SnakeHoleLevelBuilder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1572113375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1572113374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c0f58c8fb54434b88036c7dbf4e6b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _snakeEntityPrefab: {fileID: 0}
+  _snakeHeadPrefab: {fileID: 0}
+  _snakeBodyPrefab: {fileID: 0}
+  _snakeTailPrefab: {fileID: 0}
+  _wallPrefab: {fileID: 0}
+  _mapManager: {fileID: 0}
+  _coordinator: {fileID: 0}
+  _holesManager: {fileID: 0}
+  _storageManager: {fileID: 0}
+  _levelParent: {fileID: 0}
+  _wallsParent: {fileID: 0}
+  _gridOrigin: {x: 0, y: 0, z: 0}
+  _gridY: 0
+  _colorLibrary: {fileID: 0}
+  _autoGenerateHoles: 1
+--- !u!4 &1572113376
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1572113374}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1572643340
 GameObject:
   m_ObjectHideFlags: 0
@@ -2142,6 +2255,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2126619341}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1951486715
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1951486716}
+  m_Layer: 0
+  m_Name: Snakes Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1951486716
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1951486715}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 172555230}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2016718647
 GameObject:
@@ -3438,3 +3582,5 @@ SceneRoots:
   - {fileID: 6647410265775311587}
   - {fileID: 2704844941791338657}
   - {fileID: 7787687091374452970}
+  - {fileID: 1572113376}
+  - {fileID: 670518422}

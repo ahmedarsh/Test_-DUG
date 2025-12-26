@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1054040458622245869
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2802823195725325007}
+  - component: {fileID: 4495983655420550018}
+  - component: {fileID: 5919228626596768514}
+  - component: {fileID: 713880123917368644}
+  - component: {fileID: 5047158961667663917}
+  m_Layer: 0
+  m_Name: Snake
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2802823195725325007
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1054040458622245869}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4495983655420550018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1054040458622245869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa711eba37444aedab1a7ece5a02dd3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _nodeCount: 20
+  _segmentLength: 0.5
+  _constraintIterations: 10
+  _damping: 0.95
+  _lockTail: 0
+--- !u!114 &5919228626596768514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1054040458622245869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82dda5f7403db4e159b9dda2ce91cdac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _snakeRope: {fileID: 4495983655420550018}
+  _moveSpeed: 1
+  _useFixedUpdate: 0
+--- !u!114 &713880123917368644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1054040458622245869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c97b4237a006a40f7b130074bf74b2ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _snakeRope: {fileID: 4495983655420550018}
+  _headPrefab: {fileID: 6648910277917872646, guid: 687d00b5102b945618f9a05d50556164, type: 3}
+  _bodyPrefab: {fileID: 9168435475207777470, guid: 9b46fa8561a5c45b583df7b84a9607cc, type: 3}
+  _tailPrefab: {fileID: 6002568806383500964, guid: 763446dc7a3d3442da98e90b6a5b81d0, type: 3}
+  _snakeMaterial: {fileID: -79283865330143673, guid: 443c8b098e4051447a20d2b02b7aab57, type: 3}
+  _snakeColor: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &5047158961667663917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1054040458622245869}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a2dc9d4e0cb24867b8b4e3a46b6fed9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _snakeController: {fileID: 5919228626596768514}
+  _snakeRope: {fileID: 4495983655420550018}
+  _colorId: 0
+  _facingDirection: 0
+  _moveSpeed: 1

@@ -23,6 +23,7 @@ namespace ArrowsPuzzle
         private Camera _camera;
 
         private Arrow _currentArrow = null;
+        private IMovableSnake _currentMovable = null;
 
         private SnakeHoleCoordinator _coordinator;
 
@@ -74,12 +75,12 @@ namespace ArrowsPuzzle
             }
 
             //first tap
-            if (_currentArrow == null && Input.GetMouseButtonDown(0))
+            if (_currentMovable == null && Input.GetMouseButtonDown(0))
             {
                 FirstTapHandler();
             }
 
-            if (_currentArrow != null)
+            if (_currentMovable != null)
             {
                 TapOrHoldHandler();
             }
@@ -87,10 +88,30 @@ namespace ArrowsPuzzle
 
         private void FirstTapHandler()
         {
+            // Check for UI blocking
+            if (UnityEngine.EventSystems.EventSystem.current != null && 
+                UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
+
             var position = _camera.ScreenToWorldPoint(Input.mousePosition);
             position.z = 0;
             _holdTime = 0;
+            
+            // Try unified click check first
+            IMovableSnake movable;
+            if (_mapManager.CheckClickMovable(position, out movable))
+            {
+                _currentMovable = movable;
+                _currentArrow = movable as Arrow; // For backward compatibility
+            }
+            else
+            {
+                // Fallback to old system
             _mapManager.CheckClickArrow(position, out _currentArrow);
+                _currentMovable = _currentArrow;
+            }
         }
 
         private void TapOrHoldHandler()
@@ -99,8 +120,13 @@ namespace ArrowsPuzzle
             if (_holdTime > _holdArrowThreshold)
             {
                 _isHolding = true;
-                _currentArrow.Highlight();
-                EventManager.GamePlay.OnArrowHighlightEvent(_currentArrow);
+                Arrow arrow = _currentMovable as Arrow;
+                if (arrow != null)
+                {
+                    arrow.Highlight();
+                    EventManager.GamePlay.OnArrowHighlightEvent(arrow);
+                }
+                // TODO: Add snake highlight if needed
             }
 
             if (Input.GetMouseButtonUp(0))
@@ -109,60 +135,110 @@ namespace ArrowsPuzzle
                 if (_isHolding)
                 {
                     _isHolding = false;
-                    _currentArrow.UnHighlight();
-                    EventManager.GamePlay.OnArrowUnHighlightEvent(_currentArrow);
+                    Arrow arrow = _currentMovable as Arrow;
+                    if (arrow != null)
+                    {
+                        arrow.UnHighlight();
+                        EventManager.GamePlay.OnArrowUnHighlightEvent(arrow);
+                    }
                 }
-                else //quick tap and release an arrow action
+                else //quick tap and release action
                 {
-                    _currentArrow.Normal();
-                    Go(_currentArrow);
+                    Arrow arrow = _currentMovable as Arrow;
+                    if (arrow != null)
+                    {
+                        arrow.Normal();
+                    }
+                    Go(_currentMovable);
                 }
                 _holdTime = 0;
                 _currentArrow = null;
+                _currentMovable = null;
             }
         }
 
         #endregion
 
-        private void Go(Arrow arrow)
+        private void Go(IMovableSnake movable)
         {
-            var can = _mapManager.ArrowCanGo(arrow, out var hitId, out var hitNode);
+            var can = _mapManager.MovableCanGo(movable, out var hitId, out var hitNode);
             if (can)
             {
-                _mapManager.RemoveArrow(arrow);
+                _mapManager.RemoveMovable(movable);
                 
-                _mapManager.ShowArrowDots(arrow);
+                _mapManager.ShowMovableDots(movable);
+                
+                Arrow arrow = movable as Arrow;
+                if (arrow != null)
+                {
                 arrow.Normal();
+                }
                 
                 // Get target from coordinator (hole or storage)
                 Transform targetTransform = null;
                 if (_coordinator != null)
                 {
-                    targetTransform = _coordinator.RegisterRemovedSnakeAndGetTarget(arrow);
+                    targetTransform = _coordinator.RegisterRemovedSnakeAndGetTarget(movable);
                 }
                 
                 // Move via borders to target
                 if (targetTransform != null && _borderWaypoints != null)
                 {
-                    arrow.MoveToHoleViaBorders(targetTransform, _borderWaypoints, ArrowGoForwardCallback);
+                    movable.RouteToHoleViaBorders(targetTransform, _borderWaypoints, MovableGoForwardCallback);
                 }
                 else if (_borderWaypoints == null)
                 {
                     // Fallback: use old movement if borders not set up
                     Debug.LogWarning("BorderWaypoints not found! Using old movement system.");
-                    arrow.GoForward(ArrowGoForwardCallback);
+                    if (arrow != null)
+                    {
+                        arrow.GoForward((a) => MovableGoForwardCallback(movable));
+                    }
+                    else
+                    {
+                        // For SnakeEntity, use direct movement
+                        MovableGoForwardCallback(movable);
+                    }
                 }
                 else
                 {
-                    // No target (storage full, will fail) - still move via borders to a default position
-                    // Or use old movement as fallback
-                    arrow.GoForward(ArrowGoForwardCallback);
+                    // No target (storage full, will fail)
+                    if (arrow != null)
+                    {
+                        arrow.GoForward((a) => MovableGoForwardCallback(movable));
+                    }
+                    else
+                    {
+                        MovableGoForwardCallback(movable);
+                    }
                 }
             }
             else
             {
-                var other = _mapManager.Arrows[hitId];
+                // Handle hit
+                Arrow arrow = movable as Arrow;
+                if (arrow != null)
+                {
+                    Arrow other = null;
+                    if (_mapManager.Arrows != null && _mapManager.Arrows.ContainsKey(hitId))
+                    {
+                        other = _mapManager.Arrows[hitId];
+                    }
+                    if (other != null)
+                    {
                 ArrowHit(arrow, hitNode, other);
+                    }
+                }
+                else
+                {
+                    // Snake hit - for now just show error
+                    SnakeEntity snake = movable as SnakeEntity;
+                    if (snake != null)
+                    {
+                        // TODO: Add snake error feedback
+                        Debug.LogWarning($"Snake {snake.ID} cannot move - blocked at {hitNode}");
+                    }
+                }
             }
         }
 
@@ -171,6 +247,21 @@ namespace ArrowsPuzzle
             arrow.gameObject.SetActive(false);
             OnArrowCleared?.Invoke(arrow);
             _currentArrow = null;
+            _currentMovable = null;
+        }
+
+        private void MovableGoForwardCallback(IMovableSnake movable)
+        {
+            movable.gameObject.SetActive(false);
+            
+            Arrow arrow = movable as Arrow;
+            if (arrow != null)
+            {
+                OnArrowCleared?.Invoke(arrow);
+            }
+            
+            _currentArrow = null;
+            _currentMovable = null;
         }
 
         private void ArrowHit(Arrow arrow, Vector2Int hitNode, Arrow other)
@@ -193,6 +284,7 @@ namespace ArrowsPuzzle
         public void Clear()
         {
             _currentArrow = null;
+            _currentMovable = null;
             _holdTime = 0;
             _isHolding = false;
         }

@@ -23,7 +23,7 @@ namespace ArrowsPuzzle
 
         #region Private properties
 
-        private Queue<Arrow> _removedSnakesQueue = new Queue<Arrow>();
+        private Queue<IMovableSnake> _removedSnakesQueue = new Queue<IMovableSnake>();
 
         private bool _isProcessing = false;
 
@@ -79,18 +79,18 @@ namespace ArrowsPuzzle
         /// Registers a snake that has been removed from the map and determines its target (hole or storage)
         /// Returns the target transform for border movement, or null if going to storage
         /// </summary>
-        public Transform RegisterRemovedSnakeAndGetTarget(Arrow arrow)
+        public Transform RegisterRemovedSnakeAndGetTarget(IMovableSnake snake)
         {
-            if (arrow == null)
+            if (snake == null)
                 return null;
 
-            int colorId = arrow.ColorId;
+            int colorId = snake.ColorId;
             
             // Check if there's a matching hole available
             if (_holesManager.TryReserveTopHole(colorId, out Hole reservedHole))
             {
                 // Found matching hole - return hole transform for border movement
-                _removedSnakesQueue.Enqueue(arrow);
+                _removedSnakesQueue.Enqueue(snake);
                 
                 // Start processing if not already processing
                 if (!_isProcessing)
@@ -103,7 +103,7 @@ namespace ArrowsPuzzle
             else
             {
                 // No matching hole - will go to storage
-                _removedSnakesQueue.Enqueue(arrow);
+                _removedSnakesQueue.Enqueue(snake);
                 
                 // Start processing if not already processing
                 if (!_isProcessing)
@@ -117,11 +117,19 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
+        /// Legacy method for backward compatibility (Arrow)
+        /// </summary>
+        public Transform RegisterRemovedSnakeAndGetTarget(Arrow arrow)
+        {
+            return RegisterRemovedSnakeAndGetTarget((IMovableSnake)arrow);
+        }
+
+        /// <summary>
         /// Legacy method for backward compatibility
         /// </summary>
         public void RegisterRemovedSnake(Arrow arrow)
         {
-            RegisterRemovedSnakeAndGetTarget(arrow);
+            RegisterRemovedSnakeAndGetTarget((IMovableSnake)arrow);
         }
 
         /// <summary>
@@ -206,7 +214,7 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            Arrow nextSnake = _removedSnakesQueue.Dequeue();
+            IMovableSnake nextSnake = _removedSnakesQueue.Dequeue();
             
             if (nextSnake == null)
             {
@@ -236,15 +244,16 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Processes storage for a snake
         /// </summary>
-        private void ProcessStorageForSnake(Arrow nextSnake)
+        private void ProcessStorageForSnake(IMovableSnake nextSnake)
         {
             int colorId = nextSnake.ColorId;
             
-            // Try to store
-            if (_storageManager.TryStore(nextSnake))
+            // Try to store (convert to Arrow if needed)
+            Arrow arrowSnake = nextSnake as Arrow;
+            if (arrowSnake != null && _storageManager.TryStore(arrowSnake))
             {
                 // Successfully stored
-                EventManager.GamePlay.OnSnakeStoredEvent(colorId, GetSnakeStorageIndex(nextSnake));
+                EventManager.GamePlay.OnSnakeStoredEvent(colorId, GetSnakeStorageIndex(arrowSnake));
                 
                 // After storing, check if any stored snake (including this one) can now enter a hole
                 // This handles the case where a newly stored snake matches a hole
@@ -290,13 +299,18 @@ namespace ArrowsPuzzle
             // Release from storage
             _storageManager.Release(storedArrow);
             
-            // Move via borders to hole
+            // Move via borders to hole using IMovableSnake interface
+            IMovableSnake snake = storedArrow;
             if (_borderWaypoints != null)
             {
-                storedArrow.MoveToHoleViaBorders(hole.transform, _borderWaypoints, (arrow) =>
+                snake.RouteToHoleViaBorders(hole.transform, _borderWaypoints, (movedSnake) =>
                 {
-                    // Arrow reached hole, now enter it
-                    EnterHole(arrow, hole);
+                    // Snake reached hole, now enter it
+                    Arrow arrowSnake = movedSnake as Arrow;
+                    if (arrowSnake != null)
+                    {
+                        EnterHole(arrowSnake, hole);
+                    }
                 });
             }
             else
@@ -309,19 +323,23 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Makes a snake enter a hole with animation
-        /// Arrow should already be at hole position from border movement
+        /// Snake should already be at hole position from border movement
         /// </summary>
-        private void EnterHole(Arrow arrow, Hole hole)
+        private void EnterHole(IMovableSnake snake, Hole hole)
         {
-            if (arrow == null || hole == null)
+            if (snake == null || hole == null)
             {
                 _isProcessing = false;
                 ProcessNextRemovedSnake();
                 return;
             }
 
-            int colorId = arrow.ColorId;
+            int colorId = snake.ColorId;
             
+            // Convert to Arrow if needed (Hole.EnterHole currently expects Arrow)
+            Arrow arrow = snake as Arrow;
+            if (arrow != null)
+            {
             // Arrow should already be at hole position from border movement
             // Just trigger the hole entry animation
             hole.EnterHole(arrow, () =>
@@ -336,6 +354,18 @@ namespace ArrowsPuzzle
                 // Continue processing queue (will check stored snakes first, then next removed snake)
                 ProcessQueue();
             });
+            }
+            else
+            {
+                // For SnakeEntity, we need to handle entry differently
+                // For now, deactivate and complete (can be enhanced later)
+                snake.gameObject.SetActive(false);
+                _holesManager.ConsumeReservedHole(hole);
+                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorId);
+                
+                _isProcessing = false;
+                ProcessQueue();
+            }
         }
 
         /// <summary>

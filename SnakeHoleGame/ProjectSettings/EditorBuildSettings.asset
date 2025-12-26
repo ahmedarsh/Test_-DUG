@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/00 Game/Scenes/Game.unity
     guid: 2cda990e2423bbf4892e6590ba056729
+  - enabled: 1
+    path: Assets/00 Game/Scenes/Level Editor.unity
+    guid: 369846125254940ce933957a4e049697
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 62e3e0f26086aeb4c90784b0feba51f4, type: 2}

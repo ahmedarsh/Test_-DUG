@@ -1,0 +1,50 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ArrowsPuzzle
+{
+    /// <summary>
+    /// Serializable data model for Snake Hole level
+    /// Updated to group snakes as entities and include holes
+    /// </summary>
+    [Serializable]
+    public class SnakeHoleLevelData
+    {
+        public int rows;
+        public int cols;
+        public float cellSize = 1f;
+        public float gap = 0.1f;
+        public List<SnakeData> snakes = new List<SnakeData>();
+        public List<WallData> walls = new List<WallData>();
+        public List<HoleData> holes = new List<HoleData>();
+        public int[] holeThresholds = new int[] { 20, 40, 60, 80 };
+        public int[] snakeThresholds = new int[] { 20, 40, 60, 80 };
+        public List<int> levelColorIds = new List<int>(); // Allowed colors for this level
+        public bool autoColorMode = false; // Manual (false) or Auto (true) color mode
+    }
+
+    [Serializable]
+    public class SnakeData
+    {
+        public int snakeId;
+        public int colorId;
+        public List<GridPos> cells = new List<GridPos>(); // Ordered from head to tail
+    }
+
+    [Serializable]
+    public class WallData
+    {
+        public int row;
+        public int col;
+    }
+
+    [Serializable]
+    public class HoleData
+    {
+        public int column; // 0..2
+        public int row;    // 0..N (0 = top row)
+        public int colorId;
+    }
+}
+

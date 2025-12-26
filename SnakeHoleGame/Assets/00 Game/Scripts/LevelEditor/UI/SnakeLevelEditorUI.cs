@@ -1,0 +1,696 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+namespace ArrowsPuzzle
+{
+    /// <summary>
+    /// Main UI controller for level editor
+    /// Handles save/load buttons and level name input
+    /// </summary>
+    public class SnakeLevelEditorUI : MonoBehaviour
+    {
+        #region Serialize properties
+
+        [Header("References")]
+        [SerializeField] private SnakeGridManager _gridManager;
+        [SerializeField] private TMP_InputField _levelNameInput;
+        [SerializeField] private Button _saveButton;
+        [SerializeField] private Button _loadButton;
+        [SerializeField] private Button _clearButton;
+        [SerializeField] private Button _validateButton;
+        [SerializeField] private TextMeshProUGUI _statusText;
+
+        [Header("Grid Size Controls")]
+        [SerializeField] private TMP_InputField _rowsInput;
+        [SerializeField] private TMP_InputField _colsInput;
+        [SerializeField] private Button _applyGridSizeButton;
+
+        [Header("Confirmation Dialog")]
+        [SerializeField] private GameObject _confirmDialog;
+        [SerializeField] private TextMeshProUGUI _confirmMessageText;
+        [SerializeField] private Button _confirmYesButton;
+        [SerializeField] private Button _confirmNoButton;
+
+        [Header("Holes Editor")]
+        [SerializeField] private HolesEditorController _holesEditor;
+        [SerializeField] private Button _generateHolesButton;
+        [SerializeField] private Button _addHoleButton;
+        [SerializeField] private Button _removeHoleButton;
+        [SerializeField] private Button _openHolesPanelButton; // New button to open validation panel
+        [SerializeField] private Transform _holesListContainer;
+        [SerializeField] private GameObject _holeSlotUIPrefab;
+        [SerializeField] private TextMeshProUGUI _validationText;
+        [SerializeField] private GameObject _validationPanel;
+
+        [Header("Auto Color Assignment")]
+        [SerializeField] private Toggle _autoColorModeToggle;
+        [SerializeField] private GameObject _manualColorPanel; // Panel with SnakeColorButton(s)
+        [SerializeField] private Button _autoAssignColorsButton;
+        [SerializeField] private Transform _levelColorSelectionContainer; // Container for color checkboxes
+        [SerializeField] private GameObject _colorTogglePrefab; // Prefab for color selection toggle
+
+        #endregion
+
+        #region Private properties
+
+        private bool _holesPanelVisible = false;
+        private bool _autoColorMode = false;
+        private List<int> _levelColorIds = new List<int>();
+        private int[] _snakeThresholds = new int[] { 20, 40, 60, 80 };
+        private int[] _holeThresholds = new int[] { 20, 40, 60, 80 };
+
+        #endregion
+
+        #region Private properties
+
+        private int _pendingRows;
+        private int _pendingCols;
+
+        #endregion
+
+        #region Unity messages
+
+        private void Awake()
+        {
+            if (_gridManager == null)
+                _gridManager = FindObjectOfType<SnakeGridManager>();
+
+            if (_saveButton != null)
+                _saveButton.onClick.AddListener(OnSaveClicked);
+
+            if (_loadButton != null)
+                _loadButton.onClick.AddListener(OnLoadClicked);
+
+            if (_clearButton != null)
+                _clearButton.onClick.AddListener(OnClearClicked);
+
+            if (_validateButton != null)
+                _validateButton.onClick.AddListener(OnValidateClicked);
+
+            if (_levelNameInput != null)
+                _levelNameInput.text = "Level_1";
+
+            // Grid size controls
+            if (_rowsInput != null)
+            {
+                _rowsInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+                _rowsInput.text = _gridManager != null ? _gridManager.Rows.ToString() : "10";
+                _rowsInput.onEndEdit.AddListener(OnRowsInputChanged);
+            }
+
+            if (_colsInput != null)
+            {
+                _colsInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+                _colsInput.text = _gridManager != null ? _gridManager.Cols.ToString() : "10";
+                _colsInput.onEndEdit.AddListener(OnColsInputChanged);
+            }
+
+            if (_applyGridSizeButton != null)
+                _applyGridSizeButton.onClick.AddListener(OnApplyGridSizeClicked);
+
+            // Confirmation dialog
+            if (_confirmDialog != null)
+                _confirmDialog.SetActive(false);
+
+            if (_confirmYesButton != null)
+                _confirmYesButton.onClick.AddListener(OnConfirmYesClicked);
+
+            if (_confirmNoButton != null)
+                _confirmNoButton.onClick.AddListener(OnConfirmNoClicked);
+
+            // Holes editor
+            if (_holesEditor == null)
+                _holesEditor = FindObjectOfType<HolesEditorController>();
+
+            if (_generateHolesButton != null)
+                _generateHolesButton.onClick.AddListener(OnGenerateHolesClicked);
+
+            if (_addHoleButton != null)
+                _addHoleButton.onClick.AddListener(OnAddHoleClicked);
+
+            if (_removeHoleButton != null)
+                _removeHoleButton.onClick.AddListener(OnRemoveHoleClicked);
+
+            if (_openHolesPanelButton != null)
+                _openHolesPanelButton.onClick.AddListener(OnOpenHolesPanelClicked);
+
+            // Auto color assignment
+            if (_autoColorModeToggle != null)
+                _autoColorModeToggle.onValueChanged.AddListener(OnAutoColorModeChanged);
+
+            if (_autoAssignColorsButton != null)
+                _autoAssignColorsButton.onClick.AddListener(OnAutoAssignColorsClicked);
+
+            // Initialize color mode
+            UpdateColorModeUI();
+
+            // Subscribe to holes changed event
+            if (_holesEditor != null)
+            {
+                _holesEditor.OnHolesChanged += () => UpdateHolesListUI();
+                _holesEditor.OnHolesChanged += () => UpdateHoleValidation(showPanel: false);
+            }
+
+            // Hide validation panel initially
+            if (_validationPanel != null)
+                _validationPanel.SetActive(false);
+
+            // Initialize level color selection UI
+            InitializeLevelColorSelection();
+        }
+
+        private void OnDestroy()
+        {
+            // Unsubscribe from event
+            if (_holesEditor != null)
+            {
+                _holesEditor.OnHolesChanged -= UpdateHolesListUI;
+            }
+        }
+
+        #endregion
+
+        #region Private methods
+
+        private void OnSaveClicked()
+        {
+            if (_gridManager == null)
+                return;
+
+            string levelName = _levelNameInput != null ? _levelNameInput.text : "Level_1";
+            if (string.IsNullOrEmpty(levelName))
+            {
+                UpdateStatus("Error: Level name is empty!", Color.red);
+                return;
+            }
+
+            // Validate holes before saving
+            if (_holesEditor != null)
+            {
+                Dictionary<int, string> errors;
+                bool holesValid = _holesEditor.ValidateHolesMatchSnakes(out errors);
+                if (!holesValid)
+                {
+                    string errorMsg = "Cannot save: Hole validation failed:\n";
+                    foreach (var error in errors.Values)
+                    {
+                        errorMsg += error + "\n";
+                    }
+                    UpdateStatus(errorMsg.TrimEnd(), Color.red);
+                    return;
+                }
+            }
+
+            _gridManager.SaveLevel(levelName, _levelColorIds, _autoColorMode, _snakeThresholds, _holeThresholds);
+            UpdateStatus($"Level '{levelName}' saved successfully!", Color.green);
+        }
+
+        private void OnLoadClicked()
+        {
+            if (_gridManager == null)
+                return;
+
+            string levelName = _levelNameInput != null ? _levelNameInput.text : "Level_1";
+            if (string.IsNullOrEmpty(levelName))
+            {
+                UpdateStatus("Error: Level name is empty!", Color.red);
+                return;
+            }
+
+            _gridManager.LoadLevel(levelName);
+            
+            // Load auto color mode settings
+            _levelColorIds = new List<int>(_gridManager.LoadedLevelColorIds);
+            _autoColorMode = _gridManager.LoadedAutoColorMode;
+            _snakeThresholds = _gridManager.LoadedSnakeThresholds;
+            _holeThresholds = _gridManager.LoadedHoleThresholds;
+            
+            // Update UI
+            if (_autoColorModeToggle != null)
+                _autoColorModeToggle.isOn = _autoColorMode;
+            UpdateColorModeUI();
+            RefreshLevelColorSelection();
+            
+            UpdateStatus($"Level '{levelName}' loaded successfully!", Color.green);
+            
+            // Show validation panel after loading
+            UpdateHoleValidation(showPanel: true);
+        }
+
+        private void OnClearClicked()
+        {
+            if (_gridManager != null)
+            {
+                _gridManager.ClearAll();
+            }
+
+            // Also clear holes
+            if (_holesEditor != null)
+            {
+                _holesEditor.ClearAllHoles();
+            }
+
+            UpdateStatus("All placements and holes cleared!", Color.yellow);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        private void OnValidateClicked()
+        {
+            if (_gridManager == null)
+                return;
+
+            string errorMessage;
+            bool isValid = _gridManager.ValidateSnakes(out errorMessage);
+
+            // Also validate holes
+            if (_holesEditor != null)
+            {
+                Dictionary<int, string> holeErrors;
+                bool holesValid = _holesEditor.ValidateHolesMatchSnakes(out holeErrors);
+                if (!holesValid)
+                {
+                    isValid = false;
+                    foreach (var error in holeErrors.Values)
+                    {
+                        errorMessage += "\n" + error;
+                    }
+                }
+            }
+
+            if (isValid)
+            {
+                UpdateStatus("Validation: ✓ All snakes and holes are valid!", Color.green);
+            }
+            else
+            {
+                UpdateStatus($"Validation: ✗ {errorMessage}", Color.red);
+            }
+        }
+
+        private void UpdateStatus(string message, Color color)
+        {
+            if (_statusText != null)
+            {
+                _statusText.text = message;
+                _statusText.color = color;
+            }
+            Debug.Log(message);
+        }
+
+        private void OnRowsInputChanged(string value)
+        {
+            // Validate on change
+            if (int.TryParse(value, out int rows))
+            {
+                rows = Mathf.Clamp(rows, 2, 40);
+                if (_rowsInput != null && _rowsInput.text != rows.ToString())
+                {
+                    _rowsInput.text = rows.ToString();
+                }
+            }
+        }
+
+        private void OnColsInputChanged(string value)
+        {
+            // Validate on change
+            if (int.TryParse(value, out int cols))
+            {
+                cols = Mathf.Clamp(cols, 2, 40);
+                if (_colsInput != null && _colsInput.text != cols.ToString())
+                {
+                    _colsInput.text = cols.ToString();
+                }
+            }
+        }
+
+        private void OnApplyGridSizeClicked()
+        {
+            if (_gridManager == null)
+            {
+                UpdateStatus("Error: GridManager not found!", Color.red);
+                return;
+            }
+
+            // Parse input values
+            int newRows = 10;
+            int newCols = 10;
+
+            if (_rowsInput != null && !string.IsNullOrEmpty(_rowsInput.text))
+            {
+                if (!int.TryParse(_rowsInput.text, out newRows))
+                {
+                    UpdateStatus("Error: Invalid rows value!", Color.red);
+                    return;
+                }
+            }
+
+            if (_colsInput != null && !string.IsNullOrEmpty(_colsInput.text))
+            {
+                if (!int.TryParse(_colsInput.text, out newCols))
+                {
+                    UpdateStatus("Error: Invalid cols value!", Color.red);
+                    return;
+                }
+            }
+
+            // Clamp values
+            newRows = Mathf.Clamp(newRows, 2, 40);
+            newCols = Mathf.Clamp(newCols, 2, 40);
+
+            // Update input fields if clamped
+            if (_rowsInput != null)
+                _rowsInput.text = newRows.ToString();
+            if (_colsInput != null)
+                _colsInput.text = newCols.ToString();
+
+            // Try to rebuild (will return false if confirmation needed)
+            bool rebuilt = _gridManager.RebuildGrid(newRows, newCols, confirmIfContentExists: true);
+            
+            if (!rebuilt)
+            {
+                // Show confirmation dialog
+                _pendingRows = newRows;
+                _pendingCols = newCols;
+                ShowConfirmationDialog($"Rebuilding grid will clear all snakes and walls. Continue?");
+            }
+            else
+            {
+                UpdateStatus($"Grid resized to {newRows}x{newCols}", Color.green);
+            }
+        }
+
+        private void ShowConfirmationDialog(string message)
+        {
+            if (_confirmDialog != null)
+            {
+                _confirmDialog.SetActive(true);
+                if (_confirmMessageText != null)
+                {
+                    _confirmMessageText.text = message;
+                }
+            }
+        }
+
+        private void HideConfirmationDialog()
+        {
+            if (_confirmDialog != null)
+            {
+                _confirmDialog.SetActive(false);
+            }
+        }
+
+        private void OnConfirmYesClicked()
+        {
+            HideConfirmationDialog();
+            
+            if (_gridManager != null)
+            {
+                // Rebuild without confirmation (force rebuild)
+                _gridManager.RebuildGrid(_pendingRows, _pendingCols, confirmIfContentExists: false);
+                UpdateStatus($"Grid resized to {_pendingRows}x{_pendingCols}", Color.green);
+            }
+        }
+
+        private void OnConfirmNoClicked()
+        {
+            HideConfirmationDialog();
+            UpdateStatus("Grid resize cancelled", Color.yellow);
+        }
+
+        private void OnGenerateHolesClicked()
+        {
+            if (_holesEditor == null)
+            {
+                UpdateStatus("Error: HolesEditorController not found!", Color.red);
+                return;
+            }
+
+            _holesEditor.GenerateHolesFromSnakes();
+            UpdateStatus("Holes generated from snakes!", Color.green);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        private void OnAddHoleClicked()
+        {
+            if (_holesEditor == null)
+            {
+                UpdateStatus("Error: HolesEditorController not found!", Color.red);
+                return;
+            }
+
+            // Use currently selected color from grid manager
+            int colorId = _gridManager != null ? _gridManager.SelectedColorId : 0;
+            if (colorId < 0 && _holesEditor.ColorLibrary != null && _holesEditor.ColorLibrary.Count > 0)
+            {
+                colorId = 0; // Fallback to first color
+            }
+
+            _holesEditor.AddHole(colorId);
+            UpdateStatus("Hole added", Color.green);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        private void OnRemoveHoleClicked()
+        {
+            if (_holesEditor == null)
+            {
+                UpdateStatus("Error: HolesEditorController not found!", Color.red);
+                return;
+            }
+
+            _holesEditor.RemoveHole();
+            UpdateStatus("Hole removed", Color.yellow);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        private void OnOpenHolesPanelClicked()
+        {
+            _holesPanelVisible = !_holesPanelVisible;
+            UpdateHoleValidation(showPanel: _holesPanelVisible);
+        }
+
+        private void UpdateHolesListUI()
+        {
+            if (_holesEditor == null || _holesListContainer == null || _holeSlotUIPrefab == null)
+                return;
+
+            // Clear existing UI
+            foreach (Transform child in _holesListContainer)
+            {
+                Destroy(child.gameObject);
+            }
+
+            // Create UI for each hole
+            var holes = _holesEditor.Holes;
+            for (int i = 0; i < holes.Count; i++)
+            {
+                var hole = holes[i];
+                GameObject slotObj = Instantiate(_holeSlotUIPrefab, _holesListContainer);
+                HoleSlotUI slotUI = slotObj.GetComponent<HoleSlotUI>();
+                if (slotUI == null)
+                    slotUI = slotObj.AddComponent<HoleSlotUI>();
+
+                slotUI.Initialize(i, hole.column, hole.row, hole.colorId, _holesEditor);
+                slotUI.SetSelected(i == _holesEditor.SelectedHoleIndex);
+            }
+        }
+
+        private void UpdateHoleValidation(bool showPanel = false)
+        {
+            if (_holesEditor == null || _validationText == null)
+                return;
+
+            Dictionary<int, string> errors;
+            bool isValid = _holesEditor.ValidateHolesMatchSnakes(out errors);
+
+            // Always update validation text
+            if (isValid)
+            {
+                _validationText.text = "✓ Holes match snakes";
+                _validationText.color = Color.green;
+            }
+            else
+            {
+                string errorText = "✗ Validation errors:\n";
+                foreach (var error in errors.Values)
+                {
+                    errorText += error + "\n";
+                }
+                _validationText.text = errorText.TrimEnd();
+                _validationText.color = Color.red;
+            }
+
+            // Only show panel if explicitly requested (load or manual open)
+            if (_validationPanel != null)
+            {
+                _validationPanel.SetActive(showPanel && !isValid);
+            }
+        }
+
+        #endregion
+
+        #region Auto Color Assignment
+
+        private void OnAutoColorModeChanged(bool isAuto)
+        {
+            _autoColorMode = isAuto;
+            UpdateColorModeUI();
+        }
+
+        private void UpdateColorModeUI()
+        {
+            // Show/hide manual color panel
+            if (_manualColorPanel != null)
+            {
+                _manualColorPanel.SetActive(!_autoColorMode);
+            }
+
+            // Show/hide auto color controls
+            if (_autoAssignColorsButton != null)
+            {
+                _autoAssignColorsButton.gameObject.SetActive(_autoColorMode);
+            }
+
+            if (_levelColorSelectionContainer != null)
+            {
+                _levelColorSelectionContainer.gameObject.SetActive(_autoColorMode);
+            }
+        }
+
+        private void InitializeLevelColorSelection()
+        {
+            if (_gridManager == null || _gridManager.ColorLibrary == null)
+                return;
+
+            if (_levelColorSelectionContainer == null || _colorTogglePrefab == null)
+                return;
+
+            // Initialize with default (first 4 colors) if empty
+            if (_levelColorIds.Count == 0)
+            {
+                for (int i = 0; i < 4 && i < _gridManager.ColorLibrary.Count; i++)
+                {
+                    _levelColorIds.Add(i);
+                }
+            }
+
+            RefreshLevelColorSelection();
+        }
+
+        private void RefreshLevelColorSelection()
+        {
+            if (_gridManager == null || _gridManager.ColorLibrary == null)
+                return;
+
+            if (_levelColorSelectionContainer == null || _colorTogglePrefab == null)
+                return;
+
+            // Clear existing
+            foreach (Transform child in _levelColorSelectionContainer)
+            {
+                Destroy(child.gameObject);
+            }
+
+            // Create toggles for each color in library
+            var colorLibrary = _gridManager.ColorLibrary;
+            for (int i = 0; i < colorLibrary.Count; i++)
+            {
+                int colorId = i;
+                GameObject toggleObj = Instantiate(_colorTogglePrefab, _levelColorSelectionContainer);
+                Toggle toggle = toggleObj.GetComponent<Toggle>();
+                if (toggle != null)
+                {
+                    // Set state based on _levelColorIds
+                    toggle.isOn = _levelColorIds.Contains(colorId);
+
+                    toggle.onValueChanged.AddListener((bool isOn) =>
+                    {
+                        if (isOn)
+                        {
+                            if (!_levelColorIds.Contains(colorId))
+                                _levelColorIds.Add(colorId);
+                        }
+                        else
+                        {
+                            _levelColorIds.Remove(colorId);
+                        }
+                    });
+                }
+
+                // Set color indicator if available
+                Image colorImage = toggleObj.GetComponentInChildren<Image>();
+                if (colorImage != null)
+                {
+                    colorImage.color = colorLibrary.GetUnityColor(colorId);
+                }
+            }
+        }
+
+        private void OnAutoAssignColorsClicked()
+        {
+            if (_gridManager == null)
+            {
+                UpdateStatus("Error: GridManager not found!", Color.red);
+                return;
+            }
+
+            // Validate level colors
+            if (_levelColorIds.Count < 2)
+            {
+                UpdateStatus("Error: Must select at least 2 colors for auto assignment!", Color.red);
+                return;
+            }
+
+            // Get all snakes
+            var snakes = _gridManager.GetAllSnakes();
+            if (snakes == null || snakes.Count == 0)
+            {
+                UpdateStatus("No snakes found to assign colors!", Color.yellow);
+                return;
+            }
+
+            // Run snake auto color assignment
+            List<int> usedColorOrder;
+            SnakeAutoColorAssigner.AssignSnakeColors(
+                snakes,
+                _levelColorIds,
+                _snakeThresholds,
+                out usedColorOrder,
+                seed: -1);
+
+            // Update snake visuals
+            _gridManager.RefreshSnakeVisuals();
+
+            // Count snakes per color
+            Dictionary<int, int> snakesPerColor = new Dictionary<int, int>();
+            foreach (var snake in snakes)
+            {
+                if (!snakesPerColor.ContainsKey(snake.colorId))
+                    snakesPerColor[snake.colorId] = 0;
+                snakesPerColor[snake.colorId]++;
+            }
+
+            // Run hole auto color assignment
+            List<HoleData> generatedHoles = HoleAutoColorAssigner.BuildHoles(
+                snakes.Count,
+                snakesPerColor,
+                usedColorOrder,
+                _holeThresholds,
+                seed: -1);
+
+            // Set holes
+            if (_holesEditor != null)
+            {
+                _holesEditor.SetHoles(generatedHoles);
+            }
+
+            UpdateStatus($"Auto-assigned colors to {snakes.Count} snakes and {generatedHoles.Count} holes!", Color.green);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        #endregion
+    }
+}
+

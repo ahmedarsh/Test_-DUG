@@ -21,6 +21,10 @@ namespace ArrowsPuzzle
 
         [SerializeField] private SnakeHoleCoordinator _coordinator;
 
+        [SerializeField] private SnakeHoleLevelBuilder _levelBuilder;
+
+        [SerializeField] private bool _useNewSystem = true; // Toggle to use new JSON system
+
         #endregion
 
         #region Public properties
@@ -165,14 +169,63 @@ namespace ArrowsPuzzle
 
         private void GamePlay_OnGameInit(GameManager gameManager)
         {
-            _levelManager.GetCurrentLevel((level =>
+            if (_useNewSystem)
             {
-                EventManager.GamePlay.OnLevelLoadedEvent(level);
-                _mapManager.Create(level, (() =>
+                // NEW SYSTEM: Load from StreamingAssets and build with SnakeHoleLevelBuilder
+                LoadLevelNewSystem();
+            }
+            else
+            {
+                // OLD SYSTEM: Load from Addressables and use MapManager.Create
+                _levelManager.GetCurrentLevel((level =>
                 {
-                    EventManager.GamePlay.OnLevelCreatedEvent(this,level);
-                    EventManager.GamePlay.OnGamePlayEvent();
+                    EventManager.GamePlay.OnLevelLoadedEvent(level);
+                    _mapManager.Create(level, (() =>
+                    {
+                        EventManager.GamePlay.OnLevelCreatedEvent(this, level);
+                        EventManager.GamePlay.OnGamePlayEvent();
+                    }));
                 }));
+            }
+        }
+
+        /// <summary>
+        /// Loads level using new JSON system from StreamingAssets
+        /// </summary>
+        private void LoadLevelNewSystem()
+        {
+            if (_levelBuilder == null)
+            {
+                _levelBuilder = FindObjectOfType<SnakeHoleLevelBuilder>();
+                if (_levelBuilder == null)
+                {
+                    Debug.LogError("GameManager: SnakeHoleLevelBuilder not found! Cannot load level.");
+                    return;
+                }
+            }
+
+            if (_levelManager == null)
+            {
+                Debug.LogError("GameManager: LevelManager not assigned!");
+                return;
+            }
+
+            // Get level data from StreamingAssets
+            _levelManager.GetCurrentLevelData((levelData =>
+            {
+                if (levelData == null)
+                {
+                    Debug.LogError("GameManager: Failed to load level data from StreamingAssets!");
+                    return;
+                }
+
+                // Build level using SnakeHoleLevelBuilder
+                _levelBuilder.BuildLevel(levelData, () =>
+                {
+                    // Level built successfully
+                    EventManager.GamePlay.OnLevelCreatedEvent(this, null); // Pass null for old Level, or create wrapper
+                    EventManager.GamePlay.OnGamePlayEvent();
+                });
             }));
         }
 
@@ -195,12 +248,18 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Checks if level is cleared: all arrows removed, coordinator resolved, storage empty
+        /// Checks if level is cleared: all arrows/snakes removed, coordinator resolved, storage empty
         /// </summary>
         private bool IsLevelCleared()
         {
-            // Check if all arrows are removed from map
-            if (_mapManager.Arrows.Count != 0)
+            // Check if all arrows are removed from map (old system)
+            if (_mapManager.Arrows != null && _mapManager.Arrows.Count != 0)
+            {
+                return false;
+            }
+
+            // Check if all snakes are removed from map (new system)
+            if (_mapManager.Snakes != null && _mapManager.Snakes.Count != 0)
             {
                 return false;
             }

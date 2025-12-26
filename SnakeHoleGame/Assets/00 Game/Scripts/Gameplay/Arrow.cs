@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace ArrowsPuzzle
 {
-    public class Arrow : MonoBehaviour
+    public class Arrow : MonoBehaviour, IMovableSnake
     {
         public enum Direction
         {
@@ -74,6 +74,7 @@ namespace ArrowsPuzzle
         public int ID { get; private set; }
 
         public int ColorId { get; private set; }
+        public Direction FacingDirection { get; }
 
         public Vector2Int[] Nodes => _nodes;
 
@@ -419,6 +420,14 @@ namespace ArrowsPuzzle
         /// </summary>
         public void MoveToHoleViaBorders(Transform holeEntryPoint, BorderWaypoints borders, Action<Arrow> onComplete)
         {
+            ((IMovableSnake)this).RouteToHoleViaBorders(holeEntryPoint, borders, (snake) => onComplete?.Invoke(this));
+        }
+
+        /// <summary>
+        /// IMovableSnake implementation: Routes to hole via borders
+        /// </summary>
+        void IMovableSnake.RouteToHoleViaBorders(Transform holeEntry, BorderWaypoints borders, Action<IMovableSnake> onComplete)
+        {
 #if UNITY_EDITOR
             bool debugMode = true; // Set to false to disable debug logs
 #else
@@ -432,9 +441,9 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            if (holeEntryPoint == null)
+            if (holeEntry == null)
             {
-                Debug.LogWarning("MoveToHoleViaBorders: holeEntryPoint is null.");
+                Debug.LogWarning("MoveToHoleViaBorders: holeEntry is null.");
                 onComplete?.Invoke(this);
                 return;
             }
@@ -498,7 +507,7 @@ namespace ArrowsPuzzle
                 rightBorderPos = borders.RightBorder.position;
                 topBorderPos = borders.TopBorder.position;
                 bottomBorderPos = borders.BottomBorder.position;
-                holePos = holeEntryPoint.position;
+                holePos = holeEntry.position;
             }
             else
             {
@@ -520,7 +529,7 @@ namespace ArrowsPuzzle
                 rightBorderPos = transform.InverseTransformPoint(borders.RightBorder.position);
                 topBorderPos = transform.InverseTransformPoint(borders.TopBorder.position);
                 bottomBorderPos = transform.InverseTransformPoint(borders.BottomBorder.position);
-                holePos = transform.InverseTransformPoint(holeEntryPoint.position);
+                holePos = transform.InverseTransformPoint(holeEntry.position);
             }
 
             if (debugMode)
@@ -822,6 +831,22 @@ namespace ArrowsPuzzle
 
             // Now move forward exactly like GoForward does (same updater, same visuals)
             GoForward(1.0, _moveSpeed, onComplete);
+        }
+
+        /// <summary>
+        /// IMovableSnake implementation: Routes to storage via borders
+        /// </summary>
+        void IMovableSnake.RouteToStorage(BorderWaypoints borders, Transform storageSlot, Action<IMovableSnake> onComplete)
+        {
+            if (storageSlot == null || borders == null)
+            {
+                Debug.LogWarning("Arrow.RouteToStorage: Invalid parameters!");
+                onComplete?.Invoke(this);
+                return;
+            }
+
+            // Use the same MoveToHoleViaBorders logic but with storage slot as target
+            MoveToHoleViaBorders(storageSlot, borders, (arrow) => onComplete?.Invoke(this));
         }
     }
 }

@@ -21,6 +21,13 @@ namespace ArrowsPuzzle
 
         [SerializeField] LineRenderer _lineRendererHighlight;
 
+        [SerializeField] private SnakeEntity _snakePrefab;
+        [SerializeField] private Transform parentTransform;
+        [SerializeField] private int outNodeLength;
+        [SerializeField] private int colorId;
+
+        [SerializeField] private bool isNewSystem=true;
+        
         #endregion
 
         #region Private properties
@@ -40,6 +47,7 @@ namespace ArrowsPuzzle
         #region Public properties
 
         public Dictionary<int, Arrow> Arrows { get; private set; }
+        public Dictionary<int, SnakeEntity> Snakes { get; private set; }
 
         #endregion
 
@@ -151,6 +159,7 @@ namespace ArrowsPuzzle
         {
             yield return null;
             Arrows = new Dictionary<int,Arrow>();
+            Snakes = new Dictionary<int, SnakeEntity>();
             int outLength = Mathf.Max(_level.Data.Width, _level.Data.Height);
 
             int count = 0;
@@ -160,18 +169,33 @@ namespace ArrowsPuzzle
                 var nodes = pair.Value;
                 if (nodes.Length > 1)
                 {
-                    var arrow = Instantiate(_arrowPrefab);
-                    arrow.transform.SetParent(_levelParent);
-                    arrow.SetSpeed(_arrowMoveSpeed);
-
-                    for (int i = 0; i < nodes.Length; i++)
+                    if(isNewSystem)
                     {
-                        var node = nodes[i];
-                        _map[node.y, node.x] = id;
-                    }
+                        for (int i = 0; i < nodes.Length; i++)
+                        {
+                            var node = nodes[i];
+                            _map[node.y, node.x] = id;
+                        }
 
-                    arrow.SetData(id,nodes,outLength+5+ nodes.Length);
-                    Arrows.Add(id,arrow);
+                        SnakeEntity snake = Instantiate(_snakePrefab, parentTransform);
+                        snake.SetData(id, nodes, outNodeLength, colorId);
+                        Snakes.Add(id, snake);
+                    }
+                    else
+                    {
+                       var arrow = Instantiate(_arrowPrefab);
+                       arrow.transform.SetParent(_levelParent);
+                       arrow.SetSpeed(_arrowMoveSpeed);
+
+                       for (int i = 0; i < nodes.Length; i++)
+                       {
+                           var node = nodes[i];
+                           _map[node.y, node.x] = id;
+                       }
+
+                       arrow.SetData(id, nodes, outLength + 5 + nodes.Length);
+                       Arrows.Add(id, arrow);
+                    }
 
                     count++;
                 }
@@ -213,6 +237,28 @@ namespace ArrowsPuzzle
                     yield return null;
                 }
             }
+        }
+
+        /// <summary>
+        /// Checks if a movable snake can move (works with both Arrow and SnakeEntity)
+        /// </summary>
+        public bool MovableCanGo(IMovableSnake movable, out int hitId, out Vector2Int hitNode)
+        {
+            Arrow arrow = movable as Arrow;
+            if (arrow != null)
+            {
+                return ArrowCanGo(arrow, out hitId, out hitNode);
+            }
+
+            SnakeEntity snake = movable as SnakeEntity;
+            if (snake != null)
+            {
+                return SnakeCanGo(snake, out hitId, out hitNode);
+            }
+
+            hitId = 0;
+            hitNode = Vector2Int.zero;
+            return false;
         }
 
         public bool ArrowCanGo(Arrow arrow,out int hitId,out Vector2Int hitNode)
@@ -273,9 +319,68 @@ namespace ArrowsPuzzle
             return true;
         }
 
+        /// <summary>
+        /// Checks if a snake can move (same logic as Arrow)
+        /// </summary>
+        public bool SnakeCanGo(SnakeEntity snake, out int hitId, out Vector2Int hitNode)
+        {
+            var head = snake.Head;
+            switch (snake.FacingDirection)
+            {
+                case Arrow.Direction.Up:
+                    for (int y = head.y + 1; y < _level.Data.Height; y++)
+                    {
+                        if (_map[y, head.x] != 0)
+                        {
+                            hitId = _map[y, head.x];
+                            hitNode = new Vector2Int(head.x, y);
+                            return false;
+                        }
+                    }
+                    break;
+                case Arrow.Direction.Right:
+                    for (int x = head.x + 1; x < _level.Data.Width; x++)
+                    {
+                        if (_map[head.y, x] != 0)
+                        {
+                            hitId = _map[head.y, x];
+                            hitNode = new Vector2Int(x, head.y);
+                            return false;
+                        }
+                    }
+                    break;
+                case Arrow.Direction.Down:
+                    for (int y = head.y - 1; y >= 0; y--)
+                    {
+                        if (_map[y, head.x] != 0)
+                        {
+                            hitId = _map[y, head.x];
+                            hitNode = new Vector2Int(head.x, y);
+                            return false;
+                        }
+                    }
+                    break;
+                case Arrow.Direction.Left:
+                    for (int x = head.x - 1; x >= 0; x--)
+                    {
+                        if (_map[head.y, x] != 0)
+                        {
+                            hitId = _map[head.y, x];
+                            hitNode = new Vector2Int(x, head.y);
+                            return false;
+                        }
+                    }
+                    break;
+            }
+
+            hitId = 0;
+            hitNode = new Vector2Int(-1, -1);
+            return true;
+        }
+
         public void RemoveArrow(Arrow arrow)
         {
-            if (Arrows.ContainsKey(arrow.ID))
+            if (Arrows != null && Arrows.ContainsKey(arrow.ID))
             {
                 foreach (var node in arrow.Nodes)
                 {
@@ -283,34 +388,133 @@ namespace ArrowsPuzzle
                 }
                 Arrows.Remove(arrow.ID);
             }
+        }
 
+        /// <summary>
+        /// Removes a snake from the map (new system)
+        /// </summary>
+        /*public void RemoveSnake(SnakeEntity snake)
+        {
+            if (Snakes != null && Snakes.ContainsKey(snake.ID))
+            {
+                foreach (var node in snake.Nodes)
+                {
+                    _map[node.y, node.x] = 0;
+                }
+                Snakes.Remove(snake.ID);
+            }
+        }
+        */
+
+        /// <summary>
+        /// Unified remove for IMovableSnake
+        /// </summary>
+        public void RemoveMovable(IMovableSnake movable)
+        {
+            Arrow arrow = movable as Arrow;
+            if (arrow != null)
+            {
+                RemoveArrow(arrow);
+                return;
+            }
+
+            SnakeEntity snake = movable as SnakeEntity;
+            if (snake != null)
+            {
+                RemoveSnake(snake);
+            }
         }
 
         public bool CheckClickArrow(Vector3 position, out Arrow arrow)
         {
-            //Debug.Log(position);
+            arrow = null;
             var localPos = _levelParent.InverseTransformPoint(position);
 
-            //Debug.Log(position);
             int x = Mathf.RoundToInt(localPos.x);
             int y = Mathf.RoundToInt(localPos.y);
-            //Debug.Log($"X: {x}, Y: {y}");
-            if (IsInsideNode(x,y))
+            
+            if (IsInsideNode(x, y))
             {
                 int id = _map[y, x];
-                if (id!=0 && Arrows.ContainsKey(id))
+                if (id != 0)
+                {
+                    // Check Arrows first (old system)
+                    if (Arrows != null && Arrows.ContainsKey(id))
                 {
                     var tmpArrow = Arrows[id];
-
                     if (!tmpArrow.IsMoving && tmpArrow.CheckMouseClick(localPos))
                     {
                         arrow = tmpArrow;
-                        return true;
+                            return true;
+                        }
                     }
-
+                    // Check Snakes (new system)
+                    else if (Snakes != null && Snakes.ContainsKey(id))
+                    {
+                        var snake = Snakes[id];
+                        if (!snake.IsMoving && snake.CheckMouseClick(position))
+                        {
+                            // Convert SnakeEntity to Arrow for compatibility
+                            // We'll need to update GamePlay to handle this better
+                            // For now, return null and let CheckClickSnake handle it
+                            return false;
+                        }
+                    }
                 }
             }
-            arrow = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Checks for snake clicks (new system)
+        /// </summary>
+        public bool CheckClickSnake(Vector3 position, out SnakeEntity snake)
+        {
+            snake = null;
+            var localPos = _levelParent.InverseTransformPoint(position);
+
+            int x = Mathf.RoundToInt(localPos.x);
+            int y = Mathf.RoundToInt(localPos.y);
+            
+            if (IsInsideNode(x, y))
+            {
+                int id = _map[y, x];
+                if (id != 0 && Snakes != null && Snakes.ContainsKey(id))
+                {
+                    var tmpSnake = Snakes[id];
+                    if (!tmpSnake.IsMoving && tmpSnake.CheckMouseClick(position))
+                    {
+                        snake = tmpSnake;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Unified click check that returns IMovableSnake
+        /// </summary>
+        public bool CheckClickMovable(Vector3 position, out IMovableSnake movable)
+        {
+            movable = null;
+            
+            // Try Arrow first
+            Arrow arrow;
+            if (CheckClickArrow(position, out arrow))
+            {
+                movable = arrow;
+                return true;
+            }
+            
+            // Try Snake
+            SnakeEntity snake;
+            if (CheckClickSnake(position, out snake))
+            {
+                movable = snake;
+                return true;
+            }
+            
             return false;
         }
 
@@ -329,7 +533,93 @@ namespace ArrowsPuzzle
 
         public bool IsLevelCleared()
         {
-            return Arrows.Count==0;
+            int arrowCount = Arrows != null ? Arrows.Count : 0;
+            int snakeCount = Snakes != null ? Snakes.Count : 0;
+            return arrowCount == 0 && snakeCount == 0;
+        }
+
+        /// <summary>
+        /// Registers a snake in the map (new system)
+        /// </summary>
+        public void RegisterSnake(SnakeEntity snake)
+        {
+            if (snake == null)
+                return;
+
+            if (Snakes == null)
+            {
+                Snakes = new Dictionary<int, SnakeEntity>();
+            }
+
+            if (!Snakes.ContainsKey(snake.ID))
+            {
+                Snakes.Add(snake.ID, snake);
+            }
+        }
+
+        /// <summary>
+        /// Removes a snake from the map
+        /// </summary>
+        public void RemoveSnake(SnakeEntity snake)
+        {
+            if (snake == null || Snakes == null)
+                return;
+
+            if (Snakes.ContainsKey(snake.ID))
+            {
+                // Clear occupancy map for this snake's cells
+                if (snake.Nodes != null && _map != null)
+                {
+                    foreach (var node in snake.Nodes)
+                    {
+                        if (node.y >= 0 && node.y < _map.GetLength(0) &&
+                            node.x >= 0 && node.x < _map.GetLength(1))
+                        {
+                            if (_map[node.y, node.x] == snake.ID)
+                            {
+                                _map[node.y, node.x] = 0;
+                            }
+                        }
+                    }
+                }
+
+                Snakes.Remove(snake.ID);
+            }
+        }
+
+        /// <summary>
+        /// Clears all snakes (for level reset)
+        /// </summary>
+        public void ClearSnakes()
+        {
+            if (Snakes != null)
+            {
+                Snakes.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Sets the occupancy map from level builder (new system)
+        /// </summary>
+        public void SetOccupancyMap(int[,] occupancyMap, int rows, int cols)
+        {
+            if (occupancyMap == null)
+                return;
+
+            // Initialize map if needed
+            if (_map == null || _map.GetLength(0) != rows || _map.GetLength(1) != cols)
+            {
+                _map = new int[rows, cols];
+            }
+
+            // Copy occupancy map
+            for (int r = 0; r < rows && r < occupancyMap.GetLength(0); r++)
+            {
+                for (int c = 0; c < cols && c < occupancyMap.GetLength(1); c++)
+                {
+                    _map[r, c] = occupancyMap[r, c];
+                }
+            }
         }
 
         public void ShowArrowDots(Arrow arrow)
@@ -345,6 +635,80 @@ namespace ArrowsPuzzle
             foreach (var node in arrow.Nodes)
             {
                 _dots[node.y, node.x].Hide();
+            }
+        }
+
+        /// <summary>
+        /// Shows dots for a snake (new system)
+        /// </summary>
+        public void ShowSnakeDots(SnakeEntity snake)
+        {
+            if (snake?.Nodes == null || _dots == null)
+                return;
+
+            foreach (var node in snake.Nodes)
+            {
+                if (node.y >= 0 && node.y < _dots.GetLength(0) && 
+                    node.x >= 0 && node.x < _dots.GetLength(1))
+                {
+                    _dots[node.y, node.x]?.Show();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Hides dots for a snake (new system)
+        /// </summary>
+        public void HideSnakeDots(SnakeEntity snake)
+        {
+            if (snake?.Nodes == null || _dots == null)
+                return;
+
+            foreach (var node in snake.Nodes)
+            {
+                if (node.y >= 0 && node.y < _dots.GetLength(0) && 
+                    node.x >= 0 && node.x < _dots.GetLength(1))
+                {
+                    _dots[node.y, node.x]?.Hide();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Unified show dots for IMovableSnake
+        /// </summary>
+        public void ShowMovableDots(IMovableSnake movable)
+        {
+            Arrow arrow = movable as Arrow;
+            if (arrow != null)
+            {
+                ShowArrowDots(arrow);
+                return;
+            }
+
+            SnakeEntity snake = movable as SnakeEntity;
+            if (snake != null)
+            {
+                ShowSnakeDots(snake);
+            }
+        }
+
+        /// <summary>
+        /// Unified hide dots for IMovableSnake
+        /// </summary>
+        public void HideMovableDots(IMovableSnake movable)
+        {
+            Arrow arrow = movable as Arrow;
+            if (arrow != null)
+            {
+                HideArrowDots(arrow);
+                return;
+            }
+
+            SnakeEntity snake = movable as SnakeEntity;
+            if (snake != null)
+            {
+                HideSnakeDots(snake);
             }
         }
 
