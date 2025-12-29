@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ArrowsPuzzle
@@ -15,7 +16,10 @@ namespace ArrowsPuzzle
         [System.Obsolete("Use ColorIndex instead")]
         public int ColorId => ColorIndex; // Legacy property
         public SnakeDirection Direction { get; private set; } // Direction the snake is facing (head forward direction)
-
+        public int layerId = -1; // How many snakes must exit before this snake can exit. -1 = unassigned, int.MaxValue = blocked by wall
+        
+        public List<SnakeSegment> snakeSegments { get; private set; } = new List<SnakeSegment>();
+        
         #endregion
 
         #region Public methods

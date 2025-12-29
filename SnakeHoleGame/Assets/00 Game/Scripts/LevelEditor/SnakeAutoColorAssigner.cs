@@ -44,8 +44,26 @@ namespace ArrowsPuzzle
 
             int totalSnakes = snakes.Count;
 
-            // Step 1: Compute layers for each snake based on exit-path blocking
-            Dictionary<int, int> snakeLayers = ComputeSnakeLayers(snakes, gridManager);
+            // Step 1: Compute layers using SnakeGroup-based system
+            if (gridManager != null)
+            {
+                gridManager.ComputeSnakeLayers();
+            }
+
+            // Step 1b: Build layer dictionary from SnakeGroups for sorting
+            Dictionary<int, int> snakeLayers = new Dictionary<int, int>();
+            if (gridManager != null && gridManager.SnakesSortedByLayer != null)
+            {
+                foreach (var snakeGroup in gridManager.SnakesSortedByLayer)
+                {
+                    snakeLayers[snakeGroup.SnakeId] = snakeGroup.layerId;
+                }
+            }
+            else
+            {
+                // Fallback: use old method if gridManager not available
+                snakeLayers = ComputeSnakeLayers(snakes, gridManager);
+            }
 
             // Step 2: Shuffle levelColors into colorOrder
             System.Random rng = seed >= 0 ? new System.Random(seed) : new System.Random();
@@ -138,7 +156,19 @@ namespace ArrowsPuzzle
                 int layer = snakeLayers.ContainsKey(snake.snakeId) ? snakeLayers[snake.snakeId] : int.MaxValue;
                 string layerStr = layer == int.MaxValue ? "∞" : layer.ToString();
                 GridPos head = snake.Head;
-                Debug.Log($"  Snake {snake.snakeId}: Layer {layerStr}, ColorIndex {snake.colorIndex}, Head=({head.row},{head.col})");
+                
+                // Try to get additional info from SnakeGroup if available
+                string directionStr = "N/A";
+                if (gridManager != null && gridManager.SnakesSortedByLayer != null)
+                {
+                    var snakeGroup = gridManager.SnakesSortedByLayer.FirstOrDefault(sg => sg.SnakeId == snake.snakeId);
+                    if (snakeGroup != null)
+                    {
+                        directionStr = snakeGroup.Direction.ToString();
+                    }
+                }
+                
+                Debug.Log($"  Snake {snake.snakeId}: LayerId={layerStr}, ColorIndex={snake.colorIndex}, Head=({head.row},{head.col}), Direction={directionStr}");
             }
         }
 

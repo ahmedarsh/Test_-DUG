@@ -14,7 +14,7 @@ namespace ArrowsPuzzle
         private int _row;
         private int _col;
         private SnakeGridManager _manager;
-        private GameObject _placedObject;
+        private SnakeSegment _placedObject;
         private int _snakeId = -1; // -1 = no snake, >= 0 = snake ID
         private bool _isWall = false;
         private bool _isHighlighted = false;
@@ -31,6 +31,7 @@ namespace ArrowsPuzzle
         public bool IsWall => _isWall;
         public bool IsEmpty => !_isWall && _snakeId < 0;
         public bool HasSnake => _snakeId >= 0;
+        public SnakeSegment PlacedSegment => _placedObject;
 
         #endregion
 
@@ -62,7 +63,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Places a snake segment in this cell
         /// </summary>
-        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorIndex, GameObject instance)
+        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorIndex, SnakeSegment instance)
         {
             Clear();
 
@@ -72,7 +73,7 @@ namespace ArrowsPuzzle
         }
 
         [System.Obsolete("Use PlaceSnakeSegment with colorIndex instead")]
-        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorId, GameObject instance, bool legacy)
+        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorId, SnakeSegment instance, bool legacy)
         {
             PlaceSnakeSegment(snakeId, segmentKind, colorId, instance);
         }
@@ -80,7 +81,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Places a wall in this cell
         /// </summary>
-        public void PlaceWall(GameObject instance)
+        public void PlaceWall(SnakeSegment instance)
         {
             Clear();
 

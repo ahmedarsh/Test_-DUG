@@ -68,6 +68,9 @@ namespace ArrowsPuzzle
         private List<SnakeGridCell> _gapCells = new List<SnakeGridCell>();
         private SnakeGridCell _lastHoveredCell;
 
+        // Layer computation
+        private List<SnakeGroup> _snakesSortedByLayer = new List<SnakeGroup>();
+
         #endregion
 
         #region Public properties
@@ -82,6 +85,7 @@ namespace ArrowsPuzzle
         public int SelectedColorIndex => _selectedColorIndex;
         [System.Obsolete("Use SelectedColorIndex instead")]
         public int SelectedColorId => _selectedColorIndex;
+        public List<SnakeGroup> SnakesSortedByLayer => _snakesSortedByLayer;
 
         #endregion
 
@@ -862,6 +866,30 @@ namespace ArrowsPuzzle
             instance.transform.position = cell.transform.position;
             instance.transform.rotation = rotation; // Apply rotation
 
+            // Get or add SnakeSegment component and store the relevant cell
+            SnakeSegment snakeSegment = instance.GetComponent<SnakeSegment>();
+            if (snakeSegment == null)
+            {
+                snakeSegment = instance.AddComponent<SnakeSegment>();
+            }
+            snakeSegment.relevantCell = cell;
+
+            // Add segment to SnakeGroup's snakeSegments list
+            SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
+            if (snakeGroup != null && snakeGroup.snakeSegments != null)
+            {
+                if (!snakeGroup.snakeSegments.Contains(snakeSegment))
+                {
+                    snakeGroup.snakeSegments.Add(snakeSegment);
+                }
+            }
+
+            if (segmentKind == PlacementKind.Body) snakeSegment.segmentType = SegmentType.Body;
+            if (segmentKind == PlacementKind.Head) snakeSegment.segmentType = SegmentType.Head;
+            if (segmentKind == PlacementKind.Tail) snakeSegment.segmentType = SegmentType.Tail;
+            
+            snakeSegment.snakeGroup = snakeGroup; // Set snakeGroup reference on SnakeSegment
+            
             // Apply color to all renderers in the snake group using ColorType
             // Skip if colorIndex is -1 (unassigned) - will be set by auto assign or RefreshSnakeVisuals
             if (_colorLibrary != null && colorIndex >= 0)
@@ -870,7 +898,7 @@ namespace ArrowsPuzzle
                 Color color = _colorLibrary.GetUnityColor(colorType);
                 Material material = _colorLibrary.GetMaterial(colorType);
                 
-                SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
+                // snakeGroup already retrieved above
                 if (snakeGroup != null)
                 {
                     snakeGroup.ApplyColorTint(color);
@@ -908,7 +936,7 @@ namespace ArrowsPuzzle
                 }
             }
 
-            cell.PlaceSnakeSegment(snakeId, segmentKind, colorIndex, instance);
+            cell.PlaceSnakeSegment(snakeId, segmentKind, colorIndex, snakeSegment);
         }
 
         /// <summary>
@@ -1063,7 +1091,7 @@ namespace ArrowsPuzzle
 
             GameObject instance = Instantiate(_wallPrefab, _placementsRoot);
             instance.transform.position = cell.transform.position;
-            cell.PlaceWall(instance);
+            cell.PlaceWall(instance.GetComponent<SnakeSegment>());
         }
 
         private void EraseCell(SnakeGridCell cell)
@@ -1090,6 +1118,23 @@ namespace ArrowsPuzzle
                 if (cell != null)
                 {
                     cell.Clear();
+                }
+            }
+
+            // Remove snake parent GameObject (this will destroy all segments and clear the list)
+            if (_snakesRoot != null)
+            {
+                string parentName = $"Snake_{snakeId}";
+                Transform snakeParent = _snakesRoot.Find(parentName);
+                if (snakeParent != null)
+                {
+                    // Clear segments list before destroying (optional, but clean)
+                    SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
+                    if (snakeGroup != null && snakeGroup.snakeSegments != null)
+                    {
+                        snakeGroup.snakeSegments.Clear();
+                    }
+                    Destroy(snakeParent.gameObject);
                 }
             }
 
@@ -1322,6 +1367,299 @@ namespace ArrowsPuzzle
         {
             Vector2Int vectorDir = GetSnakeHeadForward(snakeId);
             return Vector2IntToSnakeDirection(vectorDir);
+        }
+
+        /// <summary>
+        /// Converts SnakeDirection enum to Vector2Int (deltaCol, deltaRow)
+        /// </summary>
+        private Vector2Int SnakeDirectionToVector2Int(SnakeDirection direction)
+        {
+            switch (direction)
+            {
+                case SnakeDirection.Left:
+                    return new Vector2Int(-1, 0);
+                case SnakeDirection.Right:
+                    return new Vector2Int(1, 0);
+                case SnakeDirection.Top:
+                    return new Vector2Int(0, 1);
+                case SnakeDirection.Bottom:
+                    return new Vector2Int(0, -1);
+                default:
+                    return new Vector2Int(1, 0); // Default to Right
+            }
+        }
+
+        /// <summary>
+        /// Computes layers for all snakes using dependency closure size
+        /// layerId = total number of unique snakes that must exit before this snake can exit
+        /// </summary>
+        public void ComputeSnakeLayers()
+        {
+            if (_cells == null)
+            {
+                Debug.LogWarning("[SnakeGridManager] Cannot compute layers: _cells is null");
+                return;
+            }
+
+            // Step 1: Collect all SnakeGroups by scanning _cells
+            HashSet<SnakeGroup> allSnakeGroupsSet = new HashSet<SnakeGroup>();
+            Dictionary<int, SnakeGroup> snakeIdToGroup = new Dictionary<int, SnakeGroup>();
+
+            for (int row = 0; row < _rows; row++)
+            {
+                for (int col = 0; col < _cols; col++)
+                {
+                    SnakeGridCell cell = _cells[row, col];
+                    if (cell == null) continue;
+
+                    SnakeSegment segment = cell.PlacedSegment;
+                    if (segment == null) continue;
+
+                    // Only process snake segments (not walls)
+                    if (segment.segmentType == SegmentType.Wall) continue;
+
+                    SnakeGroup snakeGroup = segment.snakeGroup;
+                    if (snakeGroup != null && !allSnakeGroupsSet.Contains(snakeGroup))
+                    {
+                        allSnakeGroupsSet.Add(snakeGroup);
+                        snakeIdToGroup[snakeGroup.SnakeId] = snakeGroup;
+                    }
+                }
+            }
+
+            List<SnakeGroup> allSnakeGroups = allSnakeGroupsSet.ToList();
+
+            if (allSnakeGroups.Count == 0)
+            {
+                _snakesSortedByLayer.Clear();
+                return;
+            }
+
+            // Step 2: Build dependency graph with direct blockers
+            Dictionary<int, HashSet<int>> directBlockers = new Dictionary<int, HashSet<int>>();
+            HashSet<int> wallBlockedSnakes = new HashSet<int>();
+
+            // Initialize all snakes
+            foreach (var snakeGroup in allSnakeGroups)
+            {
+                directBlockers[snakeGroup.SnakeId] = new HashSet<int>();
+                snakeGroup.layerId = -1; // Reset to unassigned
+            }
+
+            // For each snake, compute its direct blockers
+            foreach (var snakeGroup in allSnakeGroups)
+            {
+                HashSet<int> blockers = ComputeDirectBlockers(snakeGroup, snakeIdToGroup);
+                
+                if (blockers == null)
+                {
+                    // Wall-blocked
+                    wallBlockedSnakes.Add(snakeGroup.SnakeId);
+                    snakeGroup.layerId = int.MaxValue;
+                }
+                else
+                {
+                    directBlockers[snakeGroup.SnakeId] = blockers;
+                }
+            }
+
+            // Step 3: Compute closure for each snake (union of all dependencies)
+            Dictionary<int, HashSet<int>> closureCache = new Dictionary<int, HashSet<int>>();
+            HashSet<int> visited = new HashSet<int>();
+            HashSet<int> inStack = new HashSet<int>();
+
+            foreach (var snakeGroup in allSnakeGroups)
+            {
+                if (wallBlockedSnakes.Contains(snakeGroup.SnakeId))
+                    continue; // Skip wall-blocked snakes
+
+                if (!closureCache.ContainsKey(snakeGroup.SnakeId))
+                {
+                    ComputeClosure(snakeGroup.SnakeId, directBlockers, closureCache, visited, inStack);
+                }
+            }
+
+            // Step 4: Assign layerId = closure size
+            foreach (var snakeGroup in allSnakeGroups)
+            {
+                if (wallBlockedSnakes.Contains(snakeGroup.SnakeId))
+                {
+                    snakeGroup.layerId = int.MaxValue; // Already set above
+                }
+                else if (closureCache.ContainsKey(snakeGroup.SnakeId))
+                {
+                    snakeGroup.layerId = closureCache[snakeGroup.SnakeId].Count;
+                }
+                else
+                {
+                    snakeGroup.layerId = 0; // No blockers
+                }
+            }
+
+            // Step 5: Sort snakes by layerId (ascending, with int.MaxValue at the end)
+            _snakesSortedByLayer = allSnakeGroups.OrderBy(sg => 
+            {
+                if (sg.layerId == int.MaxValue) return int.MaxValue;
+                return sg.layerId;
+            }).ThenBy(sg => sg.SnakeId).ToList();
+
+            // Step 6: Debug logging
+            Debug.Log($"[SnakeGridManager] Computed layers for {allSnakeGroups.Count} snakes (closure-based):");
+            foreach (var snakeGroup in _snakesSortedByLayer)
+            {
+                SnakeSegment headSeg = snakeGroup.snakeSegments != null && snakeGroup.snakeSegments.Count > 0 
+                    ? snakeGroup.snakeSegments[snakeGroup.snakeSegments.Count - 1] 
+                    : null;
+                string headCellStr = headSeg != null && headSeg.relevantCell != null 
+                    ? $"({headSeg.relevantCell.Row},{headSeg.relevantCell.Col})" 
+                    : "N/A";
+                string layerStr = snakeGroup.layerId == int.MaxValue ? "∞ (wall-blocked)" : snakeGroup.layerId.ToString();
+                
+                // Get direct blockers
+                string directBlockersStr = "none";
+                if (directBlockers.ContainsKey(snakeGroup.SnakeId) && directBlockers[snakeGroup.SnakeId].Count > 0)
+                {
+                    directBlockersStr = string.Join(",", directBlockers[snakeGroup.SnakeId]);
+                }
+
+                // Get closure (all dependencies)
+                string closureStr = "none";
+                if (closureCache.ContainsKey(snakeGroup.SnakeId) && closureCache[snakeGroup.SnakeId].Count > 0)
+                {
+                    closureStr = string.Join(",", closureCache[snakeGroup.SnakeId].OrderBy(id => id));
+                }
+                
+                Debug.Log($"  Snake {snakeGroup.SnakeId}: LayerId={layerStr} (closure size), HeadCell={headCellStr}, DirectBlockers=[{directBlockersStr}], Closure=[{closureStr}]");
+            }
+        }
+
+        /// <summary>
+        /// Computes direct blockers for a snake by tracing exit path from head
+        /// Returns HashSet of blocking snake IDs, or null if wall-blocked
+        /// </summary>
+        private HashSet<int> ComputeDirectBlockers(SnakeGroup snakeGroup, Dictionary<int, SnakeGroup> snakeIdToGroup)
+        {
+            if (snakeGroup.snakeSegments == null || snakeGroup.snakeSegments.Count < 2)
+            {
+                return new HashSet<int>(); // Invalid snake (needs at least head + prev)
+            }
+
+            // Get HEAD segment (last in list)
+            SnakeSegment headSegment = snakeGroup.snakeSegments[snakeGroup.snakeSegments.Count - 1];
+            if (headSegment == null || headSegment.relevantCell == null)
+            {
+                return new HashSet<int>(); // Invalid head segment
+            }
+
+            // Get previous segment (second-to-last)
+            SnakeSegment prevSegment = snakeGroup.snakeSegments[snakeGroup.snakeSegments.Count - 2];
+            if (prevSegment == null || prevSegment.relevantCell == null)
+            {
+                return new HashSet<int>(); // Invalid prev segment
+            }
+
+            // Get head and prev cells
+            SnakeGridCell headCell = headSegment.relevantCell;
+            SnakeGridCell prevCell = prevSegment.relevantCell;
+
+            int headRow = headCell.Row;
+            int headCol = headCell.Col;
+            int prevRow = prevCell.Row;
+            int prevCol = prevCell.Col;
+
+            // Compute forward direction: headCell - prevCell
+            int deltaRow = headRow - prevRow;
+            int deltaCol = headCol - prevCol;
+
+            // Trace forward from head until leaving grid
+            int currentRow = headRow;
+            int currentCol = headCol;
+            HashSet<int> blockers = new HashSet<int>();
+
+            while (true)
+            {
+                // Step forward
+                currentRow += deltaRow;
+                currentCol += deltaCol;
+
+                // Check if we've left the grid
+                if (currentRow < 0 || currentRow >= _rows || 
+                    currentCol < 0 || currentCol >= _cols)
+                {
+                    break; // Exited grid, no blockers
+                }
+
+                // Check for wall
+                SnakeGridCell currentCell = GetCell(currentRow, currentCol);
+                if (currentCell != null && currentCell.IsWall)
+                {
+                    return null; // Wall-blocked (return null to signal this)
+                }
+
+                // Check for other snake segment in this cell
+                if (currentCell != null && currentCell.HasSnake)
+                {
+                    SnakeSegment blockingSegment = currentCell.PlacedSegment;
+                    if (blockingSegment != null && blockingSegment.snakeGroup != null)
+                    {
+                        int blockingSnakeId = blockingSegment.snakeGroup.SnakeId;
+                        if (blockingSnakeId != snakeGroup.SnakeId)
+                        {
+                            blockers.Add(blockingSnakeId);
+                        }
+                    }
+                }
+            }
+
+            return blockers;
+        }
+
+        /// <summary>
+        /// Computes closure (union of all dependencies) for a snake using DFS with memoization
+        /// closure(s) = union of direct blockers + closure(blocker) for each blocker
+        /// </summary>
+        private HashSet<int> ComputeClosure(
+            int snakeId,
+            Dictionary<int, HashSet<int>> directBlockers,
+            Dictionary<int, HashSet<int>> closureCache,
+            HashSet<int> visited,
+            HashSet<int> inStack)
+        {
+            // If already computed, return it
+            if (closureCache.ContainsKey(snakeId))
+                return closureCache[snakeId];
+
+            // Cycle detection
+            if (inStack.Contains(snakeId))
+            {
+                // Cycle detected - break deterministically by returning empty set and logging error
+                Debug.LogError($"[SnakeGridManager] Cycle detected in snake dependencies! Snake {snakeId} is part of a cycle. Breaking cycle by returning empty closure.");
+                closureCache[snakeId] = new HashSet<int>();
+                return closureCache[snakeId];
+            }
+
+            visited.Add(snakeId);
+            inStack.Add(snakeId);
+
+            // Start with direct blockers
+            HashSet<int> closure = new HashSet<int>();
+            if (directBlockers.ContainsKey(snakeId))
+            {
+                closure.UnionWith(directBlockers[snakeId]);
+
+                // Add closure of each blocker
+                foreach (int blockerId in directBlockers[snakeId])
+                {
+                    HashSet<int> blockerClosure = ComputeClosure(blockerId, directBlockers, closureCache, visited, inStack);
+                    closure.UnionWith(blockerClosure);
+                }
+            }
+
+            inStack.Remove(snakeId);
+
+            // Cache and return
+            closureCache[snakeId] = closure;
+            return closure;
         }
 
         private string GetSavePath(string levelName)

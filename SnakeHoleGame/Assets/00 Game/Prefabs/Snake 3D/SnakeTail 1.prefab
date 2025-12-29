@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 21144901511246133}
+  - component: {fileID: -5560053264264555149}
   m_Layer: 0
   m_Name: SnakeTail 1
   m_TagString: Untagged
@@ -32,6 +33,19 @@ Transform:
   - {fileID: 742739869369503024}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &-5560053264264555149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178000544309088308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d06a9242a4f8e4bd598d00226e8f102c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  relevantCell: {fileID: 0}
 --- !u!1001 &5550582898006680263
 PrefabInstance:
   m_ObjectHideFlags: 0
