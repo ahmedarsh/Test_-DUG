@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -629,7 +630,120 @@ namespace ArrowsPuzzle
             }
         }
 
+        /*void UpdateSnakes()
+        {
+            List<SnakeRuntimeData> snakes,
+                List<int> levelColors,
+            int[] thresholds,
+                out List<int> usedColorOrder,
+                SnakeGridManager gridManager = null,
+            int seed = -1)
+            {
+                usedColorOrder = new List<int>();
+
+                if (snakes == null || snakes.Count == 0)
+                    return;
+
+                if (levelColors == null || levelColors.Count < 2)
+                {
+                    Debug.LogError("LevelColorIndices must have at least 2 colors!");
+                    return;
+                }
+
+                int totalSnakes = snakes.Count;
+
+                // Step 1: Compute layers using SnakeGroup-based system
+                if (gridManager != null)
+                {
+                    gridManager.ComputeSnakeLayers();
+                }
+
+        }*/
         private void OnAutoAssignColorsClicked()
+        {
+            if (_gridManager == null)
+            {
+                UpdateStatus("Error: GridManager not found!", Color.red);
+                return;
+            }
+
+            if (_gridManager.ColorLibrary == null)
+            {
+                UpdateStatus("Error: SnakeColorLibrary not assigned!", Color.red);
+                return;
+            }
+
+            // Validate designer-selected toggles
+            if ( _levelColorIndices.Count < 2)
+            {
+                UpdateStatus("Error: Must select at least 2 colors for auto assignment!", Color.red);
+                return;
+            }
+           
+            _gridManager.ComputeSnakeLayers(() => OnSnakeLayeringDone());
+
+          
+        }
+
+        void OnSnakeLayeringDone()
+        {
+              // Ensure layers list exists
+            var snakesSorted = _gridManager.SnakesSortedByLayer;
+            if (snakesSorted == null || snakesSorted.Count == 0)
+            {
+                UpdateStatus("No snakes found to assign colors!", Color.yellow);
+                return;
+            }
+
+            // Convert toggle indexes -> ColorType using library mapping
+            var selectedTypes = new List<ColorType>();
+            foreach (var id in _levelColorIndices)
+                selectedTypes.Add(_gridManager.ColorLibrary.GetColorTypeByIndex(id));
+
+            // 1) Assign snake colors using Bus-Mania style allocator
+            var snakeResult = SnakeVehicleProportionAllocatorBM.AssignSnakeColorsBusManiaStyle(
+                snakesSorted,
+                selectedTypes,
+                _gridManager.ColorLibrary,
+                seed: -1
+            );
+
+            // 2) Apply visuals (material/color) after setting snakeGroup.colorId
+            _gridManager.RefreshSnakeVisuals();
+
+            // 3) Build target counts per color (snakes per color)
+            var snakesPerColor = new Dictionary<ColorType, int>();
+            foreach (var s in _gridManager.GetAllSnakes())
+            {
+                if (!snakesPerColor.ContainsKey((ColorType)s.colorId))
+                    snakesPerColor[(ColorType)s.colorId] = 0;
+                snakesPerColor[(ColorType)s.colorId]++;
+            }
+
+            // 4) Build holes using Passenger-style queue selection
+            var holeBoundaries = _gridManager.ColorLibrary.holeProportionBoundaries;
+            var holes = HolePassengerProportionAssignerBM.BuildHolesBusManiaStyle(
+                totalHoles: snakesSorted.Count,
+                holesPerColorTarget: snakesPerColor,
+                usedColorOrder: snakeResult.usedColorOrder,
+                boundaries01: holeBoundaries,
+                seed: -1
+            );
+
+            if (_holesEditor != null)
+                _holesEditor.SetHoles(holes);
+
+            // Debug summary
+            string summary = "Auto Assigned Snakes: ";
+            foreach (var kv in snakeResult.counts.OrderBy(k => k.Key))
+                summary += $"{kv.Key}={kv.Value}, ";
+            Debug.Log(summary);
+
+            UpdateStatus($"Auto-assigned colors to {snakesSorted.Count} snakes and {holes.Count} holes!", Color.green);
+            UpdateHoleValidation(showPanel: false);
+        }
+
+        /*private void OnAutoAssignColorsClicked()
         {
             if (_gridManager == null)
             {
@@ -690,7 +804,7 @@ namespace ArrowsPuzzle
 
             UpdateStatus($"Auto-assigned colors to {snakes.Count} snakes and {generatedHoles.Count} holes!", Color.green);
             UpdateHoleValidation(showPanel: false);
-        }
+        }*/
 
         #endregion
     }

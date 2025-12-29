@@ -15,33 +15,57 @@ MonoBehaviour:
   _colors:
   - colorType: 0
     color: {r: 1, g: 0, b: 0, a: 1}
-    boxColor: {r: 1, g: 0, b: 0, a: 1}
+    holeColor: {r: 1, g: 0, b: 0, a: 1}
     material: {fileID: 0}
   - colorType: 1
     color: {r: 0.034784317, g: 1, b: 0, a: 1}
-    boxColor: {r: 0.034784317, g: 1, b: 0, a: 1}
+    holeColor: {r: 0.034784317, g: 1, b: 0, a: 1}
     material: {fileID: 0}
   - colorType: 2
     color: {r: 0.1215291, g: 0, b: 1, a: 1}
-    boxColor: {r: 0.1215291, g: 0, b: 1, a: 1}
+    holeColor: {r: 0.1215291, g: 0, b: 1, a: 1}
     material: {fileID: 0}
   - colorType: 3
     color: {r: 1, g: 0.8610413, b: 0, a: 1}
-    boxColor: {r: 1, g: 0.8610413, b: 0, a: 1}
+    holeColor: {r: 1, g: 0.8610413, b: 0, a: 1}
     material: {fileID: 0}
   - colorType: 4
     color: {r: 1, g: 0.36153623, b: 0, a: 1}
-    boxColor: {r: 1, g: 0.36153623, b: 0, a: 1}
+    holeColor: {r: 1, g: 0.36153623, b: 0, a: 1}
     material: {fileID: 0}
   - colorType: 5
     color: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
-    boxColor: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
+    holeColor: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
     material: {fileID: 0}
   - colorType: 6
     color: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
-    boxColor: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
+    holeColor: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
     material: {fileID: 0}
   - colorType: 7
     color: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
-    boxColor: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
+    holeColor: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
     material: {fileID: 0}
+  configurationType: 0
+  snakeProportionBoundariesOld:
+  - 0.2
+  - 0.4
+  - 0.6
+  - 0.8
+  snakeProportionBoundariesBasic:
+  - {x: 0.1, y: 0.2}
+  - {x: 0.1, y: 0.2}
+  - {x: 0.1, y: 0.2}
+  - {x: 0.1, y: 0.2}
+  snakeProportionBoundariesSpecial:
+  - {x: 0.05, y: 0.1}
+  - {x: 0.05, y: 0.1}
+  - {x: 0.05, y: 0.1}
+  - {x: 0, y: 0.1}
+  baseColorSplit: 0.7
+  specialColorSplit: 0.3
+  baseColorCount: 4
+  holeProportionBoundaries:
+  - 0.2
+  - 0.4
+  - 0.6
+  - 0.8

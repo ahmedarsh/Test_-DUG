@@ -1393,7 +1393,7 @@ namespace ArrowsPuzzle
         /// Computes layers for all snakes using dependency closure size
         /// layerId = total number of unique snakes that must exit before this snake can exit
         /// </summary>
-        public void ComputeSnakeLayers()
+        public void ComputeSnakeLayers( Action callback)
         {
             if (_cells == null)
             {
@@ -1531,6 +1531,8 @@ namespace ArrowsPuzzle
                 
                 Debug.Log($"  Snake {snakeGroup.SnakeId}: LayerId={layerStr} (closure size), HeadCell={headCellStr}, DirectBlockers=[{directBlockersStr}], Closure=[{closureStr}]");
             }
+            
+            callback?.Invoke();
         }
 
         /// <summary>

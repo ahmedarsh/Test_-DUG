@@ -11,8 +11,8 @@ namespace ArrowsPuzzle
     {
         #region Public properties
 
-        public int SnakeId { get; private set; }
-        public int ColorIndex { get; private set; } // Index in ColorLibrary (maps to ColorType)
+        public int SnakeId { get; set; }
+        public int ColorIndex { get; set; } // Index in ColorLibrary (maps to ColorType)
         [System.Obsolete("Use ColorIndex instead")]
         public int ColorId => ColorIndex; // Legacy property
         public SnakeDirection Direction { get; private set; } // Direction the snake is facing (head forward direction)

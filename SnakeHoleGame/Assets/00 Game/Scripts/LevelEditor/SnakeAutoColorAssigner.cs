@@ -47,7 +47,7 @@ namespace ArrowsPuzzle
             // Step 1: Compute layers using SnakeGroup-based system
             if (gridManager != null)
             {
-                gridManager.ComputeSnakeLayers();
+                gridManager.ComputeSnakeLayers(null);
             }
 
             // Step 1b: Build layer dictionary from SnakeGroups for sorting
