@@ -55,7 +55,7 @@ namespace ArrowsPuzzle
 
         private SnakeGridCell[,] _cells;
         private PlacementKind _selectedTool = PlacementKind.None;
-        private int _selectedColorId = 0;
+        private int _selectedColorIndex = 0; // Index in ColorLibrary (maps to ColorType)
         
         // Snake drawing state
         private bool _isDrawingSnake = false;
@@ -79,7 +79,9 @@ namespace ArrowsPuzzle
         public Transform GridRoot => _gridRoot;
         public SnakeColorLibrary ColorLibrary => _colorLibrary;
         public bool IsGapFillMode => _isGapFillMode;
-        public int SelectedColorId => _selectedColorId;
+        public int SelectedColorIndex => _selectedColorIndex;
+        [System.Obsolete("Use SelectedColorIndex instead")]
+        public int SelectedColorId => _selectedColorIndex;
 
         #endregion
 
@@ -137,24 +139,24 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Selects a placement tool
         /// </summary>
-        public void SelectTool(PlacementKind kind, int colorId = -1)
+        public void SelectTool(PlacementKind kind, int colorIndex = -1)
         {
             // Cancel any ongoing snake drawing
             CancelSnakeDrawing();
 
             _selectedTool = kind;
-            if (colorId >= 0)
+            if (colorIndex >= 0)
             {
-                _selectedColorId = colorId;
+                _selectedColorIndex = colorIndex;
             }
         }
 
         /// <summary>
-        /// Selects color for placement
+        /// Selects color index for placement (maps to ColorType)
         /// </summary>
-        public void SelectColor(int colorId)
+        public void SelectColor(int colorIndex)
         {
-            _selectedColorId = colorId;
+            _selectedColorIndex = colorIndex;
         }
 
         /// <summary>
@@ -191,7 +193,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Saves level to JSON with new snake entity format and holes
         /// </summary>
-        public void SaveLevel(string levelName, List<int> levelColorIds = null, bool autoColorMode = false, int[] snakeThresholds = null, int[] holeThresholds = null)
+        public void SaveLevel(string levelName, List<int> levelColorIndices = null, bool autoColorMode = false, int[] snakeThresholds = null, int[] holeThresholds = null)
         {
             SnakeHoleLevelData levelData = BuildLevelData();
 
@@ -204,9 +206,9 @@ namespace ArrowsPuzzle
             }
 
             // Include auto color mode settings
-            if (levelColorIds != null)
+            if (levelColorIndices != null)
             {
-                levelData.levelColorIds = new List<int>(levelColorIds);
+                levelData.levelColorIndices = new List<int>(levelColorIndices);
             }
             levelData.autoColorMode = autoColorMode;
 
@@ -273,7 +275,20 @@ namespace ArrowsPuzzle
             }
 
             // Load auto color mode settings (will be accessed by UI)
-            _loadedLevelColorIds = levelData.levelColorIds != null ? new List<int>(levelData.levelColorIds) : new List<int>();
+            // Handle backward compatibility: use levelColorIndices if available, else levelColorIds
+            if (levelData.levelColorIndices != null && levelData.levelColorIndices.Count > 0)
+            {
+                _loadedLevelColorIndices = new List<int>(levelData.levelColorIndices);
+            }
+            else if (levelData.levelColorIds != null && levelData.levelColorIds.Count > 0)
+            {
+                // Legacy: convert colorIds to colorIndices
+                _loadedLevelColorIndices = new List<int>(levelData.levelColorIds);
+            }
+            else
+            {
+                _loadedLevelColorIndices = new List<int>();
+            }
             _loadedAutoColorMode = levelData.autoColorMode;
             _loadedSnakeThresholds = levelData.snakeThresholds != null ? levelData.snakeThresholds : new int[] { 20, 40, 60, 80 };
             _loadedHoleThresholds = levelData.holeThresholds != null ? levelData.holeThresholds : new int[] { 20, 40, 60, 80 };
@@ -282,12 +297,14 @@ namespace ArrowsPuzzle
         }
 
         // Loaded level data (accessed by UI)
-        private List<int> _loadedLevelColorIds = new List<int>();
+        private List<int> _loadedLevelColorIndices = new List<int>();
         private bool _loadedAutoColorMode = false;
         private int[] _loadedSnakeThresholds = new int[] { 20, 40, 60, 80 };
         private int[] _loadedHoleThresholds = new int[] { 20, 40, 60, 80 };
 
-        public List<int> LoadedLevelColorIds => _loadedLevelColorIds;
+        public List<int> LoadedLevelColorIndices => _loadedLevelColorIndices;
+        [System.Obsolete("Use LoadedLevelColorIndices instead")]
+        public List<int> LoadedLevelColorIds => _loadedLevelColorIndices;
         public bool LoadedAutoColorMode => _loadedAutoColorMode;
         public int[] LoadedSnakeThresholds => _loadedSnakeThresholds;
         public int[] LoadedHoleThresholds => _loadedHoleThresholds;
@@ -317,11 +334,15 @@ namespace ArrowsPuzzle
                     SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
                     if (snakeGroup != null)
                     {
-                        // Update colorId in SnakeGroup
-                        snakeGroup.Init(snake.snakeId, snake.colorId);
+                        // Compute head direction for this snake
+                        SnakeDirection headDirection = GetSnakeHeadDirection(snake.snakeId);
                         
-                        // Apply color tint
-                        Color color = _colorLibrary.GetUnityColor(snake.colorId);
+                        // Update colorIndex and direction in SnakeGroup
+                        snakeGroup.Init(snake.snakeId, snake.colorIndex, headDirection);
+                        
+                        // Apply color tint using ColorType
+                        ColorType colorType = _colorLibrary.GetColorTypeByIndex(snake.colorIndex);
+                        Color color = _colorLibrary.GetUnityColor(colorType);
                         snakeGroup.ApplyColorTint(color);
                     }
                 }
@@ -340,15 +361,17 @@ namespace ArrowsPuzzle
                 // 2-cell snakes (head+tail) are valid, so check for at least 2 cells
                 if (snake.cells.Count < 2)
                 {
-                    errorMessage = $"Snake {snake.snakeId} (color {snake.colorId}) has less than 2 cells";
+                    ColorType colorType = _colorLibrary != null ? _colorLibrary.GetColorTypeByIndex(snake.colorIndex) : (ColorType)snake.colorIndex;
+                    errorMessage = $"Snake {snake.snakeId} (color {colorType}, index {snake.colorIndex}) has less than 2 cells";
                     return false;
                 }
 
                 // Check each color has exactly 1 snake (or adjust as needed)
-                int snakeCount = _snakes.Values.Count(s => s.colorId == snake.colorId);
+                int snakeCount = _snakes.Values.Count(s => s.colorIndex == snake.colorIndex);
                 if (snakeCount > 1)
                 {
-                    errorMessage = $"Color {snake.colorId} has {snakeCount} snakes (expected 1)";
+                    ColorType colorType = _colorLibrary != null ? _colorLibrary.GetColorTypeByIndex(snake.colorIndex) : (ColorType)snake.colorIndex;
+                    errorMessage = $"Color {colorType} (index {snake.colorIndex}) has {snakeCount} snakes (expected 1)";
                     return false;
                 }
             }
@@ -747,10 +770,11 @@ namespace ArrowsPuzzle
 
             // Create snake entity
             int snakeId = _nextSnakeId++;
-            // In auto color mode, use colorId 0 temporarily (will be assigned by auto assign)
-            // In manual mode, use selected color
-            int initialColorId = _selectedColorId;
-            SnakeRuntimeData snakeData = new SnakeRuntimeData(snakeId, initialColorId);
+            // Always initialize with -1 (unassigned) for new snakes
+            // Manual mode: color will be set after creation if needed
+            // Auto mode: color will be assigned by auto assign algorithm
+            int initialColorIndex = -1; // Unassigned sentinel
+            SnakeRuntimeData snakeData = new SnakeRuntimeData(snakeId, initialColorIndex);
 
             foreach (var cell in _currentSnakePath)
             {
@@ -758,6 +782,18 @@ namespace ArrowsPuzzle
             }
 
             _snakes[snakeId] = snakeData;
+
+            // Compute head forward direction (from second-to-last to last cell)
+            SnakeDirection headDirection = SnakeDirection.Right; // Default
+            if (snakeData.cells.Count >= 2)
+            {
+                GridPos head = snakeData.cells[snakeData.cells.Count - 1];
+                GridPos beforeHead = snakeData.cells[snakeData.cells.Count - 2];
+                int deltaRow = head.row - beforeHead.row;
+                int deltaCol = head.col - beforeHead.col;
+                Vector2Int vectorDir = new Vector2Int(deltaCol, deltaRow); // Vector2Int uses (x,y) = (col,row)
+                headDirection = Vector2IntToSnakeDirection(vectorDir);
+            }
 
             // Build list of GridPos for rotation calculation
             List<GridPos> cells = new List<GridPos>();
@@ -782,7 +818,8 @@ namespace ArrowsPuzzle
 
                 // Compute rotation based on path
                 Quaternion rotation = GetSegmentRotation(cells, i, segmentKind);
-                PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, initialColorId, rotation);
+                // Pass direction only when creating the first segment (to initialize SnakeGroup)
+                PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, initialColorIndex, rotation, i == 0 ? headDirection : SnakeDirection.Right);
             }
 
             // Clear drawing state
@@ -790,7 +827,7 @@ namespace ArrowsPuzzle
             _isDrawingSnake = false;
             ExitGapFillMode();
 
-            Debug.Log($"Snake {snakeId} (color {_selectedColorId}) created with {snakeData.cells.Count} cells");
+            Debug.Log($"Snake {snakeId} (colorIndex {initialColorIndex}, unassigned={initialColorIndex == -1}) created with {snakeData.cells.Count} cells");
         }
 
         private void CancelSnakeDrawing()
@@ -810,50 +847,76 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Places a snake segment at a cell with rotation
         /// </summary>
-        private void PlaceSnakeSegmentAtCell(SnakeGridCell cell, int snakeId, PlacementKind segmentKind, int colorId, Quaternion rotation)
+        private void PlaceSnakeSegmentAtCell(SnakeGridCell cell, int snakeId, PlacementKind segmentKind, int colorIndex, Quaternion rotation, SnakeDirection direction = SnakeDirection.Right)
         {
             GameObject prefab = GetPrefabForKind(segmentKind);
             if (prefab == null) return;
 
             cell.Clear();
 
-            // Get or create snake parent group
-            GameObject snakeParent = GetOrCreateSnakeParent(snakeId, colorId);
+            // Get or create snake parent group (pass direction only when provided)
+            GameObject snakeParent = GetOrCreateSnakeParent(snakeId, colorIndex, direction);
 
             // Instantiate segment as child of snake parent
             GameObject instance = Instantiate(prefab, snakeParent.transform);
             instance.transform.position = cell.transform.position;
             instance.transform.rotation = rotation; // Apply rotation
 
-            // Apply color to all renderers in the snake group
-            if (_colorLibrary != null)
+            // Apply color to all renderers in the snake group using ColorType
+            // Skip if colorIndex is -1 (unassigned) - will be set by auto assign or RefreshSnakeVisuals
+            if (_colorLibrary != null && colorIndex >= 0)
             {
-                Color color = _colorLibrary.GetUnityColor(colorId);
+                ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndex);
+                Color color = _colorLibrary.GetUnityColor(colorType);
+                Material material = _colorLibrary.GetMaterial(colorType);
+                
                 SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
                 if (snakeGroup != null)
                 {
                     snakeGroup.ApplyColorTint(color);
                 }
+                
+                // Apply material if available
+                if (material != null)
+                {
+                    Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
+                    foreach (var renderer in renderers)
+                    {
+                        renderer.material = material;
+                    }
+                }
                 else
                 {
-                    // Fallback: apply to individual segment if SnakeGroup not found
+                    // Fallback: apply color to individual segment if SnakeGroup not found
                     SnakePlacementPrefab placement = instance.GetComponent<SnakePlacementPrefab>();
                     if (placement != null)
                     {
                         placement.ApplyColor(color);
                     }
+                    else
+                    {
+                        // Direct renderer color application
+                        Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
+                        foreach (var renderer in renderers)
+                        {
+                            if (renderer.material != null)
+                            {
+                                renderer.material.color = color;
+                            }
+                        }
+                    }
                 }
             }
 
-            cell.PlaceSnakeSegment(snakeId, segmentKind, colorId, instance);
+            cell.PlaceSnakeSegment(snakeId, segmentKind, colorIndex, instance);
         }
 
         /// <summary>
         /// Overload for backward compatibility (uses identity rotation)
         /// </summary>
-        private void PlaceSnakeSegmentAtCell(SnakeGridCell cell, int snakeId, PlacementKind segmentKind, int colorId)
+        private void PlaceSnakeSegmentAtCell(SnakeGridCell cell, int snakeId, PlacementKind segmentKind, int colorIndex)
         {
-            PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, colorId, Quaternion.identity);
+            PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, colorIndex, Quaternion.identity);
         }
 
         #region Private methods - Snake rotation helpers
@@ -961,13 +1024,19 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Gets or creates a parent GameObject for a snake
         /// </summary>
-        private GameObject GetOrCreateSnakeParent(int snakeId, int colorId)
+        private GameObject GetOrCreateSnakeParent(int snakeId, int colorIndex, SnakeDirection direction = SnakeDirection.Right)
         {
             // Check if parent already exists
             string parentName = $"Snake_{snakeId}";
             Transform existingParent = _snakesRoot.Find(parentName);
             if (existingParent != null)
             {
+                // Update direction if provided
+                SnakeGroup existingGroup = existingParent.GetComponent<SnakeGroup>();
+                if (existingGroup != null)
+                {
+                    existingGroup.Init(snakeId, colorIndex, direction);
+                }
                 return existingParent.gameObject;
             }
 
@@ -977,7 +1046,7 @@ namespace ArrowsPuzzle
 
             // Add SnakeGroup component
             SnakeGroup snakeGroup = parent.AddComponent<SnakeGroup>();
-            snakeGroup.Init(snakeId, colorId);
+            snakeGroup.Init(snakeId, colorIndex, direction);
 
             return parent;
         }
@@ -1089,7 +1158,7 @@ namespace ArrowsPuzzle
                 SnakeData snakeData = new SnakeData
                 {
                     snakeId = snake.snakeId,
-                    colorId = snake.colorId,
+                    colorIndex = snake.colorIndex,
                     cells = new List<GridPos>(snake.cells)
                 };
                 data.snakes.Add(snakeData);
@@ -1119,9 +1188,31 @@ namespace ArrowsPuzzle
             if (snakeId >= _nextSnakeId)
                 _nextSnakeId = snakeId + 1;
 
-            SnakeRuntimeData runtimeData = new SnakeRuntimeData(snakeId, snakeData.colorId);
+            // Handle backward compatibility: convert colorId to colorIndex if needed
+            int colorIndex = snakeData.colorIndex;
+            if (colorIndex == 0 && snakeData.colorId != 0)
+            {
+                // Legacy: use colorId if colorIndex is default
+                colorIndex = snakeData.colorId;
+            }
+            // If both are 0, treat as unassigned (-1) for new snakes, but keep 0 for loaded snakes (backward compat)
+            // Actually, if loaded from JSON with 0, it's a valid color (Red), so keep it
+
+            SnakeRuntimeData runtimeData = new SnakeRuntimeData(snakeId, colorIndex);
             runtimeData.cells = new List<GridPos>(snakeData.cells);
             _snakes[snakeId] = runtimeData;
+
+            // Compute head forward direction (from second-to-last to last cell)
+            SnakeDirection headDirection = SnakeDirection.Right; // Default
+            if (runtimeData.cells.Count >= 2)
+            {
+                GridPos head = runtimeData.cells[runtimeData.cells.Count - 1];
+                GridPos beforeHead = runtimeData.cells[runtimeData.cells.Count - 2];
+                int deltaRow = head.row - beforeHead.row;
+                int deltaCol = head.col - beforeHead.col;
+                Vector2Int vectorDir = new Vector2Int(deltaCol, deltaRow); // Vector2Int uses (x,y) = (col,row)
+                headDirection = Vector2IntToSnakeDirection(vectorDir);
+            }
 
             // Place visual prefabs with rotation
             // REVERSED: first cell = Tail, last cell = Head
@@ -1141,7 +1232,8 @@ namespace ArrowsPuzzle
 
                 // Compute rotation based on path
                 Quaternion rotation = GetSegmentRotation(snakeData.cells, i, segmentKind);
-                PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, snakeData.colorId, rotation);
+                // Pass direction only when creating the first segment (to initialize SnakeGroup)
+                PlaceSnakeSegmentAtCell(cell, snakeId, segmentKind, colorIndex, rotation, i == 0 ? headDirection : SnakeDirection.Right);
             }
         }
 
@@ -1156,6 +1248,80 @@ namespace ArrowsPuzzle
                 return _cells[row, col];
             }
             return null;
+        }
+
+        /// <summary>
+        /// Checks if a cell at (row, col) is a wall
+        /// </summary>
+        public bool IsWall(int row, int col)
+        {
+            SnakeGridCell cell = GetCell(row, col);
+            return cell != null && cell.IsWall;
+        }
+
+        /// <summary>
+        /// Gets the snake ID at a cell, or -1 if no snake
+        /// </summary>
+        public int GetSnakeIdAt(int row, int col)
+        {
+            SnakeGridCell cell = GetCell(row, col);
+            if (cell != null && cell.HasSnake)
+            {
+                return cell.SnakeId;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Gets the head forward direction for a snake (as Vector2Int: (deltaCol, deltaRow))
+        /// Head is at cells[last], direction is from cells[last-1] to cells[last]
+        /// Returns (deltaCol, deltaRow) for stepping forward
+        /// </summary>
+        public Vector2Int GetSnakeHeadForward(int snakeId)
+        {
+            if (!_snakes.ContainsKey(snakeId))
+                return Vector2Int.zero;
+
+            SnakeRuntimeData snake = _snakes[snakeId];
+            if (snake.cells.Count < 2)
+                return Vector2Int.zero;
+
+            // Head is last cell, direction is from second-to-last to last
+            GridPos head = snake.cells[snake.cells.Count - 1];
+            GridPos beforeHead = snake.cells[snake.cells.Count - 2];
+            
+            int deltaRow = head.row - beforeHead.row;
+            int deltaCol = head.col - beforeHead.col;
+            
+            return new Vector2Int(deltaCol, deltaRow); // Vector2Int uses (x,y) = (col,row)
+        }
+
+        /// <summary>
+        /// Converts Vector2Int direction to SnakeDirection enum
+        /// </summary>
+        private SnakeDirection Vector2IntToSnakeDirection(Vector2Int direction)
+        {
+            // Vector2Int: (x, y) = (deltaCol, deltaRow)
+            // Left: (-1, 0), Right: (1, 0), Top: (0, 1), Bottom: (0, -1)
+            if (direction.x < 0)
+                return SnakeDirection.Left;
+            else if (direction.x > 0)
+                return SnakeDirection.Right;
+            else if (direction.y > 0)
+                return SnakeDirection.Top;
+            else if (direction.y < 0)
+                return SnakeDirection.Bottom;
+            else
+                return SnakeDirection.Right; // Default to Right if zero
+        }
+
+        /// <summary>
+        /// Gets the head forward direction for a snake as SnakeDirection enum
+        /// </summary>
+        public SnakeDirection GetSnakeHeadDirection(int snakeId)
+        {
+            Vector2Int vectorDir = GetSnakeHeadForward(snakeId);
+            return Vector2IntToSnakeDirection(vectorDir);
         }
 
         private string GetSavePath(string levelName)

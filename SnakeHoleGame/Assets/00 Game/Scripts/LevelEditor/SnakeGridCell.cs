@@ -62,13 +62,19 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Places a snake segment in this cell
         /// </summary>
-        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorId, GameObject instance)
+        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorIndex, GameObject instance)
         {
             Clear();
 
             _snakeId = snakeId;
             _isWall = false;
             _placedObject = instance;
+        }
+
+        [System.Obsolete("Use PlaceSnakeSegment with colorIndex instead")]
+        public void PlaceSnakeSegment(int snakeId, PlacementKind segmentKind, int colorId, GameObject instance, bool legacy)
+        {
+            PlaceSnakeSegment(snakeId, segmentKind, colorId, instance);
         }
 
         /// <summary>

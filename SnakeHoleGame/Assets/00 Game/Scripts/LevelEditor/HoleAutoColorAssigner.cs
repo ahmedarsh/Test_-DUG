@@ -14,7 +14,7 @@ namespace ArrowsPuzzle
         /// Builds holes list with auto-assigned colors matching snake distribution
         /// </summary>
         /// <param name="totalHoles">Total number of holes (should equal total snakes)</param>
-        /// <param name="snakesPerColor">Dictionary mapping colorId to count of snakes with that color</param>
+        /// <param name="snakesPerColor">Dictionary mapping colorIndex to count of snakes with that color</param>
         /// <param name="usedColorOrder">Color order from snake assignment (must match)</param>
         /// <param name="thresholds">Percentage thresholds [20, 40, 60, 80]</param>
         /// <param name="seed">Random seed (-1 for random)</param>
@@ -93,19 +93,19 @@ namespace ArrowsPuzzle
 
             // Step 2: Early-add rule - ensure holes per color matches snakes per color exactly
             Dictionary<int, int> holesPerColor = new Dictionary<int, int>();
-            foreach (var colorId in holeColorQueue)
+            foreach (var colorIndex in holeColorQueue)
             {
-                if (!holesPerColor.ContainsKey(colorId))
-                    holesPerColor[colorId] = 0;
-                holesPerColor[colorId]++;
+                if (!holesPerColor.ContainsKey(colorIndex))
+                    holesPerColor[colorIndex] = 0;
+                holesPerColor[colorIndex]++;
             }
 
             // Adjust if needed
             foreach (var kvp in snakesPerColor)
             {
-                int colorId = kvp.Key;
+                int colorIndex = kvp.Key;
                 int requiredHoles = kvp.Value;
-                int currentHoles = holesPerColor.ContainsKey(colorId) ? holesPerColor[colorId] : 0;
+                int currentHoles = holesPerColor.ContainsKey(colorIndex) ? holesPerColor[colorIndex] : 0;
 
                 if (currentHoles < requiredHoles)
                 {
@@ -122,9 +122,9 @@ namespace ArrowsPuzzle
 
                             if (existingCount > requiredForExisting)
                             {
-                                holeColorQueue[j] = colorId;
+                                holeColorQueue[j] = colorIndex;
                                 holesPerColor[existingColor]--;
-                                holesPerColor[colorId] = holesPerColor.ContainsKey(colorId) ? holesPerColor[colorId] + 1 : 1;
+                                holesPerColor[colorIndex] = holesPerColor.ContainsKey(colorIndex) ? holesPerColor[colorIndex] + 1 : 1;
                                 break;
                             }
                         }
@@ -149,7 +149,7 @@ namespace ArrowsPuzzle
                 {
                     row = row,
                     column = column,
-                    colorId = holeColorQueue[index]
+                    colorIndex = holeColorQueue[index]
                 });
             }
 
@@ -194,8 +194,8 @@ namespace ArrowsPuzzle
             int totalSnakesInBucket = 0;
             for (int i = 0; i < numColors && i < usedColorOrder.Count; i++)
             {
-                int colorId = usedColorOrder[i];
-                colorTargets[i] = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = usedColorOrder[i];
+                colorTargets[i] = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 totalSnakesInBucket += colorTargets[i];
             }
 
@@ -208,7 +208,7 @@ namespace ArrowsPuzzle
 
                 for (int c = 0; c < numColors && c < usedColorOrder.Count; c++)
                 {
-                    int colorId = usedColorOrder[c];
+                    int colorIndex = usedColorOrder[c];
                     int target = colorTargets[c];
                     if (target > 0)
                     {
@@ -221,8 +221,8 @@ namespace ArrowsPuzzle
                     }
                 }
 
-                int selectedColor = usedColorOrder[selectedColorIdx];
-                holeColorQueue.Add(selectedColor);
+                int selectedColorIndex = usedColorOrder[selectedColorIdx];
+                holeColorQueue.Add(selectedColorIndex);
                 colorCounts[selectedColorIdx]++;
             }
         }

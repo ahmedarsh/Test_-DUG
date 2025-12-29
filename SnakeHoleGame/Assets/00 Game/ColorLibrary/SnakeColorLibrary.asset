@@ -13,15 +13,35 @@ MonoBehaviour:
   m_Name: SnakeColorLibrary
   m_EditorClassIdentifier: 
   _colors:
-  - colorId: 0
-    displayName: Red
+  - colorType: 0
     color: {r: 1, g: 0, b: 0, a: 1}
-  - colorId: 1
-    displayName: Green
+    boxColor: {r: 1, g: 0, b: 0, a: 1}
+    material: {fileID: 0}
+  - colorType: 1
     color: {r: 0.034784317, g: 1, b: 0, a: 1}
-  - colorId: 2
-    displayName: Blue
-    color: {r: 0, g: 0.124602795, b: 1, a: 1}
-  - colorId: 3
-    displayName: pink
-    color: {r: 0.545994, g: 0.06038627, b: 0.5566038, a: 1}
+    boxColor: {r: 0.034784317, g: 1, b: 0, a: 1}
+    material: {fileID: 0}
+  - colorType: 2
+    color: {r: 0.1215291, g: 0, b: 1, a: 1}
+    boxColor: {r: 0.1215291, g: 0, b: 1, a: 1}
+    material: {fileID: 0}
+  - colorType: 3
+    color: {r: 1, g: 0.8610413, b: 0, a: 1}
+    boxColor: {r: 1, g: 0.8610413, b: 0, a: 1}
+    material: {fileID: 0}
+  - colorType: 4
+    color: {r: 1, g: 0.36153623, b: 0, a: 1}
+    boxColor: {r: 1, g: 0.36153623, b: 0, a: 1}
+    material: {fileID: 0}
+  - colorType: 5
+    color: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
+    boxColor: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
+    material: {fileID: 0}
+  - colorType: 6
+    color: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
+    boxColor: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
+    material: {fileID: 0}
+  - colorType: 7
+    color: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
+    boxColor: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
+    material: {fileID: 0}

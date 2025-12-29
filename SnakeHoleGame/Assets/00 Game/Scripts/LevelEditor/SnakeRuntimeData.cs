@@ -11,18 +11,32 @@ namespace ArrowsPuzzle
     public class SnakeRuntimeData
     {
         public int snakeId;
-        public int colorId;
-        public List<GridPos> cells = new List<GridPos>(); // Ordered from head (index 0) to tail (last index)
+        public int colorIndex = -1; // Index in ColorLibrary (maps to ColorType). -1 = unassigned
+        [System.Obsolete("Use colorIndex instead")]
+        public int colorId // Legacy property for backward compatibility
+        {
+            get => colorIndex;
+            set => colorIndex = value;
+        }
+        public List<GridPos> cells = new List<GridPos>(); // Ordered from tail (index 0) to head (last index)
 
-        public GridPos Head => cells.Count > 0 ? cells[0] : default;
-        public GridPos Tail => cells.Count > 0 ? cells[cells.Count - 1] : default;
+        public GridPos Head => cells.Count > 0 ? cells[cells.Count - 1] : default; // Last cell is head
+        public GridPos Tail => cells.Count > 0 ? cells[0] : default; // First cell is tail
         public int Length => cells.Count;
-        public bool IsValid => cells.Count >= 2; // At least head and tail
+        public bool IsValid => cells.Count >= 2; // At least tail and head
 
-        public SnakeRuntimeData(int snakeId, int colorId)
+        public SnakeRuntimeData(int snakeId, int colorIndex)
         {
             this.snakeId = snakeId;
-            this.colorId = colorId;
+            this.colorIndex = colorIndex;
+            this.cells = new List<GridPos>();
+        }
+
+        [System.Obsolete("Use constructor with colorIndex instead")]
+        public SnakeRuntimeData(int snakeId, int colorId, bool legacy)
+        {
+            this.snakeId = snakeId;
+            this.colorIndex = colorId;
             this.cells = new List<GridPos>();
         }
     }

@@ -108,22 +108,22 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            // Count snakes per color
+            // Count snakes per color index
             Dictionary<int, int> snakesPerColor = new Dictionary<int, int>();
             foreach (var snake in snakes)
             {
-                int colorId = snake.colorId;
-                if (!snakesPerColor.ContainsKey(colorId))
-                    snakesPerColor[colorId] = 0;
-                snakesPerColor[colorId]++;
+                int colorIndex = snake.colorIndex;
+                if (!snakesPerColor.ContainsKey(colorIndex))
+                    snakesPerColor[colorIndex] = 0;
+                snakesPerColor[colorIndex]++;
             }
 
             int totalSnakes = snakes.Count;
 
-            // Get color order (sorted by colorId or use color library order)
+            // Get color order (sorted by colorIndex or use color library order)
             List<int> colorOrder = GetColorOrder(snakesPerColor.Keys.ToList());
 
-            // STEP 1: Build holeColorQueue - a list of colorIds in the required order
+            // STEP 1: Build holeColorQueue - a list of colorIndices in the required order
             // This decouples color assignment from position assignment
             List<int> holeColorQueue = new List<int>();
 
@@ -140,12 +140,12 @@ namespace ArrowsPuzzle
             int first20Count = Mathf.Min(threshold20, totalSnakes);
             for (int i = 0; i < first20Count && colorsUsed < 4 && colorsUsed < colorOrder.Count; i++)
             {
-                int colorId = colorOrder[colorsUsed];
-                int holesForColor = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = colorOrder[colorsUsed];
+                int holesForColor = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 
                 for (int j = 0; j < holesForColor && queueIndex < first20Count; j++)
                 {
-                    holeColorQueue.Add(colorId);
+                    holeColorQueue.Add(colorIndex);
                     queueIndex++;
                 }
                 
@@ -156,13 +156,13 @@ namespace ArrowsPuzzle
             // 20-40%: add 5th color
             if (colorsUsed < colorOrder.Count && queueIndex < threshold40)
             {
-                int colorId = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
-                int holesForColor = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
+                int holesForColor = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 int remaining = threshold40 - queueIndex;
                 
                 for (int j = 0; j < Mathf.Min(holesForColor, remaining) && queueIndex < threshold40; j++)
                 {
-                    holeColorQueue.Add(colorId);
+                    holeColorQueue.Add(colorIndex);
                     queueIndex++;
                 }
                 
@@ -173,13 +173,13 @@ namespace ArrowsPuzzle
             // 40-60%: add 6th color
             if (colorsUsed < colorOrder.Count && queueIndex < threshold60)
             {
-                int colorId = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
-                int holesForColor = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
+                int holesForColor = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 int remaining = threshold60 - queueIndex;
                 
                 for (int j = 0; j < Mathf.Min(holesForColor, remaining) && queueIndex < threshold60; j++)
                 {
-                    holeColorQueue.Add(colorId);
+                    holeColorQueue.Add(colorIndex);
                     queueIndex++;
                 }
                 
@@ -190,13 +190,13 @@ namespace ArrowsPuzzle
             // 60-80%: add 7th color
             if (colorsUsed < colorOrder.Count && queueIndex < threshold80)
             {
-                int colorId = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
-                int holesForColor = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
+                int holesForColor = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 int remaining = threshold80 - queueIndex;
                 
                 for (int j = 0; j < Mathf.Min(holesForColor, remaining) && queueIndex < threshold80; j++)
                 {
-                    holeColorQueue.Add(colorId);
+                    holeColorQueue.Add(colorIndex);
                     queueIndex++;
                 }
                 
@@ -207,23 +207,23 @@ namespace ArrowsPuzzle
             // 80-100%: add 8th color and fill remaining
             while (queueIndex < totalSnakes && colorsUsed < colorOrder.Count)
             {
-                int colorId = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
-                int holesForColor = snakesPerColor.ContainsKey(colorId) ? snakesPerColor[colorId] : 0;
+                int colorIndex = colorOrder[Mathf.Min(colorsUsed, colorOrder.Count - 1)];
+                int holesForColor = snakesPerColor.ContainsKey(colorIndex) ? snakesPerColor[colorIndex] : 0;
                 
                 for (int j = 0; j < holesForColor && queueIndex < totalSnakes; j++)
                 {
-                    holeColorQueue.Add(colorId);
+                    holeColorQueue.Add(colorIndex);
                     queueIndex++;
                 }
                 
                 colorsUsed++;
             }
 
-            // Ensure we have exactly totalSnakes colorIds in queue
+            // Ensure we have exactly totalSnakes colorIndices in queue
             while (holeColorQueue.Count < totalSnakes)
             {
-                int colorId = colorOrder[Mathf.Min(colorsUsed - 1, colorOrder.Count - 1)];
-                holeColorQueue.Add(colorId);
+                int colorIndex = colorOrder[Mathf.Min(colorsUsed - 1, colorOrder.Count - 1)];
+                holeColorQueue.Add(colorIndex);
             }
 
             // STEP 2: Assign positions purely by index (row = index / 3, column = index % 3)
@@ -237,7 +237,7 @@ namespace ArrowsPuzzle
                 {
                     row = row,
                     column = column,
-                    colorId = holeColorQueue[index]
+                    colorIndex = holeColorQueue[index]
                 });
             }
 
@@ -250,17 +250,17 @@ namespace ArrowsPuzzle
             int logCount = Mathf.Min(10, _holes.Count);
             for (int i = 0; i < logCount; i++)
             {
-                Debug.Log($"Hole {i}: row={_holes[i].row} col={_holes[i].column} color={_holes[i].colorId}");
+                Debug.Log($"Hole {i}: row={_holes[i].row} col={_holes[i].column} colorIndex={_holes[i].colorIndex}");
             }
 
             Debug.Log($"Generated {_holes.Count} holes from {totalSnakes} snakes (totalSnakes={totalSnakes}, holes.Count={_holes.Count})");
         }
 
-        private List<int> GetColorOrder(List<int> usedColorIds)
+        private List<int> GetColorOrder(List<int> usedColorIndices)
         {
-            // Sort by colorId for consistent ordering
-            usedColorIds.Sort();
-            return usedColorIds;
+            // Sort by colorIndex for consistent ordering
+            usedColorIndices.Sort();
+            return usedColorIndices;
         }
 
         #endregion
@@ -268,9 +268,9 @@ namespace ArrowsPuzzle
         #region Public methods - Manual editing
 
         /// <summary>
-        /// Updates the color of a hole at the given index
+        /// Updates the color index of a hole at the given index
         /// </summary>
-        public void UpdateHoleColor(int holeIndex, int colorId)
+        public void UpdateHoleColor(int holeIndex, int colorIndex)
         {
             if (holeIndex < 0 || holeIndex >= _holes.Count)
             {
@@ -278,26 +278,38 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            _holes[holeIndex].colorId = colorId;
+            _holes[holeIndex].colorIndex = colorIndex;
             RebuildHolePreview();
             OnHolesChanged?.Invoke();
         }
 
+        [System.Obsolete("Use UpdateHoleColor with colorIndex instead")]
+        public void UpdateHoleColor(int holeIndex, int colorId, bool legacy)
+        {
+            UpdateHoleColor(holeIndex, colorId);
+        }
+
         /// <summary>
-        /// Updates the color of the currently selected hole
+        /// Updates the color index of the currently selected hole
         /// </summary>
-        public void UpdateSelectedHoleColor(int colorId)
+        public void UpdateSelectedHoleColor(int colorIndex)
         {
             if (_selectedHoleIndex >= 0 && _selectedHoleIndex < _holes.Count)
             {
-                UpdateHoleColor(_selectedHoleIndex, colorId);
+                UpdateHoleColor(_selectedHoleIndex, colorIndex);
             }
+        }
+
+        [System.Obsolete("Use UpdateSelectedHoleColor with colorIndex instead")]
+        public void UpdateSelectedHoleColor(int colorId, bool legacy)
+        {
+            UpdateSelectedHoleColor(colorId);
         }
 
         /// <summary>
         /// Adds a new hole at the end
         /// </summary>
-        public void AddHole(int colorId = 0)
+        public void AddHole(int colorIndex = 0)
         {
             // Next hole index in the queue
             int index = _holes.Count;
@@ -309,7 +321,7 @@ namespace ArrowsPuzzle
             {
                 row = row,
                 column = column,
-                colorId = colorId
+                colorIndex = colorIndex
             });
 
             // Optional: auto-select the newly added hole
@@ -318,7 +330,7 @@ namespace ArrowsPuzzle
             RebuildHolePreview();
             OnHolesChanged?.Invoke();
 
-            Debug.Log($"AddHole: index={index} => row={row} col={column} color={colorId} holesCount={_holes.Count}");
+            Debug.Log($"AddHole: index={index} => row={row} col={column} colorIndex={colorIndex} holesCount={_holes.Count}");
         }
         /// <summary>
         /// Removes a hole at the given index, or removes the last hole if index is -1
@@ -394,17 +406,17 @@ namespace ArrowsPuzzle
                 return false;
             }
 
-            // Count snakes per color
+            // Count snakes per color index
             Dictionary<int, int> snakesPerColor = new Dictionary<int, int>();
             foreach (var snake in snakes)
             {
-                int colorId = snake.colorId;
-                if (!snakesPerColor.ContainsKey(colorId))
-                    snakesPerColor[colorId] = 0;
-                snakesPerColor[colorId]++;
+                int colorIndex = snake.colorIndex;
+                if (!snakesPerColor.ContainsKey(colorIndex))
+                    snakesPerColor[colorIndex] = 0;
+                snakesPerColor[colorIndex]++;
             }
 
-            // Count holes per color
+            // Count holes per color index
             Dictionary<int, int> holesPerColor = new Dictionary<int, int>();
             foreach (var hole in _holes)
             {
@@ -420,9 +432,9 @@ namespace ArrowsPuzzle
                     return false;
                 }
 
-                if (!holesPerColor.ContainsKey(hole.colorId))
-                    holesPerColor[hole.colorId] = 0;
-                holesPerColor[hole.colorId]++;
+                if (!holesPerColor.ContainsKey(hole.colorIndex))
+                    holesPerColor[hole.colorIndex] = 0;
+                holesPerColor[hole.colorIndex]++;
             }
 
             // Check for mismatches
@@ -431,13 +443,25 @@ namespace ArrowsPuzzle
             // Check all colors that have snakes
             foreach (var kvp in snakesPerColor)
             {
-                int colorId = kvp.Key;
+                int colorIndex = kvp.Key;
                 int snakeCount = kvp.Value;
-                int holeCount = holesPerColor.ContainsKey(colorId) ? holesPerColor[colorId] : 0;
+                int holeCount = holesPerColor.ContainsKey(colorIndex) ? holesPerColor[colorIndex] : 0;
+
+                // Get color type name for better error message
+                string colorName = colorIndex.ToString();
+                if (_colorLibrary != null)
+                {
+                    try
+                    {
+                        ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndex);
+                        colorName = colorType.ToString();
+                    }
+                    catch { }
+                }
 
                 if (snakeCount != holeCount)
                 {
-                    validationErrors[colorId] = $"Color {colorId}: {snakeCount} snakes but {holeCount} holes";
+                    validationErrors[colorIndex] = $"Color {colorName} (index {colorIndex}): {snakeCount} snakes but {holeCount} holes";
                     isValid = false;
                 }
             }
@@ -520,14 +544,21 @@ namespace ArrowsPuzzle
                 GameObject instance = Instantiate(_holePreviewPrefab, _holesPreviewRoot);
                 instance.transform.position = position;
 
-                // Apply color
+                // Apply color using ColorType
                 if (_colorLibrary != null)
                 {
-                    Color color = _colorLibrary.GetUnityColor(hole.colorId);
+                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(hole.colorIndex);
+                    Color color = _colorLibrary.GetUnityColor(colorType);
+                    Material material = _colorLibrary.GetMaterial(colorType);
+                    
                     var renderers = instance.GetComponentsInChildren<Renderer>();
                     foreach (var renderer in renderers)
                     {
-                        if (renderer.material != null)
+                        if (material != null)
+                        {
+                            renderer.material = material;
+                        }
+                        else if (renderer.material != null)
                         {
                             renderer.material.color = color;
                         }
@@ -538,7 +569,7 @@ namespace ArrowsPuzzle
                 HoleSlotPreview slot = instance.GetComponent<HoleSlotPreview>();
                 if (slot == null)
                     slot = instance.AddComponent<HoleSlotPreview>();
-                slot.Initialize(i, hole.colorId, this);
+                slot.Initialize(i, hole.colorIndex, this);
 
                 _holePreviewInstances.Add(instance);
             }
@@ -648,14 +679,20 @@ namespace ArrowsPuzzle
     public class HoleSlotPreview : MonoBehaviour
     {
         private int _holeIndex;
-        private int _colorId;
+        private int _colorIndex; // Index in ColorLibrary (maps to ColorType)
         private HolesEditorController _controller;
 
-        public void Initialize(int holeIndex, int colorId, HolesEditorController controller)
+        public void Initialize(int holeIndex, int colorIndex, HolesEditorController controller)
         {
             _holeIndex = holeIndex;
-            _colorId = colorId;
+            _colorIndex = colorIndex;
             _controller = controller;
+        }
+
+        [System.Obsolete("Use Initialize with colorIndex instead")]
+        public void Initialize(int holeIndex, int colorId, HolesEditorController controller, bool legacy)
+        {
+            Initialize(holeIndex, colorId, controller);
         }
 
         private void OnMouseDown()

@@ -14,7 +14,7 @@ namespace ArrowsPuzzle
 
         [SerializeField] private SnakeController _snakeController;
         [SerializeField] private SnakeRope _snakeRope;
-        [SerializeField] private int _colorId;
+        [SerializeField] private int _colorIndex; // Index in ColorLibrary (maps to ColorType)
         [SerializeField] private Arrow.Direction _facingDirection;
         [SerializeField] private float _moveSpeed = 1f;
 
@@ -29,7 +29,8 @@ namespace ArrowsPuzzle
 
         #region Public properties (IMovableSnake)
 
-        public int ColorId => _colorId;
+        public int ColorId => _colorIndex; // Legacy property for IMovableSnake interface
+        public int ColorIndex => _colorIndex;
         public Arrow.Direction FacingDirection => _facingDirection;
         public bool IsMoving => _snakeController != null && _snakeController.IsMoving;
 
@@ -53,10 +54,10 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Sets the data for this snake entity (similar to Arrow.SetData)
         /// </summary>
-        public void SetData(int id, Vector2Int[] nodes, int outNodeLength, int colorId)
+        public void SetData(int id, Vector2Int[] nodes, int outNodeLength, int colorIndex)
         {
             _id = id;
-            _colorId = colorId;
+            _colorIndex = colorIndex;
             _nodes = nodes;
 
             // Determine facing direction from head and first body node
@@ -94,11 +95,17 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Sets the color ID
+        /// Sets the color index (maps to ColorType)
         /// </summary>
+        public void SetColorIndex(int colorIndex)
+        {
+            _colorIndex = colorIndex;
+        }
+
+        [System.Obsolete("Use SetColorIndex instead")]
         public void SetColorId(int colorId)
         {
-            _colorId = colorId;
+            SetColorIndex(colorId);
         }
 
         /// <summary>

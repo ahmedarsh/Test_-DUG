@@ -74,13 +74,13 @@ namespace ArrowsPuzzle
                 {
                     if (config.ColumnIndex >= 0 && config.ColumnIndex < ColumnCount)
                     {
-                        CreateHole(config.ColorId, config.ColumnIndex, config.RowIndex, config.Position);
+                        CreateHole(config.ColorIndex, config.ColumnIndex, config.RowIndex, config.Position);
                     }
                 }
             }
         }
 
-        private void CreateHole(int colorId, int columnIndex, int rowIndex, Vector3 position)
+        private void CreateHole(int colorIndex, int columnIndex, int rowIndex, Vector3 position)
         {
             if (_holePrefab == null)
             {
@@ -90,7 +90,7 @@ namespace ArrowsPuzzle
 
             Hole hole = Instantiate(_holePrefab, _holesParent != null ? _holesParent : transform);
             hole.transform.localPosition = position;
-            hole.Initialize(colorId, columnIndex, rowIndex);
+            hole.Initialize(colorIndex, columnIndex, rowIndex);
             
             // Ensure column list is large enough
             while (_columns[columnIndex].Count <= rowIndex)
@@ -106,19 +106,25 @@ namespace ArrowsPuzzle
         #region Public methods
 
         /// <summary>
-        /// Gets the top hole of a specific color, if available
+        /// Gets the top hole of a specific color index, if available
         /// </summary>
-        public Hole GetTopHoleByColor(int colorId)
+        public Hole GetTopHoleByColor(int colorIndex)
         {
             for (int col = 0; col < ColumnCount; col++)
             {
                 var topHole = GetTopHoleInColumn(col);
-                if (topHole != null && topHole.ColorId == colorId && !topHole.IsReserved)
+                if (topHole != null && topHole.ColorIndex == colorIndex && !topHole.IsReserved)
                 {
                     return topHole;
                 }
             }
             return null;
+        }
+
+        [System.Obsolete("Use GetTopHoleByColor with colorIndex instead")]
+        public Hole GetTopHoleByColor(int colorId, bool legacy)
+        {
+            return GetTopHoleByColor(colorId);
         }
 
         /// <summary>
@@ -141,12 +147,12 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Attempts to reserve a top hole of matching color
+        /// Attempts to reserve a top hole of matching color index
         /// </summary>
-        public bool TryReserveTopHole(int colorId, out Hole reservedHole)
+        public bool TryReserveTopHole(int colorIndex, out Hole reservedHole)
         {
             reservedHole = null;
-            Hole topHole = GetTopHoleByColor(colorId);
+            Hole topHole = GetTopHoleByColor(colorIndex);
             
             if (topHole != null && !topHole.IsReserved)
             {
@@ -247,7 +253,13 @@ namespace ArrowsPuzzle
         [System.Serializable]
         public class HoleConfig
         {
-            public int ColorId;
+            public int ColorIndex; // Index in ColorLibrary (maps to ColorType)
+            [System.Obsolete("Use ColorIndex instead")]
+            public int ColorId // Legacy property
+            {
+                get => ColorIndex;
+                set => ColorIndex = value;
+            }
             public int ColumnIndex;
             public int RowIndex;
             public Vector3 Position;

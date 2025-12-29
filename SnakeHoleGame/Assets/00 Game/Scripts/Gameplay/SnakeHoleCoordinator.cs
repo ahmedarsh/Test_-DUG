@@ -84,10 +84,10 @@ namespace ArrowsPuzzle
             if (snake == null)
                 return null;
 
-            int colorId = snake.ColorId;
+            int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
             // Check if there's a matching hole available
-            if (_holesManager.TryReserveTopHole(colorId, out Hole reservedHole))
+            if (_holesManager.TryReserveTopHole(colorIndex, out Hole reservedHole))
             {
                 // Found matching hole - return hole transform for border movement
                 _removedSnakesQueue.Enqueue(snake);
@@ -334,7 +334,7 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            int colorId = snake.ColorId;
+            int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
             // Convert to Arrow if needed (Hole.EnterHole currently expects Arrow)
             Arrow arrow = snake as Arrow;
@@ -346,7 +346,7 @@ namespace ArrowsPuzzle
             {
                 // Hole entry complete - consume the hole (this shifts the column)
                 _holesManager.ConsumeReservedHole(hole);
-                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorId);
+                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
                 
                 // Mark processing as done for this entry
                 _isProcessing = false;
@@ -361,7 +361,7 @@ namespace ArrowsPuzzle
                 // For now, deactivate and complete (can be enhanced later)
                 snake.gameObject.SetActive(false);
                 _holesManager.ConsumeReservedHole(hole);
-                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorId);
+                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
                 
                 _isProcessing = false;
                 ProcessQueue();

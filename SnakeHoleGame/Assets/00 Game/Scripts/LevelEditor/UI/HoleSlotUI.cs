@@ -23,7 +23,7 @@ namespace ArrowsPuzzle
         private int _holeIndex;
         private int _column;
         private int _row;
-        private int _colorId;
+        private int _colorIndex; // Index in ColorLibrary (maps to ColorType)
         private HolesEditorController _controller;
 
         #endregion
@@ -43,15 +43,21 @@ namespace ArrowsPuzzle
 
         #region Public methods
 
-        public void Initialize(int holeIndex, int column, int row, int colorId, HolesEditorController controller)
+        public void Initialize(int holeIndex, int column, int row, int colorIndex, HolesEditorController controller)
         {
             _holeIndex = holeIndex;
             _column = column;
             _row = row;
-            _colorId = colorId;
+            _colorIndex = colorIndex;
             _controller = controller;
 
             UpdateVisuals();
+        }
+
+        [System.Obsolete("Use Initialize with colorIndex instead")]
+        public void Initialize(int holeIndex, int column, int row, int colorId, HolesEditorController controller, bool legacy)
+        {
+            Initialize(holeIndex, column, row, colorId, controller);
         }
 
         public void SetSelected(bool selected)
@@ -60,11 +66,17 @@ namespace ArrowsPuzzle
                 _selectedIndicator.SetActive(selected);
         }
 
-        public void UpdateColor(int colorId, Color color)
+        public void UpdateColor(int colorIndex, Color color)
         {
-            _colorId = colorId;
+            _colorIndex = colorIndex;
             if (_colorIndicator != null)
                 _colorIndicator.color = color;
+        }
+
+        [System.Obsolete("Use UpdateColor with colorIndex instead")]
+        public void UpdateColor(int colorId, Color color, bool legacy)
+        {
+            UpdateColor(colorId, color);
         }
 
         #endregion
@@ -80,7 +92,9 @@ namespace ArrowsPuzzle
 
             if (_colorIndicator != null && _controller != null && _controller.ColorLibrary != null)
             {
-                _colorIndicator.color = _controller.ColorLibrary.GetUnityColor(_colorId);
+                // Get color using ColorType
+                ColorType colorType = _controller.ColorLibrary.GetColorTypeByIndex(_colorIndex);
+                _colorIndicator.color = _controller.ColorLibrary.GetUnityColor(colorType);
             }
         }
 

@@ -30,9 +30,12 @@ namespace ArrowsPuzzle
         #region Public properties
 
         /// <summary>
-        /// The color ID this hole accepts
+        /// The color index this hole accepts (maps to ColorType)
         /// </summary>
-        public int ColorId { get; private set; }
+        public int ColorIndex { get; private set; }
+        
+        [System.Obsolete("Use ColorIndex instead")]
+        public int ColorId => ColorIndex;
 
         /// <summary>
         /// The column index this hole belongs to (0, 1, or 2)
@@ -64,14 +67,20 @@ namespace ArrowsPuzzle
         #region Public methods
 
         /// <summary>
-        /// Initializes the hole with color, column, and row indices
+        /// Initializes the hole with color index, column, and row indices
         /// </summary>
-        public void Initialize(int colorId, int columnIndex, int rowIndex)
+        public void Initialize(int colorIndex, int columnIndex, int rowIndex)
         {
-            ColorId = colorId;
+            ColorIndex = colorIndex;
             ColumnIndex = columnIndex;
             RowIndex = rowIndex;
             IsReserved = false;
+        }
+
+        [System.Obsolete("Use Initialize with colorIndex instead")]
+        public void Initialize(int colorId, int columnIndex, int rowIndex, bool legacy)
+        {
+            Initialize(colorId, columnIndex, rowIndex);
         }
 
         /// <summary>

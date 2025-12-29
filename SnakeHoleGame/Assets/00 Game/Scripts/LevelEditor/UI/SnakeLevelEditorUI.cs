@@ -57,7 +57,7 @@ namespace ArrowsPuzzle
 
         private bool _holesPanelVisible = false;
         private bool _autoColorMode = false;
-        private List<int> _levelColorIds = new List<int>();
+        private List<int> _levelColorIndices = new List<int>(); // Color indices (maps to ColorType)
         private int[] _snakeThresholds = new int[] { 20, 40, 60, 80 };
         private int[] _holeThresholds = new int[] { 20, 40, 60, 80 };
 
@@ -203,7 +203,7 @@ namespace ArrowsPuzzle
                 }
             }
 
-            _gridManager.SaveLevel(levelName, _levelColorIds, _autoColorMode, _snakeThresholds, _holeThresholds);
+            _gridManager.SaveLevel(levelName, _levelColorIndices, _autoColorMode, _snakeThresholds, _holeThresholds);
             UpdateStatus($"Level '{levelName}' saved successfully!", Color.green);
         }
 
@@ -222,7 +222,7 @@ namespace ArrowsPuzzle
             _gridManager.LoadLevel(levelName);
             
             // Load auto color mode settings
-            _levelColorIds = new List<int>(_gridManager.LoadedLevelColorIds);
+            _levelColorIndices = new List<int>(_gridManager.LoadedLevelColorIndices);
             _autoColorMode = _gridManager.LoadedAutoColorMode;
             _snakeThresholds = _gridManager.LoadedSnakeThresholds;
             _holeThresholds = _gridManager.LoadedHoleThresholds;
@@ -441,13 +441,13 @@ namespace ArrowsPuzzle
             }
 
             // Use currently selected color from grid manager
-            int colorId = _gridManager != null ? _gridManager.SelectedColorId : 0;
-            if (colorId < 0 && _holesEditor.ColorLibrary != null && _holesEditor.ColorLibrary.Count > 0)
+            int colorIndex = _gridManager != null ? _gridManager.SelectedColorIndex : 0;
+            if (colorIndex < 0 && _holesEditor.ColorLibrary != null && _holesEditor.ColorLibrary.Count > 0)
             {
-                colorId = 0; // Fallback to first color
+                colorIndex = 0; // Fallback to first color
             }
 
-            _holesEditor.AddHole(colorId);
+            _holesEditor.AddHole(colorIndex);
             UpdateStatus("Hole added", Color.green);
             UpdateHoleValidation(showPanel: false);
         }
@@ -492,7 +492,7 @@ namespace ArrowsPuzzle
                 if (slotUI == null)
                     slotUI = slotObj.AddComponent<HoleSlotUI>();
 
-                slotUI.Initialize(i, hole.column, hole.row, hole.colorId, _holesEditor);
+                slotUI.Initialize(i, hole.column, hole.row, hole.colorIndex, _holesEditor);
                 slotUI.SetSelected(i == _holesEditor.SelectedHoleIndex);
             }
         }
@@ -568,11 +568,11 @@ namespace ArrowsPuzzle
                 return;
 
             // Initialize with default (first 4 colors) if empty
-            if (_levelColorIds.Count == 0)
+            if (_levelColorIndices.Count == 0)
             {
                 for (int i = 0; i < 4 && i < _gridManager.ColorLibrary.Count; i++)
                 {
-                    _levelColorIds.Add(i);
+                    _levelColorIndices.Add(i);
                 }
             }
 
@@ -597,33 +597,34 @@ namespace ArrowsPuzzle
             var colorLibrary = _gridManager.ColorLibrary;
             for (int i = 0; i < colorLibrary.Count; i++)
             {
-                int colorId = i;
+                int colorIndex = i;
                 GameObject toggleObj = Instantiate(_colorTogglePrefab, _levelColorSelectionContainer);
                 Toggle toggle = toggleObj.GetComponent<Toggle>();
                 if (toggle != null)
                 {
-                    // Set state based on _levelColorIds
-                    toggle.isOn = _levelColorIds.Contains(colorId);
+                    // Set state based on _levelColorIndices
+                    toggle.isOn = _levelColorIndices.Contains(colorIndex);
 
                     toggle.onValueChanged.AddListener((bool isOn) =>
                     {
                         if (isOn)
                         {
-                            if (!_levelColorIds.Contains(colorId))
-                                _levelColorIds.Add(colorId);
+                            if (!_levelColorIndices.Contains(colorIndex))
+                                _levelColorIndices.Add(colorIndex);
                         }
                         else
                         {
-                            _levelColorIds.Remove(colorId);
+                            _levelColorIndices.Remove(colorIndex);
                         }
                     });
                 }
 
-                // Set color indicator if available
+                // Set color indicator if available (using ColorType)
                 Image colorImage = toggleObj.GetComponentInChildren<Image>();
                 if (colorImage != null)
                 {
-                    colorImage.color = colorLibrary.GetUnityColor(colorId);
+                    ColorType colorType = colorLibrary.GetColorTypeByIndex(colorIndex);
+                    colorImage.color = colorLibrary.GetUnityColor(colorType);
                 }
             }
         }
@@ -637,7 +638,7 @@ namespace ArrowsPuzzle
             }
 
             // Validate level colors
-            if (_levelColorIds.Count < 2)
+            if (_levelColorIndices.Count < 2)
             {
                 UpdateStatus("Error: Must select at least 2 colors for auto assignment!", Color.red);
                 return;
@@ -655,21 +656,22 @@ namespace ArrowsPuzzle
             List<int> usedColorOrder;
             SnakeAutoColorAssigner.AssignSnakeColors(
                 snakes,
-                _levelColorIds,
+                _levelColorIndices,
                 _snakeThresholds,
                 out usedColorOrder,
+                gridManager: _gridManager,
                 seed: -1);
 
             // Update snake visuals
             _gridManager.RefreshSnakeVisuals();
 
-            // Count snakes per color
+            // Count snakes per color index
             Dictionary<int, int> snakesPerColor = new Dictionary<int, int>();
             foreach (var snake in snakes)
             {
-                if (!snakesPerColor.ContainsKey(snake.colorId))
-                    snakesPerColor[snake.colorId] = 0;
-                snakesPerColor[snake.colorId]++;
+                if (!snakesPerColor.ContainsKey(snake.colorIndex))
+                    snakesPerColor[snake.colorIndex] = 0;
+                snakesPerColor[snake.colorIndex]++;
             }
 
             // Run hole auto color assignment

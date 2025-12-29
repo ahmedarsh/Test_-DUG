@@ -11,19 +11,29 @@ namespace ArrowsPuzzle
         #region Public properties
 
         public int SnakeId { get; private set; }
-        public int ColorId { get; private set; }
+        public int ColorIndex { get; private set; } // Index in ColorLibrary (maps to ColorType)
+        [System.Obsolete("Use ColorIndex instead")]
+        public int ColorId => ColorIndex; // Legacy property
+        public SnakeDirection Direction { get; private set; } // Direction the snake is facing (head forward direction)
 
         #endregion
 
         #region Public methods
 
         /// <summary>
-        /// Initializes the snake group with ID and color
+        /// Initializes the snake group with ID, color index, and direction
         /// </summary>
-        public void Init(int snakeId, int colorId)
+        public void Init(int snakeId, int colorIndex, SnakeDirection direction = SnakeDirection.Right)
         {
             SnakeId = snakeId;
-            ColorId = colorId;
+            ColorIndex = colorIndex;
+            Direction = direction;
+        }
+
+        [System.Obsolete("Use Init(int, int, Vector2Int) with colorIndex instead")]
+        public void Init(int snakeId, int colorId, bool legacy)
+        {
+            Init(snakeId, colorId);
         }
 
         /// <summary>

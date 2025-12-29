@@ -360,9 +360,20 @@ namespace ArrowsPuzzle
                 Transform tailTransform = null;
                 List<Transform> bodyTransforms = new List<Transform>();
 
-                Color snakeColor = _colorLibrary != null 
-                    ? _colorLibrary.GetUnityColor(snakeData.colorId) 
-                    : Color.white;
+                // Get color using ColorType (handle backward compatibility)
+                int colorIndex = snakeData.colorIndex;
+                if (colorIndex == 0 && snakeData.colorId != 0)
+                {
+                    // Legacy: use colorId if colorIndex is default
+                    colorIndex = snakeData.colorId;
+                }
+                
+                Color snakeColor = Color.white;
+                if (_colorLibrary != null)
+                {
+                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndex);
+                    snakeColor = _colorLibrary.GetUnityColor(colorType);
+                }
 
                 for (int i = 0; i < snakeData.cells.Count; i++)
                 {
@@ -432,7 +443,13 @@ namespace ArrowsPuzzle
                 }
 
                 // Initialize SnakeEntity with cells and segment references
-                InitializeSnakeEntity(snakeEntity, snakeData.snakeId, snakeData.colorId, snakeData.cells, 
+                // Handle backward compatibility: convert colorId to colorIndex if needed
+                int colorIndexForEntity = snakeData.colorIndex;
+                if (colorIndexForEntity == 0 && snakeData.colorId != 0)
+                {
+                    colorIndexForEntity = snakeData.colorId;
+                }
+                InitializeSnakeEntity(snakeEntity, snakeData.snakeId, colorIndexForEntity, snakeData.cells, 
                     headTransform, tailTransform, bodyTransforms);
 
                 _spawnedSnakes.Add(snakeEntity);
@@ -561,7 +578,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Initializes SnakeEntity with cells and segment references
         /// </summary>
-        private void InitializeSnakeEntity(SnakeEntity snakeEntity, int snakeId, int colorId, 
+        private void InitializeSnakeEntity(SnakeEntity snakeEntity, int snakeId, int colorIndex, 
             List<GridPos> cells, Transform head, Transform tail, List<Transform> bodies)
         {
             // Convert GridPos cells to Vector2Int nodes for compatibility
@@ -571,11 +588,11 @@ namespace ArrowsPuzzle
                 nodes[i] = new Vector2Int(cells[i].col, cells[i].row);
             }
 
-            // Use SetData for basic initialization
-            snakeEntity.SetData(snakeId, nodes, 0, colorId);
+            // Use SetData for basic initialization (colorIndex maps to ColorType)
+            snakeEntity.SetData(snakeId, nodes, 0, colorIndex);
 
             // TODO: If SnakeEntity has InitializeFromCells method, call it here
-            // For now, SetData should be sufficient as it sets _id, _colorId, _nodes, and _facingDirection
+            // For now, SetData should be sufficient as it sets _id, _colorIndex, _nodes, and _facingDirection
         }
 
         /// <summary>
@@ -586,17 +603,24 @@ namespace ArrowsPuzzle
             if (_holesManager == null)
                 return;
 
-            // Count snakes per color
+            // Count snakes per color index
             Dictionary<int, int> colorCounts = new Dictionary<int, int>();
             foreach (var snake in levelData.snakes)
             {
-                if (colorCounts.ContainsKey(snake.colorId))
+                // Handle backward compatibility
+                int colorIndex = snake.colorIndex;
+                if (colorIndex == 0 && snake.colorId != 0)
                 {
-                    colorCounts[snake.colorId]++;
+                    colorIndex = snake.colorId;
+                }
+                
+                if (colorCounts.ContainsKey(colorIndex))
+                {
+                    colorCounts[colorIndex]++;
                 }
                 else
                 {
-                    colorCounts[snake.colorId] = 1;
+                    colorCounts[colorIndex] = 1;
                 }
             }
 
