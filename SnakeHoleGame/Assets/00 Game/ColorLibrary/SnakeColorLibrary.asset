@@ -22,3 +22,6 @@ MonoBehaviour:
   - colorId: 2
     displayName: Blue
     color: {r: 0, g: 0.124602795, b: 1, a: 1}
+  - colorId: 3
+    displayName: pink
+    color: {r: 0.545994, g: 0.06038627, b: 0.5566038, a: 1}

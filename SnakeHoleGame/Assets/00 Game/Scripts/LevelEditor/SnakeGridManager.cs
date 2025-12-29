@@ -735,7 +735,7 @@ namespace ArrowsPuzzle
             {
                 // Too short - cancel
                 CancelSnakeDrawing();
-                ShowErrorMessage("Snake must have at least 2 cells (head and tail)!");
+                ShowErrorMessage("Snake must have at least 2 cells (tail and head)!");
                 return;
             }
 
@@ -767,15 +767,16 @@ namespace ArrowsPuzzle
             }
 
             // Place visual prefabs with rotation
+            // REVERSED: first cell = Tail, last cell = Head
             for (int i = 0; i < _currentSnakePath.Count; i++)
             {
                 SnakeGridCell cell = _currentSnakePath[i];
                 PlacementKind segmentKind;
 
                 if (i == 0)
-                    segmentKind = PlacementKind.Head;
+                    segmentKind = PlacementKind.Tail;  // First cell is Tail
                 else if (i == _currentSnakePath.Count - 1)
-                    segmentKind = PlacementKind.Tail;
+                    segmentKind = PlacementKind.Head;  // Last cell is Head
                 else
                     segmentKind = PlacementKind.Body;
 
@@ -891,8 +892,9 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Gets the rotation for a snake segment based on its position in the path
+        /// REVERSED: cells[0] = Tail, cells[last] = Head
         /// </summary>
-        private Quaternion GetSegmentRotation(List<GridPos> cells, int index, PlacementKind kind)
+        /*private Quaternion GetSegmentRotation(List<GridPos> cells, int index, PlacementKind kind)
         {
             int last = cells.Count - 1;
 
@@ -901,26 +903,55 @@ namespace ArrowsPuzzle
 
             if (kind == PlacementKind.Head)
             {
-                // Head faces 0->1
-                Vector3 dir = WorldDirFromGrid(cells[0], cells[1]);
+                // Head is at cells[last], faces from cells[last-1] -> cells[last] (toward head)
+                Vector3 dir = WorldDirFromGrid(cells[last - 1], cells[last]);
                 Quaternion baseRot = RotFromWorldDir(dir);
-                // Flip 180° around Y axis for head (prefab forward is opposite)
+                // Head prefab forward axis is flipped relative to Tail, so apply extra 180° yaw
                 return baseRot * Quaternion.Euler(0f, 180f, 0f);
             }
 
             if (kind == PlacementKind.Tail)
             {
-                // Tail faces last -> last-1 (into body) - keep as-is (correct)
-                Vector3 dir = WorldDirFromGrid(cells[last], cells[last - 1]);
+                // Tail is at cells[0], faces from cells[0] -> cells[1] (toward head)
+                // No flip needed - tail prefab is already correct
+                Vector3 dir = WorldDirFromGrid(cells[0], cells[1]);
                 return RotFromWorldDir(dir);
             }
 
-            // Body: Face towards next segment (index -> index+1)
+            // Body: Face towards next segment (index -> index+1, toward head)
             int nextIndex = Mathf.Min(index + 1, last);
             Vector3 bodyDir = WorldDirFromGrid(cells[index], cells[nextIndex]);
             Quaternion bodyRot = RotFromWorldDir(bodyDir);
-            // Flip 180° around Y axis for body (prefab forward is opposite)
+            // Body prefab forward axis is flipped relative to Tail, so apply extra 180° yaw
             return bodyRot * Quaternion.Euler(0f, 180f, 0f);
+        }*/
+        private Quaternion GetSegmentRotation(List<GridPos> cells, int index, PlacementKind kind)
+        {
+            int last = cells.Count - 1;
+
+            if (cells == null || cells.Count < 2)
+                return Quaternion.identity;
+
+            if (kind == PlacementKind.Head)
+            {
+                // Head is at cells[last], should face "forward" in the direction of the snake:
+                // from previous cell -> head cell
+                Vector3 dir = WorldDirFromGrid(cells[last - 1], cells[last]);
+                return RotFromWorldDir(dir); // IMPORTANT: no 180 flip
+            }
+
+            if (kind == PlacementKind.Tail)
+            {
+                // Tail is at cells[0], should face towards head:
+                // from tail cell -> next cell
+                Vector3 dir = WorldDirFromGrid(cells[0], cells[1]);
+                return RotFromWorldDir(dir); // tail already correct
+            }
+
+            // Body should face towards head (towards the next cell)
+            int nextIndex = Mathf.Min(index + 1, last);
+            Vector3 bodyDir = WorldDirFromGrid(cells[index], cells[nextIndex]);
+            return RotFromWorldDir(bodyDir); // IMPORTANT: no 180 flip
         }
 
         #endregion
@@ -1093,6 +1124,7 @@ namespace ArrowsPuzzle
             _snakes[snakeId] = runtimeData;
 
             // Place visual prefabs with rotation
+            // REVERSED: first cell = Tail, last cell = Head
             for (int i = 0; i < snakeData.cells.Count; i++)
             {
                 GridPos cellPos = snakeData.cells[i];
@@ -1101,9 +1133,9 @@ namespace ArrowsPuzzle
 
                 PlacementKind segmentKind;
                 if (i == 0)
-                    segmentKind = PlacementKind.Head;
+                    segmentKind = PlacementKind.Tail;  // First cell is Tail
                 else if (i == snakeData.cells.Count - 1)
-                    segmentKind = PlacementKind.Tail;
+                    segmentKind = PlacementKind.Head;  // Last cell is Head
                 else
                     segmentKind = PlacementKind.Body;
 
