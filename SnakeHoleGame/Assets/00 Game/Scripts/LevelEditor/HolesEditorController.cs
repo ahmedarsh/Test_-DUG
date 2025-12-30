@@ -84,6 +84,41 @@ namespace ArrowsPuzzle
         #region Public methods - Hole generation
 
         /// <summary>
+        /// Generates hole positions only (without colors) - used for Bus Mania pipeline
+        /// Creates holes with default colorIndex=0, which will be overwritten by ApplyColorIndicesInOrder
+        /// </summary>
+        public void GenerateHolePositionsOnly(int totalHoles)
+        {
+            // CLEAR existing holes first
+            _holes.Clear();
+            _selectedHoleIndex = -1;
+
+            if (totalHoles <= 0)
+            {
+                RebuildHolePreview();
+                OnHolesChanged?.Invoke();
+                return;
+            }
+
+            // Assign positions purely by index (row = index / 3, column = index % 3)
+            for (int index = 0; index < totalHoles; index++)
+            {
+                int row = index / ColumnCount;
+                int column = index % ColumnCount;
+                _holes.Add(new HoleData
+                {
+                    row = row,
+                    column = column,
+                    colorIndex = 0, // Temporary - will be overwritten
+                    colorId = 0 // Temporary - will be overwritten
+                });
+            }
+
+            RebuildHolePreview();
+            OnHolesChanged?.Invoke();
+        }
+
+        /// <summary>
         /// Auto-generates holes from snakes using color assignment algorithm
         /// </summary>
         public void GenerateHolesFromSnakes()
@@ -233,11 +268,13 @@ namespace ArrowsPuzzle
             {
                 int row = index / ColumnCount;
                 int column = index % ColumnCount;
+                int colorIndex = holeColorQueue[index];
                 generatedHoles.Add(new HoleData
                 {
                     row = row,
                     column = column,
-                    colorIndex = holeColorQueue[index]
+                    colorIndex = colorIndex,
+                    colorId = colorIndex // Sync colorId for backward compatibility
                 });
             }
 
@@ -279,6 +316,7 @@ namespace ArrowsPuzzle
             }
 
             _holes[holeIndex].colorIndex = colorIndex;
+            _holes[holeIndex].colorId = colorIndex; // Sync colorId for backward compatibility
             RebuildHolePreview();
             OnHolesChanged?.Invoke();
         }
@@ -321,7 +359,8 @@ namespace ArrowsPuzzle
             {
                 row = row,
                 column = column,
-                colorIndex = colorIndex
+                colorIndex = colorIndex,
+                colorId = colorIndex // Sync colorId for backward compatibility
             });
 
             // Optional: auto-select the newly added hole
@@ -488,11 +527,59 @@ namespace ArrowsPuzzle
         #region Public methods - Data management
 
         /// <summary>
+        /// Applies color indices to holes in order (Bus Mania pipeline)
+        /// Validates count and updates all HoleData.colorIndex and colorId
+        /// </summary>
+        public void ApplyColorIndicesInOrder(List<int> colorIndices)
+        {
+            if (colorIndices == null || colorIndices.Count == 0)
+            {
+                Debug.LogWarning("[HolesEditorController] ApplyColorIndicesInOrder: colorIndices is empty");
+                return;
+            }
+
+            int holesCount = _holes.Count;
+            int colorsCount = colorIndices.Count;
+
+            if (holesCount != colorsCount)
+            {
+                Debug.LogWarning($"[HolesEditorController] ApplyColorIndicesInOrder: Mismatch - holes={holesCount}, colors={colorsCount}. Using min.");
+            }
+
+            int count = Mathf.Min(holesCount, colorsCount);
+            for (int i = 0; i < count; i++)
+            {
+                _holes[i].colorIndex = colorIndices[i];
+                _holes[i].colorId = colorIndices[i]; // Sync for backward compatibility
+            }
+
+            RebuildHolePreview();
+            OnHolesChanged?.Invoke();
+
+            Debug.Log($"[HolesEditorController] Applied {count} color indices to holes");
+        }
+
+        /// <summary>
         /// Sets holes from loaded data
+        /// Ensures each HoleData has valid colorIndex and syncs colorId for backward compatibility
         /// </summary>
         public void SetHoles(List<HoleData> holes)
         {
             _holes = new List<HoleData>(holes);
+            
+            // Ensure all holes have valid colorIndex and sync colorId for backward compatibility
+            foreach (var hole in _holes)
+            {
+                // If colorIndex is invalid but colorId exists (legacy data), use colorId
+                if (hole.colorIndex < 0 && hole.colorId >= 0)
+                {
+                    hole.colorIndex = hole.colorId;
+                }
+                
+                // Sync colorId with colorIndex for backward compatibility
+                hole.colorId = hole.colorIndex;
+            }
+            
             // Sort by row then column
             _holes.Sort((a, b) =>
             {
@@ -539,37 +626,65 @@ namespace ArrowsPuzzle
             // Create preview instances using for loop to get correct index
             for (int i = 0; i < _holes.Count; i++)
             {
-                var hole = _holes[i];
-                Vector3 position = CalculateHolePosition(hole.column, hole.row);
+                var holeData = _holes[i];
+                Vector3 position = CalculateHolePosition(holeData.column, holeData.row);
                 GameObject instance = Instantiate(_holePreviewPrefab, _holesPreviewRoot);
                 instance.transform.position = position;
 
-                // Apply color using ColorType
-                if (_colorLibrary != null)
+                // Initialize Hole component if it exists (for gameplay compatibility)
+                Hole holeComponent = instance.GetComponent<Hole>();
+                if (holeComponent != null)
                 {
-                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(hole.colorIndex);
+                    holeComponent.Initialize(holeData.colorIndex, holeData.column, holeData.row);
+                }
+
+                // Apply color visuals using SnakeColorLibrary
+                if (_colorLibrary != null && holeData.colorIndex >= 0)
+                {
+                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(holeData.colorIndex);
                     Color color = _colorLibrary.GetUnityColor(colorType);
                     Material material = _colorLibrary.GetMaterial(colorType);
                     
                     var renderers = instance.GetComponentsInChildren<Renderer>();
                     foreach (var renderer in renderers)
                     {
+                        if (renderer == null) continue;
+
                         if (material != null)
                         {
-                            renderer.material = material;
+                            // Use MaterialPropertyBlock to avoid shared material issues
+                            MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+                            renderer.GetPropertyBlock(propBlock);
+                            propBlock.SetColor("_Color", color);
+                            renderer.SetPropertyBlock(propBlock);
+                            
+                            // Also set material instance if needed
+                            if (renderer.sharedMaterial == material)
+                            {
+                                renderer.material = material; // Creates instance
+                            }
                         }
                         else if (renderer.material != null)
                         {
+                            // Create material instance to avoid shared material issues
+                            if (renderer.sharedMaterial == renderer.material)
+                            {
+                                renderer.material = new Material(renderer.material);
+                            }
                             renderer.material.color = color;
                         }
                     }
+                }
+                else if (holeData.colorIndex < 0)
+                {
+                    Debug.LogWarning($"[HolesEditorController] Hole {i} has invalid colorIndex: {holeData.colorIndex}");
                 }
 
                 // Add hole slot component for selection
                 HoleSlotPreview slot = instance.GetComponent<HoleSlotPreview>();
                 if (slot == null)
                     slot = instance.AddComponent<HoleSlotPreview>();
-                slot.Initialize(i, hole.colorIndex, this);
+                slot.Initialize(i, holeData.colorIndex, this);
 
                 _holePreviewInstances.Add(instance);
             }

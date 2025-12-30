@@ -322,12 +322,55 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
+        /// Sets the color index for a snake in runtime data (single source of truth)
+        /// Also updates SnakeGroup if it exists.
+        /// Note: SnakeGridCell placements don't need direct updates - they reference SnakeSegment,
+        /// which references SnakeGroup, so color flows through SnakeGroup.ApplyColorTint() in RefreshSnakeVisuals().
+        /// </summary>
+        public void SetSnakeColorIndex(int snakeId, int colorIndex)
+        {
+            if (!_snakes.ContainsKey(snakeId))
+            {
+                Debug.LogWarning($"[SnakeGridManager] SetSnakeColorIndex: Snake {snakeId} not found in runtime data");
+                return;
+            }
+
+            // Update runtime data (single source of truth)
+            _snakes[snakeId].colorIndex = colorIndex;
+
+            // Update SnakeGroup if it exists
+            if (_snakesRoot != null)
+            {
+                string parentName = $"Snake_{snakeId}";
+                Transform snakeParent = _snakesRoot.Find(parentName);
+                if (snakeParent != null)
+                {
+                    SnakeGroup snakeGroup = snakeParent.GetComponent<SnakeGroup>();
+                    if (snakeGroup != null)
+                    {
+                        // Update SnakeGroup colorIndex (but don't call Init here - that's done in RefreshSnakeVisuals)
+                        snakeGroup.ColorIndex = colorIndex;
+                    }
+                }
+            }
+
+            // Note: SnakeGridCell placements are updated indirectly:
+            // - Cells store SnakeSegment references
+            // - Segments reference SnakeGroup
+            // - Color is applied via SnakeGroup.ApplyColorTint() in RefreshSnakeVisuals()
+            // So no direct cell updates needed here.
+        }
+
+        /// <summary>
         /// Refreshes snake visuals after color assignment (updates renderer colors)
+        /// Safeguard: Does NOT overwrite valid SnakeGroup.ColorIndex with -1 from runtime data
         /// </summary>
         public void RefreshSnakeVisuals()
         {
             if (_snakesRoot == null || _colorLibrary == null)
                 return;
+
+            Debug.Log($"[SnakeGridManager] RefreshSnakeVisuals: Updating visuals for {_snakes.Count} snakes");
 
             foreach (var snake in _snakes.Values)
             {
@@ -341,13 +384,36 @@ namespace ArrowsPuzzle
                         // Compute head direction for this snake
                         SnakeDirection headDirection = GetSnakeHeadDirection(snake.snakeId);
                         
-                        // Update colorIndex and direction in SnakeGroup
-                        snakeGroup.Init(snake.snakeId, snake.colorIndex, headDirection);
-                        
-                        // Apply color tint using ColorType
-                        ColorType colorType = _colorLibrary.GetColorTypeByIndex(snake.colorIndex);
-                        Color color = _colorLibrary.GetUnityColor(colorType);
-                        snakeGroup.ApplyColorTint(color);
+                        // Safeguard: If runtime data has -1 but SnakeGroup has a valid color, use SnakeGroup's color
+                        int colorIndexToUse = snake.colorIndex;
+                        if (colorIndexToUse < 0 && snakeGroup.ColorIndex >= 0)
+                        {
+                            // Runtime data is -1 but SnakeGroup has valid color - update runtime data to match
+                            Debug.LogWarning($"[SnakeGridManager] Snake {snake.snakeId}: Runtime colorIndex is -1 but SnakeGroup has {snakeGroup.ColorIndex}. Updating runtime data.");
+                            snake.colorIndex = snakeGroup.ColorIndex;
+                            colorIndexToUse = snakeGroup.ColorIndex;
+                        }
+                        else if (colorIndexToUse >= 0 && snakeGroup.ColorIndex != colorIndexToUse)
+                        {
+                            // Runtime data has valid color but SnakeGroup doesn't match - update SnakeGroup
+                            snakeGroup.ColorIndex = colorIndexToUse;
+                        }
+
+                        // Only proceed if we have a valid color
+                        if (colorIndexToUse >= 0)
+                        {
+                            // Update colorIndex and direction in SnakeGroup
+                            snakeGroup.Init(snake.snakeId, colorIndexToUse, headDirection);
+                            
+                            // Apply color tint using ColorType
+                            ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndexToUse);
+                            Color color = _colorLibrary.GetUnityColor(colorType);
+                            snakeGroup.ApplyColorTint(color);
+                        }
+                        else
+                        {
+                            Debug.LogWarning($"[SnakeGridManager] Snake {snake.snakeId}: Cannot refresh visuals - colorIndex is -1 (unassigned)");
+                        }
                     }
                 }
             }

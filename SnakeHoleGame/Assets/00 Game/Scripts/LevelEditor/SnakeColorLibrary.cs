@@ -81,6 +81,13 @@ namespace ArrowsPuzzle
         [FoldoutGroup("Color And Layer Sorting")] [Title("Color Sorting", subtitle: " Hole Color Sorting Configs", titleAlignment: TitleAlignments.Centered)]
         public float[] holeProportionBoundaries = { 0.2f, 0.4f, 0.6f, 0.8f };
 
+
+        [Space]
+        [Space]
+        [Title("Background Images", subtitle: " Images will place on the grid for reference",
+            titleAlignment: TitleAlignments.Centered)]
+        public List<GameObject> backgroundImages = new List<GameObject>();
+
         // -----------------------------
         // Existing library API
         // -----------------------------

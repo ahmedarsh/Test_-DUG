@@ -31,11 +31,38 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// The color index this hole accepts (maps to ColorType)
+        /// This is the single source of truth for hole color
         /// </summary>
-        public int ColorIndex { get; private set; }
+        public int ColorIndex { get; set; }
         
         [System.Obsolete("Use ColorIndex instead")]
         public int ColorId => ColorIndex;
+
+        /// <summary>
+        /// The ColorType derived from ColorIndex (for debugging/inspection)
+        /// Uses SnakeColorLibrary if available, otherwise casts ColorIndex to ColorType
+        /// </summary>
+        public ColorType ColorType
+        {
+            get
+            {
+                // Try to get ColorType from library if available
+                var library = FindObjectOfType<SnakeColorLibrary>();
+                if (library != null && ColorIndex >= 0)
+                {
+                    try
+                    {
+                        return library.GetColorTypeByIndex(ColorIndex);
+                    }
+                    catch
+                    {
+                        // Fallback to direct cast
+                    }
+                }
+                // Fallback: direct cast (assumes ColorIndex matches ColorType enum values)
+                return (ColorType)ColorIndex;
+            }
+        }
 
         /// <summary>
         /// The column index this hole belongs to (0, 1, or 2)

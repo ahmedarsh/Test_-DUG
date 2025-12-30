@@ -701,37 +701,103 @@ namespace ArrowsPuzzle
                 selectedTypes.Add(_gridManager.ColorLibrary.GetColorTypeByIndex(id));
 
             // 1) Assign snake colors using Bus-Mania style allocator
-            var snakeResult = SnakeVehicleProportionAllocatorBM.AssignSnakeColorsBusManiaStyle(
+            var snakeResult = SnakeProportionAllocator.AssignSnakeColorsBusManiaStyle(
                 snakesSorted,
                 selectedTypes,
                 _gridManager.ColorLibrary,
+                gridManager: _gridManager, // Pass gridManager so allocator can update runtime data
                 seed: -1
             );
 
-            // 2) Apply visuals (material/color) after setting snakeGroup.colorId
+            // 2) Debug: Log color assignments before RefreshSnakeVisuals
+            Debug.Log($"[SnakeLevelEditorUI] Before RefreshSnakeVisuals - Checking color assignments:");
+            foreach (var snakeGroup in snakesSorted.Take(20)) // First 20 for debug
+            {
+                var runtimeData = _gridManager.GetAllSnakes().FirstOrDefault(s => s.snakeId == snakeGroup.SnakeId);
+                int runtimeColorIndex = runtimeData != null ? runtimeData.colorIndex : -1;
+                int groupColorIndex = snakeGroup.ColorIndex;
+                string match = (runtimeColorIndex == groupColorIndex) ? "✓" : "✗";
+                Debug.Log($"  Snake {snakeGroup.SnakeId}: Runtime={runtimeColorIndex}, SnakeGroup={groupColorIndex} {match}");
+            }
+
+            // 3) Apply visuals (material/color) after setting snakeGroup.colorId and runtime data
             _gridManager.RefreshSnakeVisuals();
 
-            // 3) Build target counts per color (snakes per color)
+            // 4) Build target counts per color (snakes per color)
             var snakesPerColor = new Dictionary<ColorType, int>();
             foreach (var s in _gridManager.GetAllSnakes())
             {
-                if (!snakesPerColor.ContainsKey((ColorType)s.colorId))
-                    snakesPerColor[(ColorType)s.colorId] = 0;
-                snakesPerColor[(ColorType)s.colorId]++;
+                // Convert colorIndex to ColorType using library
+                if (s.colorIndex >= 0 && _gridManager.ColorLibrary != null)
+                {
+                    ColorType colorType = _gridManager.ColorLibrary.GetColorTypeByIndex(s.colorIndex);
+                    if (!snakesPerColor.ContainsKey(colorType))
+                        snakesPerColor[colorType] = 0;
+                    snakesPerColor[colorType]++;
+                }
             }
 
-            // 4) Build holes using Passenger-style queue selection
+            // 5) Generate hole positions only (without colors)
+            if (_holesEditor != null)
+            {
+                _holesEditor.GenerateHolePositionsOnly(snakesSorted.Count);
+            }
+
+            // 6) Generate hole color indices using Bus Mania passenger color logic
             var holeBoundaries = _gridManager.ColorLibrary.holeProportionBoundaries;
-            var holes = HolePassengerProportionAssignerBM.BuildHolesBusManiaStyle(
-                totalHoles: snakesSorted.Count,
-                holesPerColorTarget: snakesPerColor,
+            int baseColorCount = _gridManager.ColorLibrary.baseColorCount;
+            var rng = new System.Random(-1); // Use same seed as snake assignment for determinism
+
+            var holeColorIndices = SnakeProportionAllocator.GenerateHoleColorIndexListBusManiaStyle(
+                snakesSortedByLayer: snakesSorted,
+                passengerBoundaries: holeBoundaries,
+                baseColorCount: baseColorCount,
+                library: _gridManager.ColorLibrary,
                 usedColorOrder: snakeResult.usedColorOrder,
-                boundaries01: holeBoundaries,
-                seed: -1
+                rng: rng
             );
 
+            // 7) Apply colors to holes
+            if (_holesEditor != null && holeColorIndices.Count > 0)
+            {
+                _holesEditor.ApplyColorIndicesInOrder(holeColorIndices);
+            }
+
+            // 8) Debug: Log first 20 snakes and holes
+            Debug.Log($"[SnakeLevelEditorUI] After Auto Assign - First 20 Snakes:");
+            foreach (var snakeGroup in snakesSorted.Take(20))
+            {
+                var runtimeData = _gridManager.GetAllSnakes().FirstOrDefault(s => s.snakeId == snakeGroup.SnakeId);
+                int runtimeColorIndex = runtimeData != null ? runtimeData.colorIndex : -1;
+                ColorType colorType = runtimeColorIndex >= 0 ? _gridManager.ColorLibrary.GetColorTypeByIndex(runtimeColorIndex) : (ColorType)(-1);
+                Debug.Log($"  Snake {snakeGroup.SnakeId}: layerId={snakeGroup.layerId}, colorIndex={runtimeColorIndex}, colorType={colorType}");
+            }
+
+            if (_holesEditor != null && _holesEditor.Holes.Count > 0)
+            {
+                Debug.Log($"[SnakeLevelEditorUI] After Auto Assign - First 20 Holes:");
+                for (int i = 0; i < Mathf.Min(20, _holesEditor.Holes.Count); i++)
+                {
+                    var hole = _holesEditor.Holes[i];
+                    ColorType colorType = hole.colorIndex >= 0 ? _gridManager.ColorLibrary.GetColorTypeByIndex(hole.colorIndex) : (ColorType)(-1);
+                    Debug.Log($"  Hole {i}: row={hole.row}, col={hole.column}, colorIndex={hole.colorIndex}, colorType={colorType}");
+                }
+            }
+
+            // Assert holes count equals snakes count
             if (_holesEditor != null)
-                _holesEditor.SetHoles(holes);
+            {
+                int holesCount = _holesEditor.Holes.Count;
+                int snakesCount = snakesSorted.Count;
+                if (holesCount != snakesCount)
+                {
+                    Debug.LogError($"[SnakeLevelEditorUI] Mismatch: holes={holesCount}, snakes={snakesCount}");
+                }
+                else
+                {
+                    Debug.Log($"[SnakeLevelEditorUI] ✓ Holes count ({holesCount}) matches snakes count ({snakesCount})");
+                }
+            }
 
             // Debug summary
             string summary = "Auto Assigned Snakes: ";
@@ -739,7 +805,7 @@ namespace ArrowsPuzzle
                 summary += $"{kv.Key}={kv.Value}, ";
             Debug.Log(summary);
 
-            UpdateStatus($"Auto-assigned colors to {snakesSorted.Count} snakes and {holes.Count} holes!", Color.green);
+            UpdateStatus($"Auto-assigned colors to {snakesSorted.Count} snakes and {_holesEditor.Holes.Count} holes!", Color.green);
             UpdateHoleValidation(showPanel: false);
         }
 
