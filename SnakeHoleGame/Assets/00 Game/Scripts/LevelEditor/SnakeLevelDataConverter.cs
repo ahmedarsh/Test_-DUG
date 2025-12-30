@@ -34,8 +34,8 @@ namespace ArrowsPuzzle
             {
                 var gameplaySnake = new SnakeDataGameplay
                 {
-                    snakeId = snake.snakeId,
-                    colorIndex = snake.colorIndex,
+                    si = snake.snakeId,
+                    ci = snake.colorIndex,
                     cells = new List<GridPosGameplay>()
                 };
                 
@@ -44,8 +44,8 @@ namespace ArrowsPuzzle
                 {
                     gameplaySnake.cells.Add(new GridPosGameplay
                     {
-                        row = cell.row,
-                        col = cell.col
+                        r = cell.row,
+                        c = cell.col
                     });
                 }
                 
@@ -57,8 +57,8 @@ namespace ArrowsPuzzle
             {
                 gameplay.walls.Add(new WallDataGameplay
                 {
-                    row = wall.row,
-                    col = wall.col
+                    r = wall.row,
+                    c = wall.col
                 });
             }
 
@@ -67,9 +67,9 @@ namespace ArrowsPuzzle
             {
                 gameplay.holes.Add(new HoleDataGameplay
                 {
-                    column = hole.column,
-                    row = hole.row,
-                    colorIndex = hole.colorIndex
+                    c = hole.column,
+                    r = hole.row,
+                    ci = hole.colorIndex
                 });
             }
 
@@ -107,16 +107,16 @@ namespace ArrowsPuzzle
             {
                 var editorSnake = new SnakeDataEditor
                 {
-                    snakeId = snake.snakeId,
-                    colorIndex = snake.colorIndex,
-                    colorId = snake.colorIndex, // Sync for backward compatibility
+                    snakeId = snake.si,
+                    colorIndex = snake.ci,
+                    colorId = snake.ci, // Sync for backward compatibility
                     cells = new List<GridPos>()
                 };
                 
                 // Convert GridPosGameplay to GridPos
                 foreach (var cell in snake.cells)
                 {
-                    editorSnake.cells.Add(new GridPos(cell.row, cell.col));
+                    editorSnake.cells.Add(new GridPos(cell.r, cell.c));
                 }
                 
                 editor.snakes.Add(editorSnake);
@@ -127,8 +127,8 @@ namespace ArrowsPuzzle
             {
                 editor.walls.Add(new WallData
                 {
-                    row = wall.row,
-                    col = wall.col
+                    row = wall.r,
+                    col = wall.c
                 });
             }
 
@@ -137,10 +137,10 @@ namespace ArrowsPuzzle
             {
                 editor.holes.Add(new HoleDataEditor
                 {
-                    column = hole.column,
-                    row = hole.row,
-                    colorIndex = hole.colorIndex,
-                    colorId = hole.colorIndex // Sync for backward compatibility
+                    column = hole.c,
+                    row = hole.r,
+                    colorIndex = hole.ci,
+                    colorId = hole.ci // Sync for backward compatibility
                 });
             }
 
@@ -148,13 +148,13 @@ namespace ArrowsPuzzle
             var colorIndices = new HashSet<int>();
             foreach (var snake in gameplay.snakes)
             {
-                if (snake.colorIndex >= 0)
-                    colorIndices.Add(snake.colorIndex);
+                if (snake.ci >= 0)
+                    colorIndices.Add(snake.ci);
             }
             foreach (var hole in gameplay.holes)
             {
-                if (hole.colorIndex >= 0)
-                    colorIndices.Add(hole.colorIndex);
+                if (hole.ci >= 0)
+                    colorIndices.Add(hole.ci);
             }
             editor.levelColorIndices = colorIndices.OrderBy(x => x).ToList();
 

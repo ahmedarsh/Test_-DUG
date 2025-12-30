@@ -24,31 +24,31 @@ namespace ArrowsPuzzle
     [Serializable]
     public class SnakeDataGameplay
     {
-        public int snakeId;
-        public int colorIndex; // Index in ColorLibrary (maps to ColorType)
+        public int si;
+        public int ci; // Index in ColorLibrary (maps to ColorType)
         public List<GridPosGameplay> cells = new List<GridPosGameplay>(); // Ordered from tail (index 0) to head (last index)
     }
 
     [Serializable]
     public class HoleDataGameplay
     {
-        public int column; // 0..2
-        public int row;    // 0..N (0 = top row)
-        public int colorIndex; // Index in ColorLibrary (maps to ColorType)
+        public int c; // 0..2
+        public int r;    // 0..N (0 = top row)
+        public int ci; // Index in ColorLibrary (maps to ColorType)
     }
 
     [Serializable]
     public class WallDataGameplay
     {
-        public int row;
-        public int col;
+        public int r;
+        public int c;
     }
 
     [Serializable]
     public class GridPosGameplay
     {
-        public int row;
-        public int col;
+        public int r;
+        public int c;
     }
 }
 

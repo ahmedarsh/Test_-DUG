@@ -331,6 +331,9 @@ namespace ArrowsPuzzle
             // Serialize both
             string jsonEditor = JsonUtility.ToJson(editorData, true);
             string jsonGameplay = JsonUtility.ToJson(gameplayData, true);
+            
+         
+            string compressedJSONGP = jsonGameplay.Replace(" ", "").Replace("\n", "").Replace("\r", "");
 
             // Create directories
             string editorDir = Path.Combine(Application.streamingAssetsPath, "LevelEditor");
@@ -343,7 +346,7 @@ namespace ArrowsPuzzle
             string gameplayPath = Path.Combine(gameplayDir, levelName + ".json");
 
             File.WriteAllText(editorPath, jsonEditor);
-            File.WriteAllText(gameplayPath, jsonGameplay);
+            File.WriteAllText(gameplayPath, compressedJSONGP);
 
             Debug.Log($"Editor level saved to: {editorPath}");
             Debug.Log($"Gameplay level saved to: {gameplayPath}");
