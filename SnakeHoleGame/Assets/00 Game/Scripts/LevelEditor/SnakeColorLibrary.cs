@@ -84,9 +84,13 @@ namespace ArrowsPuzzle
 
         [Space]
         [Space]
-        [Title("Background Images", subtitle: " Images will place on the grid for reference",
-            titleAlignment: TitleAlignments.Centered)]
-        public List<GameObject> backgroundImages = new List<GameObject>();
+        [Header("Background Images")]
+        [SerializeField] private List<GameObject> backgroundImages = new List<GameObject>();
+
+        /// <summary>
+        /// Read-only access to background image prefabs
+        /// </summary>
+        public IReadOnlyList<GameObject> BackgroundImages => backgroundImages;
 
         // -----------------------------
         // Existing library API

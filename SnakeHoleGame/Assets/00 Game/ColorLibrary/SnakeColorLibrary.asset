@@ -69,3 +69,14 @@ MonoBehaviour:
   - 0.4
   - 0.6
   - 0.8
+  backgroundImages:
+  - {fileID: 8212613723145649775, guid: d7578c1641e9be34c818fc20ee1e6fdc, type: 3}
+  - {fileID: 1439283706279951101, guid: ccecde8ff026f744192b49522e84cf2b, type: 3}
+  - {fileID: 1154041098724782878, guid: a4bd465e41e41f346b499bb4034c65ba, type: 3}
+  - {fileID: 5442945348702586175, guid: c8e3ff45d923f9744907c03e3f7f5622, type: 3}
+  - {fileID: 4314523476904405116, guid: 7ef2b96ddd380164994ba30ffd278038, type: 3}
+  - {fileID: 3607610564499996000, guid: a8ffc183b57af004bbfd608d7e355202, type: 3}
+  - {fileID: 7865079969725089665, guid: 3b15567ab09e260418d9185b232c1ed7, type: 3}
+  - {fileID: 202101627717834072, guid: 99359db3f4caa2f47bdecac032c83e26, type: 3}
+  - {fileID: 1485240915009730776, guid: 33b2aabead6b7c5498c101b6343b89cd, type: 3}
+  - {fileID: 5438985850459070639, guid: a82ddf41816686c44a3b68362e403a37, type: 3}

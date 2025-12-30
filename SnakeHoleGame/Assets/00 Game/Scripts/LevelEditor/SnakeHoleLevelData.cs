@@ -24,6 +24,7 @@ namespace ArrowsPuzzle
         [System.Obsolete("Use levelColorIndices instead")]
         public List<int> levelColorIds = new List<int>(); // Legacy field for backward compatibility
         public bool autoColorMode = false; // Manual (false) or Auto (true) color mode
+        public int backgroundImageIndex = -1; // Index of background image prefab in SnakeColorLibrary (-1 = none)
     }
 
     [Serializable]

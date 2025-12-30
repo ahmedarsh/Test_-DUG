@@ -37,6 +37,7 @@ namespace ArrowsPuzzle
         [SerializeField] private Camera _editorCamera;
         [SerializeField] private LayerMask _cellLayerMask = -1;
         [SerializeField] private HolesEditorController _holesEditor;
+        [SerializeField] private BackgroundImageController _backgroundController;
 
         [Header("Color Library")]
         [SerializeField] private SnakeColorLibrary _colorLibrary;
@@ -85,6 +86,7 @@ namespace ArrowsPuzzle
         public int SelectedColorIndex => _selectedColorIndex;
         [System.Obsolete("Use SelectedColorIndex instead")]
         public int SelectedColorId => _selectedColorIndex;
+        public BackgroundImageController BgController => _backgroundController;
         public List<SnakeGroup> SnakesSortedByLayer => _snakesSortedByLayer;
 
         #endregion
@@ -216,6 +218,12 @@ namespace ArrowsPuzzle
             }
             levelData.autoColorMode = autoColorMode;
 
+            // Include background image index
+            if (_backgroundController != null)
+            {
+                levelData.backgroundImageIndex = _backgroundController.CurrentBackgroundIndex;
+            }
+
             string json = JsonUtility.ToJson(levelData, true);
             string path = GetSavePath(levelName);
             
@@ -276,6 +284,25 @@ namespace ArrowsPuzzle
             if (_holesEditor != null && levelData.holes != null)
             {
                 _holesEditor.SetHoles(levelData.holes);
+            }
+
+            // Load background image
+            if (_backgroundController != null && _colorLibrary != null)
+            {
+                if (levelData.backgroundImageIndex >= 0 && 
+                    levelData.backgroundImageIndex < _colorLibrary.BackgroundImages.Count)
+                {
+                    var backgroundPrefab = _colorLibrary.BackgroundImages[levelData.backgroundImageIndex];
+                    if (backgroundPrefab != null)
+                    {
+                        _backgroundController.LoadBackground(backgroundPrefab, levelData.backgroundImageIndex);
+                    }
+                }
+                else
+                {
+                    // Clear background if index is invalid
+                    _backgroundController.ClearBackground();
+                }
             }
 
             // Load auto color mode settings (will be accessed by UI)

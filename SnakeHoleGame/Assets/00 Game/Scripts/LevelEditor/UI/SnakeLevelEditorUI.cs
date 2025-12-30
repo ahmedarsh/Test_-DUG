@@ -52,6 +52,13 @@ namespace ArrowsPuzzle
         [SerializeField] private Transform _levelColorSelectionContainer; // Container for color checkboxes
         [SerializeField] private GameObject _colorTogglePrefab; // Prefab for color selection toggle
 
+        
+        [Header("Background Images")]
+        [SerializeField] private Button _openImageButton;
+        [SerializeField] private GameObject _imagePickerPanel;
+        [SerializeField] private Transform _imageGridRoot;
+        [SerializeField] private GameObject _imageButtonPrefab;
+       
         #endregion
 
         #region Private properties
@@ -136,6 +143,13 @@ namespace ArrowsPuzzle
 
             if (_openHolesPanelButton != null)
                 _openHolesPanelButton.onClick.AddListener(OnOpenHolesPanelClicked);
+
+            // Background image picker
+            if (_openImageButton != null)
+                _openImageButton.onClick.AddListener(OnOpenImagePickerClicked);
+
+            if (_imagePickerPanel != null)
+                _imagePickerPanel.SetActive(false);
 
             // Auto color assignment
             if (_autoColorModeToggle != null)
@@ -253,7 +267,13 @@ namespace ArrowsPuzzle
                 _holesEditor.ClearAllHoles();
             }
 
-            UpdateStatus("All placements and holes cleared!", Color.yellow);
+            // Clear background image
+            if (_gridManager.BgController != null)
+            {
+                _gridManager.BgController.ClearBackground();
+            }
+
+            UpdateStatus("All placements, holes, and background cleared!", Color.yellow);
             UpdateHoleValidation(showPanel: false);
         }
 
@@ -472,6 +492,71 @@ namespace ArrowsPuzzle
             UpdateHoleValidation(showPanel: _holesPanelVisible);
         }
 
+        private void OnOpenImagePickerClicked()
+        {
+            if (_imagePickerPanel != null)
+            {
+                _imagePickerPanel.SetActive(true);
+                PopulateImagePicker();
+            }
+        }
+
+        private void PopulateImagePicker()
+        {
+            if (_imageGridRoot == null || _imageButtonPrefab == null || _gridManager.ColorLibrary == null)
+            {
+                Debug.LogWarning("[SnakeLevelEditorUI] PopulateImagePicker: Missing required references");
+                return;
+            }
+
+            // Clear existing buttons
+            foreach (Transform child in _imageGridRoot)
+            {
+                Destroy(child.gameObject);
+            }
+
+            var images = _gridManager.ColorLibrary.BackgroundImages;
+            if (images == null || images.Count == 0)
+            {
+                Debug.LogWarning("[SnakeLevelEditorUI] PopulateImagePicker: No background images in library");
+                return;
+            }
+
+            // Create button for each background image
+            for (int i = 0; i < images.Count; i++)
+            {
+                if (images[i] == null)
+                    continue;
+
+                int index = i; // Capture for closure
+                GameObject btnObj = Instantiate(_imageButtonPrefab, _imageGridRoot);
+
+                Button btn = btnObj.GetComponent<Button>();
+                if (btn == null)
+                    btn = btnObj.GetComponentInChildren<Button>();
+
+                var Img = btnObj.GetComponent<Image>();
+                var sp=  images[index].GetComponent<SpriteRenderer>().sprite;
+
+                if (Img != null && sp != null) Img.sprite = sp;
+                
+                if (btn != null)
+                {
+                    btn.onClick.AddListener(() =>
+                    {
+                        if (_gridManager.BgController != null && images[index] != null)
+                        {
+                            _gridManager.BgController.SetBackground(images[index], index);
+                            UpdateStatus($"Background image {index} selected", Color.green);
+                        }
+
+                        if (_imagePickerPanel != null)
+                            _imagePickerPanel.SetActive(false);
+                    });
+                }
+            }
+        }
+
         private void UpdateHolesListUI()
         {
             if (_holesEditor == null || _holesListContainer == null || _holeSlotUIPrefab == null)
@@ -558,6 +643,11 @@ namespace ArrowsPuzzle
             {
                 _levelColorSelectionContainer.gameObject.SetActive(_autoColorMode);
             }
+            if ( _openHolesPanelButton != null)
+            {
+                _openHolesPanelButton.gameObject.SetActive(_autoColorMode);
+            }
+            
         }
 
         private void InitializeLevelColorSelection()
