@@ -198,7 +198,9 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Saves level to JSON with new snake entity format and holes
+        /// [DEPRECATED] Use SaveLevelEditorAndGameplay instead
         /// </summary>
+        [System.Obsolete("Use SaveLevelEditorAndGameplay instead")]
         public void SaveLevel(string levelName, List<int> levelColorIndices = null, bool autoColorMode = false, int[] snakeThresholds = null, int[] holeThresholds = null)
         {
             SnakeHoleLevelData levelData = BuildLevelData();
@@ -239,8 +241,261 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Loads level from JSON with new snake entity format
+        /// Builds editor level data from current runtime/editor scene state
         /// </summary>
+        public SnakeHoleLevelDataEditor BuildEditorLevelData(List<int> levelColorIndices = null, bool autoColorMode = false, int[] snakeThresholds = null, int[] holeThresholds = null)
+        {
+            var editorData = new SnakeHoleLevelDataEditor
+            {
+                rows = _rows,
+                cols = _cols,
+                cellSize = _cellSize,
+                gap = _gap,
+                snakes = new List<SnakeDataEditor>(),
+                walls = new List<WallData>(),
+                holes = new List<HoleDataEditor>()
+            };
+
+            // Export snakes
+            foreach (var snake in _snakes.Values)
+            {
+                editorData.snakes.Add(new SnakeDataEditor
+                {
+                    snakeId = snake.snakeId,
+                    colorIndex = snake.colorIndex,
+                    colorId = snake.colorIndex, // Sync for backward compatibility
+                    cells = new List<GridPos>(snake.cells)
+                });
+            }
+
+            // Export walls
+            for (int row = 0; row < _rows; row++)
+            {
+                for (int col = 0; col < _cols; col++)
+                {
+                    var cell = _cells[row, col];
+                    if (cell != null && cell.IsWall)
+                    {
+                        editorData.walls.Add(new WallData { row = row, col = col });
+                    }
+                }
+            }
+
+            // Include holes if holes editor is available
+            if (_holesEditor != null)
+            {
+                var holes = _holesEditor.GetHoles();
+                foreach (var hole in holes)
+                {
+                    editorData.holes.Add(new HoleDataEditor
+                    {
+                        column = hole.column,
+                        row = hole.row,
+                        colorIndex = hole.colorIndex,
+                        colorId = hole.colorIndex // Sync for backward compatibility
+                    });
+                }
+                editorData.holeThresholds = holeThresholds != null ? holeThresholds : _holesEditor.HoleThresholds;
+                editorData.snakeThresholds = snakeThresholds != null ? snakeThresholds : _holesEditor.SnakeThresholds;
+            }
+
+            // Include auto color mode settings
+            if (levelColorIndices != null)
+            {
+                editorData.levelColorIndices = new List<int>(levelColorIndices);
+            }
+            editorData.autoColorMode = autoColorMode;
+
+            // Include background image index
+            if (_backgroundController != null)
+            {
+                editorData.backgroundImageIndex = _backgroundController.CurrentBackgroundIndex;
+            }
+
+            return editorData;
+        }
+
+        /// <summary>
+        /// Saves level to both editor and gameplay JSON files
+        /// Editor JSON: StreamingAssets/LevelEditor/<LevelName>.json (full data)
+        /// Gameplay JSON: StreamingAssets/gameplay/<LevelName>.json (V2 minimal)
+        /// </summary>
+        public void SaveLevelEditorAndGameplay(string levelName, List<int> levelColorIndices = null, bool autoColorMode = false, int[] snakeThresholds = null, int[] holeThresholds = null)
+        {
+            // Build editor data from current state
+            var editorData = BuildEditorLevelData(levelColorIndices, autoColorMode, snakeThresholds, holeThresholds);
+
+            // Convert to gameplay data (V2 minimal)
+            var gameplayData = SnakeLevelDataConverter.ToGameplay(editorData);
+
+            // Serialize both
+            string jsonEditor = JsonUtility.ToJson(editorData, true);
+            string jsonGameplay = JsonUtility.ToJson(gameplayData, true);
+
+            // Create directories
+            string editorDir = Path.Combine(Application.streamingAssetsPath, "LevelEditor");
+            string gameplayDir = Path.Combine(Application.streamingAssetsPath, "gameplay");
+            Directory.CreateDirectory(editorDir);
+            Directory.CreateDirectory(gameplayDir);
+
+            // Write files
+            string editorPath = Path.Combine(editorDir, levelName + ".json");
+            string gameplayPath = Path.Combine(gameplayDir, levelName + ".json");
+
+            File.WriteAllText(editorPath, jsonEditor);
+            File.WriteAllText(gameplayPath, jsonGameplay);
+
+            Debug.Log($"Editor level saved to: {editorPath}");
+            Debug.Log($"Gameplay level saved to: {gameplayPath}");
+        }
+
+        /// <summary>
+        /// Loads editor level from StreamingAssets/LevelEditor/<LevelName>.json
+        /// </summary>
+        public SnakeHoleLevelDataEditor LoadEditorLevel(string levelName)
+        {
+            string editorDir = Path.Combine(Application.streamingAssetsPath, "LevelEditor");
+            string path = Path.Combine(editorDir, levelName + ".json");
+
+            if (!File.Exists(path))
+            {
+                Debug.LogError($"Editor level file not found: {path}");
+                return null;
+            }
+
+            string json = File.ReadAllText(path);
+            SnakeHoleLevelDataEditor levelData = JsonUtility.FromJson<SnakeHoleLevelDataEditor>(json);
+
+            // Handle backward compatibility: if loaded data has legacy fields, sync them
+            foreach (var snake in levelData.snakes)
+            {
+                if (snake.colorIndex < 0 && snake.colorId >= 0)
+                    snake.colorIndex = snake.colorId;
+                else if (snake.colorIndex >= 0)
+                    snake.colorId = snake.colorIndex;
+            }
+
+            foreach (var hole in levelData.holes)
+            {
+                if (hole.colorIndex < 0 && hole.colorId >= 0)
+                    hole.colorIndex = hole.colorId;
+                else if (hole.colorIndex >= 0)
+                    hole.colorId = hole.colorIndex;
+            }
+
+            if (levelData.levelColorIndices == null || levelData.levelColorIndices.Count == 0)
+            {
+                if (levelData.levelColorIds != null && levelData.levelColorIds.Count > 0)
+                {
+                    levelData.levelColorIndices = new List<int>(levelData.levelColorIds);
+                }
+            }
+
+            return levelData;
+        }
+
+        /// <summary>
+        /// Applies editor level data to the scene (rebuilds grid, creates snakes, walls, holes, etc.)
+        /// </summary>
+        public void ApplyEditorLevelData(SnakeHoleLevelDataEditor levelData)
+        {
+            if (levelData == null)
+            {
+                Debug.LogError("[SnakeGridManager] ApplyEditorLevelData: levelData is null");
+                return;
+            }
+
+            // Update grid size if needed
+            if (levelData.rows != _rows || levelData.cols != _cols)
+            {
+                _rows = levelData.rows;
+                _cols = levelData.cols;
+                GenerateGrid();
+            }
+
+            // Clear existing placements
+            ClearAll();
+
+            // Load snakes
+            foreach (var snakeData in levelData.snakes)
+            {
+                // Convert SnakeDataEditor to SnakeData for CreateSnakeFromData
+                SnakeData legacySnakeData = new SnakeData
+                {
+                    snakeId = snakeData.snakeId,
+                    colorIndex = snakeData.colorIndex,
+                    colorId = snakeData.colorId,
+                    cells = new List<GridPos>(snakeData.cells)
+                };
+                CreateSnakeFromData(legacySnakeData);
+            }
+
+            // Load walls
+            foreach (var wallData in levelData.walls)
+            {
+                SnakeGridCell cell = GetCell(wallData.row, wallData.col);
+                if (cell != null)
+                {
+                    PlaceWallAtCell(cell);
+                }
+            }
+
+            // Load holes if holes editor is available
+            if (_holesEditor != null && levelData.holes != null)
+            {
+                // Convert HoleDataEditor to HoleData for SetHoles
+                List<HoleData> legacyHoles = new List<HoleData>();
+                foreach (var hole in levelData.holes)
+                {
+                    legacyHoles.Add(new HoleData
+                    {
+                        column = hole.column,
+                        row = hole.row,
+                        colorIndex = hole.colorIndex,
+                        colorId = hole.colorId
+                    });
+                }
+                _holesEditor.SetHoles(legacyHoles);
+            }
+
+            // Load background image
+            if (_backgroundController != null && _colorLibrary != null)
+            {
+                if (levelData.backgroundImageIndex >= 0 && 
+                    levelData.backgroundImageIndex < _colorLibrary.BackgroundImages.Count)
+                {
+                    var backgroundPrefab = _colorLibrary.BackgroundImages[levelData.backgroundImageIndex];
+                    if (backgroundPrefab != null)
+                    {
+                        _backgroundController.LoadBackground(backgroundPrefab, levelData.backgroundImageIndex);
+                    }
+                }
+                else
+                {
+                    // Clear background if index is invalid
+                    _backgroundController.ClearBackground();
+                }
+            }
+
+            // Store loaded editor settings for UI access
+            _loadedLevelColorIndices = levelData.levelColorIndices != null 
+                ? new List<int>(levelData.levelColorIndices) 
+                : new List<int>();
+            _loadedAutoColorMode = levelData.autoColorMode;
+            _loadedHoleThresholds = levelData.holeThresholds != null 
+                ? (int[])levelData.holeThresholds.Clone() 
+                : new int[] { 20, 40, 60, 80 };
+            _loadedSnakeThresholds = levelData.snakeThresholds != null 
+                ? (int[])levelData.snakeThresholds.Clone() 
+                : new int[] { 20, 40, 60, 80 };
+            _loadedBackgroundImageIndex = levelData.backgroundImageIndex;
+        }
+
+        /// <summary>
+        /// Loads level from JSON with new snake entity format
+        /// [DEPRECATED] Use LoadEditorLevel and ApplyEditorLevelData instead
+        /// </summary>
+        [System.Obsolete("Use LoadEditorLevel and ApplyEditorLevelData instead")]
         public void LoadLevel(string levelName)
         {
             string path = GetSavePath(levelName);
@@ -332,8 +587,10 @@ namespace ArrowsPuzzle
         private bool _loadedAutoColorMode = false;
         private int[] _loadedSnakeThresholds = new int[] { 20, 40, 60, 80 };
         private int[] _loadedHoleThresholds = new int[] { 20, 40, 60, 80 };
+        private int _loadedBackgroundImageIndex = -1;
 
         public List<int> LoadedLevelColorIndices => _loadedLevelColorIndices;
+        public int LoadedBackgroundImageIndex => _loadedBackgroundImageIndex;
         [System.Obsolete("Use LoadedLevelColorIndices instead")]
         public List<int> LoadedLevelColorIds => _loadedLevelColorIndices;
         public bool LoadedAutoColorMode => _loadedAutoColorMode;

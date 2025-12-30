@@ -1,0 +1,954 @@
+{
+    "rows": 24,
+    "cols": 18,
+    "cellSize": 1.0,
+    "gap": 0.10000000149011612,
+    "snakes": [
+        {
+            "snakeId": 0,
+            "colorIndex": 0,
+            "colorId": 0,
+            "cells": [
+                {
+                    "row": 22,
+                    "col": 0
+                },
+                {
+                    "row": 21,
+                    "col": 0
+                },
+                {
+                    "row": 20,
+                    "col": 0
+                },
+                {
+                    "row": 19,
+                    "col": 0
+                },
+                {
+                    "row": 18,
+                    "col": 0
+                },
+                {
+                    "row": 17,
+                    "col": 0
+                },
+                {
+                    "row": 16,
+                    "col": 0
+                },
+                {
+                    "row": 15,
+                    "col": 0
+                }
+            ]
+        },
+        {
+            "snakeId": 1,
+            "colorIndex": 3,
+            "colorId": 3,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 1
+                },
+                {
+                    "row": 22,
+                    "col": 1
+                },
+                {
+                    "row": 21,
+                    "col": 1
+                },
+                {
+                    "row": 20,
+                    "col": 1
+                },
+                {
+                    "row": 19,
+                    "col": 1
+                },
+                {
+                    "row": 18,
+                    "col": 1
+                },
+                {
+                    "row": 17,
+                    "col": 1
+                },
+                {
+                    "row": 16,
+                    "col": 1
+                },
+                {
+                    "row": 15,
+                    "col": 1
+                }
+            ]
+        },
+        {
+            "snakeId": 2,
+            "colorIndex": 2,
+            "colorId": 2,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 2
+                },
+                {
+                    "row": 22,
+                    "col": 2
+                },
+                {
+                    "row": 21,
+                    "col": 2
+                },
+                {
+                    "row": 20,
+                    "col": 2
+                },
+                {
+                    "row": 19,
+                    "col": 2
+                },
+                {
+                    "row": 18,
+                    "col": 2
+                },
+                {
+                    "row": 17,
+                    "col": 2
+                },
+                {
+                    "row": 16,
+                    "col": 2
+                },
+                {
+                    "row": 15,
+                    "col": 2
+                },
+                {
+                    "row": 14,
+                    "col": 2
+                }
+            ]
+        },
+        {
+            "snakeId": 3,
+            "colorIndex": 0,
+            "colorId": 0,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 3
+                },
+                {
+                    "row": 22,
+                    "col": 3
+                },
+                {
+                    "row": 21,
+                    "col": 3
+                },
+                {
+                    "row": 20,
+                    "col": 3
+                },
+                {
+                    "row": 19,
+                    "col": 3
+                },
+                {
+                    "row": 18,
+                    "col": 3
+                },
+                {
+                    "row": 17,
+                    "col": 3
+                },
+                {
+                    "row": 16,
+                    "col": 3
+                },
+                {
+                    "row": 15,
+                    "col": 3
+                }
+            ]
+        },
+        {
+            "snakeId": 4,
+            "colorIndex": 4,
+            "colorId": 4,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 4
+                },
+                {
+                    "row": 22,
+                    "col": 4
+                },
+                {
+                    "row": 21,
+                    "col": 4
+                },
+                {
+                    "row": 20,
+                    "col": 4
+                },
+                {
+                    "row": 19,
+                    "col": 4
+                },
+                {
+                    "row": 18,
+                    "col": 4
+                },
+                {
+                    "row": 17,
+                    "col": 4
+                },
+                {
+                    "row": 16,
+                    "col": 4
+                },
+                {
+                    "row": 15,
+                    "col": 4
+                }
+            ]
+        },
+        {
+            "snakeId": 5,
+            "colorIndex": 3,
+            "colorId": 3,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 5
+                },
+                {
+                    "row": 22,
+                    "col": 5
+                },
+                {
+                    "row": 21,
+                    "col": 5
+                },
+                {
+                    "row": 20,
+                    "col": 5
+                },
+                {
+                    "row": 19,
+                    "col": 5
+                },
+                {
+                    "row": 18,
+                    "col": 5
+                },
+                {
+                    "row": 17,
+                    "col": 5
+                },
+                {
+                    "row": 16,
+                    "col": 5
+                },
+                {
+                    "row": 15,
+                    "col": 5
+                }
+            ]
+        },
+        {
+            "snakeId": 6,
+            "colorIndex": 5,
+            "colorId": 5,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 6
+                },
+                {
+                    "row": 22,
+                    "col": 6
+                },
+                {
+                    "row": 21,
+                    "col": 6
+                },
+                {
+                    "row": 20,
+                    "col": 6
+                },
+                {
+                    "row": 19,
+                    "col": 6
+                },
+                {
+                    "row": 18,
+                    "col": 6
+                },
+                {
+                    "row": 17,
+                    "col": 6
+                },
+                {
+                    "row": 16,
+                    "col": 6
+                },
+                {
+                    "row": 15,
+                    "col": 6
+                },
+                {
+                    "row": 14,
+                    "col": 6
+                }
+            ]
+        },
+        {
+            "snakeId": 7,
+            "colorIndex": 4,
+            "colorId": 4,
+            "cells": [
+                {
+                    "row": 23,
+                    "col": 7
+                },
+                {
+                    "row": 22,
+                    "col": 7
+                },
+                {
+                    "row": 21,
+                    "col": 7
+                },
+                {
+                    "row": 20,
+                    "col": 7
+                }
+            ]
+        },
+        {
+            "snakeId": 8,
+            "colorIndex": 3,
+            "colorId": 3,
+            "cells": [
+                {
+                    "row": 18,
+                    "col": 7
+                },
+                {
+                    "row": 17,
+                    "col": 7
+                },
+                {
+                    "row": 16,
+                    "col": 7
+                },
+                {
+                    "row": 15,
+                    "col": 7
+                },
+                {
+                    "row": 14,
+                    "col": 7
+                }
+            ]
+        },
+        {
+            "snakeId": 9,
+            "colorIndex": 5,
+            "colorId": 5,
+            "cells": [
+                {
+                    "row": 18,
+                    "col": 8
+                },
+                {
+                    "row": 17,
+                    "col": 8
+                },
+                {
+                    "row": 16,
+                    "col": 8
+                },
+                {
+                    "row": 15,
+                    "col": 8
+                },
+                {
+                    "row": 14,
+                    "col": 8
+                },
+                {
+                    "row": 13,
+                    "col": 8
+                },
+                {
+                    "row": 12,
+                    "col": 8
+                }
+            ]
+        },
+        {
+            "snakeId": 10,
+            "colorIndex": 0,
+            "colorId": 0,
+            "cells": [
+                {
+                    "row": 18,
+                    "col": 9
+                },
+                {
+                    "row": 17,
+                    "col": 9
+                },
+                {
+                    "row": 16,
+                    "col": 9
+                },
+                {
+                    "row": 15,
+                    "col": 9
+                },
+                {
+                    "row": 14,
+                    "col": 9
+                },
+                {
+                    "row": 13,
+                    "col": 9
+                },
+                {
+                    "row": 12,
+                    "col": 9
+                },
+                {
+                    "row": 11,
+                    "col": 9
+                }
+            ]
+        },
+        {
+            "snakeId": 11,
+            "colorIndex": 5,
+            "colorId": 5,
+            "cells": [
+                {
+                    "row": 9,
+                    "col": 6
+                },
+                {
+                    "row": 9,
+                    "col": 7
+                },
+                {
+                    "row": 9,
+                    "col": 8
+                },
+                {
+                    "row": 9,
+                    "col": 9
+                },
+                {
+                    "row": 9,
+                    "col": 10
+                }
+            ]
+        },
+        {
+            "snakeId": 12,
+            "colorIndex": 2,
+            "colorId": 2,
+            "cells": [
+                {
+                    "row": 8,
+                    "col": 6
+                },
+                {
+                    "row": 8,
+                    "col": 7
+                },
+                {
+                    "row": 8,
+                    "col": 8
+                },
+                {
+                    "row": 8,
+                    "col": 9
+                },
+                {
+                    "row": 8,
+                    "col": 10
+                },
+                {
+                    "row": 8,
+                    "col": 11
+                },
+                {
+                    "row": 8,
+                    "col": 12
+                }
+            ]
+        },
+        {
+            "snakeId": 13,
+            "colorIndex": 4,
+            "colorId": 4,
+            "cells": [
+                {
+                    "row": 7,
+                    "col": 6
+                },
+                {
+                    "row": 7,
+                    "col": 7
+                },
+                {
+                    "row": 7,
+                    "col": 8
+                },
+                {
+                    "row": 7,
+                    "col": 9
+                },
+                {
+                    "row": 7,
+                    "col": 10
+                },
+                {
+                    "row": 7,
+                    "col": 11
+                },
+                {
+                    "row": 7,
+                    "col": 12
+                },
+                {
+                    "row": 7,
+                    "col": 13
+                },
+                {
+                    "row": 7,
+                    "col": 14
+                },
+                {
+                    "row": 7,
+                    "col": 15
+                }
+            ]
+        },
+        {
+            "snakeId": 14,
+            "colorIndex": 2,
+            "colorId": 2,
+            "cells": [
+                {
+                    "row": 5,
+                    "col": 6
+                },
+                {
+                    "row": 5,
+                    "col": 7
+                },
+                {
+                    "row": 5,
+                    "col": 8
+                },
+                {
+                    "row": 5,
+                    "col": 9
+                },
+                {
+                    "row": 5,
+                    "col": 10
+                },
+                {
+                    "row": 5,
+                    "col": 11
+                },
+                {
+                    "row": 5,
+                    "col": 12
+                },
+                {
+                    "row": 5,
+                    "col": 13
+                },
+                {
+                    "row": 5,
+                    "col": 14
+                },
+                {
+                    "row": 5,
+                    "col": 15
+                },
+                {
+                    "row": 5,
+                    "col": 16
+                }
+            ]
+        },
+        {
+            "snakeId": 15,
+            "colorIndex": 4,
+            "colorId": 4,
+            "cells": [
+                {
+                    "row": 4,
+                    "col": 4
+                },
+                {
+                    "row": 4,
+                    "col": 5
+                },
+                {
+                    "row": 4,
+                    "col": 6
+                },
+                {
+                    "row": 4,
+                    "col": 7
+                },
+                {
+                    "row": 4,
+                    "col": 8
+                },
+                {
+                    "row": 4,
+                    "col": 9
+                },
+                {
+                    "row": 4,
+                    "col": 10
+                }
+            ]
+        },
+        {
+            "snakeId": 16,
+            "colorIndex": 5,
+            "colorId": 5,
+            "cells": [
+                {
+                    "row": 3,
+                    "col": 3
+                },
+                {
+                    "row": 3,
+                    "col": 4
+                },
+                {
+                    "row": 3,
+                    "col": 5
+                },
+                {
+                    "row": 3,
+                    "col": 6
+                },
+                {
+                    "row": 3,
+                    "col": 7
+                },
+                {
+                    "row": 3,
+                    "col": 8
+                },
+                {
+                    "row": 3,
+                    "col": 9
+                },
+                {
+                    "row": 3,
+                    "col": 10
+                },
+                {
+                    "row": 3,
+                    "col": 11
+                }
+            ]
+        },
+        {
+            "snakeId": 17,
+            "colorIndex": 4,
+            "colorId": 4,
+            "cells": [
+                {
+                    "row": 2,
+                    "col": 4
+                },
+                {
+                    "row": 2,
+                    "col": 5
+                },
+                {
+                    "row": 2,
+                    "col": 6
+                },
+                {
+                    "row": 2,
+                    "col": 7
+                },
+                {
+                    "row": 2,
+                    "col": 8
+                },
+                {
+                    "row": 2,
+                    "col": 9
+                }
+            ]
+        },
+        {
+            "snakeId": 18,
+            "colorIndex": 1,
+            "colorId": 1,
+            "cells": [
+                {
+                    "row": 2,
+                    "col": 10
+                },
+                {
+                    "row": 2,
+                    "col": 11
+                },
+                {
+                    "row": 2,
+                    "col": 12
+                },
+                {
+                    "row": 2,
+                    "col": 13
+                },
+                {
+                    "row": 2,
+                    "col": 14
+                },
+                {
+                    "row": 2,
+                    "col": 15
+                },
+                {
+                    "row": 2,
+                    "col": 16
+                }
+            ]
+        },
+        {
+            "snakeId": 19,
+            "colorIndex": 0,
+            "colorId": 0,
+            "cells": [
+                {
+                    "row": 9,
+                    "col": 1
+                },
+                {
+                    "row": 8,
+                    "col": 1
+                },
+                {
+                    "row": 7,
+                    "col": 1
+                },
+                {
+                    "row": 6,
+                    "col": 1
+                },
+                {
+                    "row": 5,
+                    "col": 1
+                },
+                {
+                    "row": 4,
+                    "col": 1
+                },
+                {
+                    "row": 3,
+                    "col": 1
+                },
+                {
+                    "row": 2,
+                    "col": 1
+                },
+                {
+                    "row": 1,
+                    "col": 1
+                },
+                {
+                    "row": 1,
+                    "col": 2
+                },
+                {
+                    "row": 1,
+                    "col": 3
+                },
+                {
+                    "row": 1,
+                    "col": 4
+                },
+                {
+                    "row": 1,
+                    "col": 5
+                },
+                {
+                    "row": 1,
+                    "col": 6
+                },
+                {
+                    "row": 1,
+                    "col": 7
+                }
+            ]
+        }
+    ],
+    "walls": [],
+    "holes": [
+        {
+            "column": 0,
+            "row": 0,
+            "colorIndex": 4,
+            "colorId": 4
+        },
+        {
+            "column": 1,
+            "row": 0,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 2,
+            "row": 0,
+            "colorIndex": 2,
+            "colorId": 2
+        },
+        {
+            "column": 0,
+            "row": 1,
+            "colorIndex": 5,
+            "colorId": 5
+        },
+        {
+            "column": 1,
+            "row": 1,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 2,
+            "row": 1,
+            "colorIndex": 2,
+            "colorId": 2
+        },
+        {
+            "column": 0,
+            "row": 2,
+            "colorIndex": 5,
+            "colorId": 5
+        },
+        {
+            "column": 1,
+            "row": 2,
+            "colorIndex": 1,
+            "colorId": 1
+        },
+        {
+            "column": 2,
+            "row": 2,
+            "colorIndex": 4,
+            "colorId": 4
+        },
+        {
+            "column": 0,
+            "row": 3,
+            "colorIndex": 5,
+            "colorId": 5
+        },
+        {
+            "column": 1,
+            "row": 3,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 2,
+            "row": 3,
+            "colorIndex": 4,
+            "colorId": 4
+        },
+        {
+            "column": 0,
+            "row": 4,
+            "colorIndex": 2,
+            "colorId": 2
+        },
+        {
+            "column": 1,
+            "row": 4,
+            "colorIndex": 3,
+            "colorId": 3
+        },
+        {
+            "column": 2,
+            "row": 4,
+            "colorIndex": 5,
+            "colorId": 5
+        },
+        {
+            "column": 0,
+            "row": 5,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 1,
+            "row": 5,
+            "colorIndex": 4,
+            "colorId": 4
+        },
+        {
+            "column": 2,
+            "row": 5,
+            "colorIndex": 3,
+            "colorId": 3
+        },
+        {
+            "column": 0,
+            "row": 6,
+            "colorIndex": 3,
+            "colorId": 3
+        },
+        {
+            "column": 1,
+            "row": 6,
+            "colorIndex": 4,
+            "colorId": 4
+        }
+    ],
+    "holeThresholds": [
+        20,
+        40,
+        60,
+        80
+    ],
+    "snakeThresholds": [
+        20,
+        40,
+        60,
+        80
+    ],
+    "levelColorIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+    ],
+    "autoColorMode": true,
+    "backgroundImageIndex": -1,
+    "levelColorIds": []
+}

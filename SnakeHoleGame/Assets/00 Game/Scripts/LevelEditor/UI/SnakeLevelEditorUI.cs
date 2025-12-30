@@ -218,8 +218,9 @@ namespace ArrowsPuzzle
                 }
             }
 
-            _gridManager.SaveLevel(levelName, _levelColorIndices, _autoColorMode, _snakeThresholds, _holeThresholds);
-            UpdateStatus($"Level '{levelName}' saved successfully!", Color.green);
+            // Save to both editor and gameplay JSON files
+            _gridManager.SaveLevelEditorAndGameplay(levelName, _levelColorIndices, _autoColorMode, _snakeThresholds, _holeThresholds);
+            UpdateStatus($"Level '{levelName}' saved successfully (editor + gameplay)!", Color.green);
         }
 
         private void OnLoadClicked()
@@ -234,7 +235,16 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            _gridManager.LoadLevel(levelName);
+            // Load from editor JSON only
+            var editorData = _gridManager.LoadEditorLevel(levelName);
+            if (editorData == null)
+            {
+                UpdateStatus($"Error: Failed to load level '{levelName}' from editor folder!", Color.red);
+                return;
+            }
+
+            // Apply editor data to scene
+            _gridManager.ApplyEditorLevelData(editorData);
             
             // Load auto color mode settings
             _levelColorIndices = new List<int>(_gridManager.LoadedLevelColorIndices);
@@ -645,7 +655,7 @@ namespace ArrowsPuzzle
             }
             if ( _openHolesPanelButton != null)
             {
-                _openHolesPanelButton.gameObject.SetActive(_autoColorMode);
+                _openHolesPanelButton.gameObject.SetActive(!_autoColorMode);
             }
             
         }
