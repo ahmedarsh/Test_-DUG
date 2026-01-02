@@ -17,6 +17,10 @@ namespace ArrowsPuzzle
         [SerializeField] private GameObject _tailPrefab;
         [SerializeField] private Material _snakeMaterial;
         [SerializeField] private Color _snakeColor = Color.white;
+        
+        [Header("Runtime Spawning (Optional)")]
+        [Tooltip("If false, does not create segments and does not modify materials/colors. Use when segments are spawned by builder.")]
+        [SerializeField] private bool _enableRuntimeSpawning = false;
 
         #endregion
 
@@ -33,6 +37,12 @@ namespace ArrowsPuzzle
 
         private void Start()
         {
+            if (!_enableRuntimeSpawning)
+            {
+                // Disabled - segments are spawned by builder
+                return;
+            }
+
             if (_snakeRope == null)
             {
                 _snakeRope = GetComponent<SnakeRope>();
@@ -49,6 +59,18 @@ namespace ArrowsPuzzle
 
         private void LateUpdate()
         {
+            if (!_enableRuntimeSpawning)
+            {
+                // Disabled - segments are spawned by builder
+                return;
+            }
+
+            // Check if rope just initialized (after Start)
+            if (!_initialized && _snakeRope != null && _snakeRope.IsInitialized)
+            {
+                InitializeRenderer();
+            }
+
             if (!_initialized || _snakeRope == null || !_snakeRope.IsInitialized)
                 return;
 
@@ -170,34 +192,18 @@ namespace ArrowsPuzzle
             if (obj == null)
                 return;
 
-            Renderer renderer = obj.GetComponent<Renderer>();
-            if (renderer != null && _snakeMaterial != null)
-            {
-                Material mat = new Material(_snakeMaterial);
-                mat.color = color;
-                renderer.material = mat;
-            }
-            else if (renderer != null)
-            {
-                renderer.material.color = color;
-            }
+            // Use MaterialPropertyBlock to avoid material instancing and color override issues
+            Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
 
-            // Also try to apply to children
-            Renderer[] childRenderers = obj.GetComponentsInChildren<Renderer>();
-            foreach (Renderer r in childRenderers)
+            foreach (Renderer renderer in renderers)
             {
-                if (r != null)
+                if (renderer != null)
                 {
-                    if (_snakeMaterial != null)
-                    {
-                        Material mat = new Material(_snakeMaterial);
-                        mat.color = color;
-                        r.material = mat;
-                    }
-                    else
-                    {
-                        r.material.color = color;
-                    }
+                    renderer.GetPropertyBlock(mpb);
+                    mpb.SetColor("_Color", color);
+                    mpb.SetColor("_BaseColor", color); // For URP/HDRP
+                    renderer.SetPropertyBlock(mpb);
                 }
             }
         }
@@ -256,6 +262,22 @@ namespace ArrowsPuzzle
         public void Reinitialize()
         {
             _initialized = false;
+            InitializeRenderer();
+        }
+
+        /// <summary>
+        /// Forces a rebuild of the renderer (cleans up and reinitializes)
+        /// Only works if rope is initialized
+        /// </summary>
+        public void ForceRebuild()
+        {
+            if (_snakeRope == null || !_snakeRope.IsInitialized)
+            {
+                Debug.LogWarning("SnakeMeshRenderer.ForceRebuild: Rope not initialized yet!");
+                return;
+            }
+
+            CleanupSegments();
             InitializeRenderer();
         }
 

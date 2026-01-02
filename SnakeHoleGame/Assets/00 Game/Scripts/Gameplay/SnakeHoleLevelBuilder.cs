@@ -22,7 +22,6 @@ namespace ArrowsPuzzle
         [SerializeField] private GameObject _wallPrefab;
 
         [Header("References")]
-        [SerializeField] private MapManager _mapManager;
         [SerializeField] private SnakeHoleCoordinator _coordinator;
         [SerializeField] private HolesManager _holesManager;
         [SerializeField] private StorageManager _storageManager;
@@ -30,6 +29,12 @@ namespace ArrowsPuzzle
         [SerializeField] private Transform _wallsParent;
         [SerializeField] private Vector3 _gridOrigin = Vector3.zero;
         [SerializeField] private float _gridY = 0f;
+
+        [Header("Hole Positioning (Reference Transforms)")]
+        [Tooltip("Reference transforms for row 0 (top row) - one per column (size 3)")]
+        [SerializeField] private List<Transform> _holesRefPosRow1 = new List<Transform>();
+        [Tooltip("Reference transforms for row 1 (second row) - one per column (size 3)")]
+        [SerializeField] private List<Transform> _holesRefPosRow2 = new List<Transform>();
 
         [Header("Color Library")]
         [SerializeField] private SnakeColorLibrary _colorLibrary;
@@ -48,20 +53,39 @@ namespace ArrowsPuzzle
         #endregion
 
         #region Public methods
+        public SnakeColorLibrary GetColorLibrary() { return _colorLibrary; }
+
+        private SnakeHoleLevelDataGameplay _currentLevelData;
+        private Vector3 _currentGridOrigin;
+
+        public float GetCellSize() => _currentLevelData != null ? _currentLevelData.cellSize : 1f;
+        public float GetGap() => _currentLevelData != null ? _currentLevelData.gap : 0.1f;
+        public Vector3 GetGridOrigin() => _currentGridOrigin;
 
         /// <summary>
-        /// Builds the level from level data
+        /// Builds the level from gameplay level data (V2 format)
         /// </summary>
-        public void BuildLevel(SnakeHoleLevelData levelData, System.Action onComplete)
+        public void BuildGameplayLevel(SnakeHoleLevelDataGameplay levelData, System.Action onComplete)
         {
             if (levelData == null)
             {
-                Debug.LogError("SnakeHoleLevelBuilder: levelData is null!");
+                Debug.LogError("SnakeHoleLevelBuilder: gameplay levelData is null!");
                 onComplete?.Invoke();
                 return;
             }
 
-            StartCoroutine(_BuildLevelCoroutine(levelData, onComplete));
+            StartCoroutine(_BuildGameplayLevelCoroutine(levelData, onComplete));
+        }
+
+        /// <summary>
+        /// [DEPRECATED] Builds the level from old level data format
+        /// Use BuildGameplayLevel instead
+        /// </summary>
+        [System.Obsolete("Use BuildGameplayLevel instead")]
+        public void BuildLevel(SnakeHoleLevelData levelData, System.Action onComplete)
+        {
+            Debug.LogWarning("SnakeHoleLevelBuilder: BuildLevel is deprecated. Use BuildGameplayLevel instead.");
+            onComplete?.Invoke();
         }
 
         /// <summary>
@@ -69,11 +93,24 @@ namespace ArrowsPuzzle
         /// </summary>
         public void ClearLevel()
         {
-            // Destroy spawned snakes
+            // Unregister snakes from exit checker before destroying
+            var gamePlay = FindObjectOfType<GamePlay>();
             foreach (var snake in _spawnedSnakes)
             {
                 if (snake != null)
+                {
+                    // Unregister from exit checker
+                    if (gamePlay != null && snake.Nodes != null)
+                    {
+                        List<GridPosGameplay> cells = new List<GridPosGameplay>();
+                        foreach (var node in snake.Nodes)
+                        {
+                            cells.Add(new GridPosGameplay { r = node.y, c = node.x });
+                        }
+                        gamePlay.UnregisterSnake(snake, cells);
+                    }
                     Destroy(snake.gameObject);
+                }
             }
             _spawnedSnakes.Clear();
 
@@ -87,27 +124,21 @@ namespace ArrowsPuzzle
 
             // Reset occupancy map
             _occupancyMap = null;
-
-            // Reset managers
-            if (_mapManager != null)
-            {
-                _mapManager.ClearSnakes();
-            }
         }
 
         #endregion
 
         #region Private methods
 
-        private IEnumerator _BuildLevelCoroutine(SnakeHoleLevelData levelData, System.Action onComplete)
+        private IEnumerator _BuildGameplayLevelCoroutine(SnakeHoleLevelDataGameplay levelData, System.Action onComplete)
         {
             // Clear previous level
             ClearLevel();
 
             // Validate data
-            if (!ValidateLevelData(levelData))
+            if (!ValidateGameplayLevelData(levelData))
             {
-                Debug.LogError("SnakeHoleLevelBuilder: Level data validation failed!");
+                Debug.LogError("SnakeHoleLevelBuilder: Gameplay level data validation failed!");
                 onComplete?.Invoke();
                 yield break;
             }
@@ -116,13 +147,15 @@ namespace ArrowsPuzzle
             _occupancyMap = new int[levelData.rows, levelData.cols];
 
             // Calculate grid origin (center the grid)
-            Vector3 gridOrigin = CalculateGridOrigin(levelData);
+            Vector3 gridOrigin = CalculateGameplayGridOrigin(levelData);
+            _currentGridOrigin = gridOrigin;
+            _currentLevelData = levelData;
 
             // Spawn walls first (they block cells)
-            yield return StartCoroutine(SpawnWalls(levelData, gridOrigin));
+            yield return StartCoroutine(SpawnGameplayWalls(levelData, gridOrigin));
 
             // Validate no snake overlaps with walls
-            if (!ValidateSnakePlacements(levelData))
+            if (!ValidateGameplaySnakePlacements(levelData))
             {
                 Debug.LogError("SnakeHoleLevelBuilder: Snake/wall overlap detected!");
                 onComplete?.Invoke();
@@ -130,12 +163,12 @@ namespace ArrowsPuzzle
             }
 
             // Spawn snakes
-            yield return StartCoroutine(SpawnSnakes(levelData, gridOrigin));
+            yield return StartCoroutine(SpawnGameplaySnakes(levelData, gridOrigin));
 
-            // Initialize holes based on snake colors
-            if (_autoGenerateHoles && _holesManager != null)
+            // Initialize holes from JSON data (not auto-generate)
+            if (_holesManager != null && levelData.holes != null && levelData.holes.Count > 0)
             {
-                InitializeHolesFromSnakes(levelData);
+                InitializeGameplayHoles(levelData);
             }
 
             // Reset storage
@@ -144,19 +177,20 @@ namespace ArrowsPuzzle
                 // Storage is already initialized, just ensure it's reset
             }
 
-            // Update MapManager
-            if (_mapManager != null)
+            // Initialize GamePlay exit checker with grid dimensions
+            var gamePlay = FindObjectOfType<GamePlay>();
+            if (gamePlay != null)
             {
-                _mapManager.SetOccupancyMap(_occupancyMap, levelData.rows, levelData.cols);
+                gamePlay.InitializeExitChecker(levelData.rows, levelData.cols);
             }
 
             onComplete?.Invoke();
         }
 
         /// <summary>
-        /// Validates level data
+        /// Validates gameplay level data (V2 format)
         /// </summary>
-        private bool ValidateLevelData(SnakeHoleLevelData levelData)
+        private bool ValidateGameplayLevelData(SnakeHoleLevelDataGameplay levelData)
         {
             if (levelData.rows <= 0 || levelData.cols <= 0)
             {
@@ -181,17 +215,17 @@ namespace ArrowsPuzzle
             {
                 if (snake.cells == null || snake.cells.Count < 2)
                 {
-                    Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.snakeId} has invalid cells (need at least 2)!");
+                    Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.si} has invalid cells (need at least 2)!");
                     return false;
                 }
 
                 // Validate cells are within bounds
                 foreach (var cell in snake.cells)
                 {
-                    if (cell.row < 0 || cell.row >= levelData.rows ||
-                        cell.col < 0 || cell.col >= levelData.cols)
+                    if (cell.r < 0 || cell.r >= levelData.rows ||
+                        cell.c < 0 || cell.c >= levelData.cols)
                     {
-                        Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.snakeId} has cell out of bounds: ({cell.row}, {cell.col})");
+                        Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.si} has cell out of bounds: ({cell.r}, {cell.c})");
                         return false;
                     }
                 }
@@ -201,12 +235,12 @@ namespace ArrowsPuzzle
                 {
                     var prev = snake.cells[i - 1];
                     var curr = snake.cells[i];
-                    int rowDiff = Mathf.Abs(curr.row - prev.row);
-                    int colDiff = Mathf.Abs(curr.col - prev.col);
+                    int rowDiff = Mathf.Abs(curr.r - prev.r);
+                    int colDiff = Mathf.Abs(curr.c - prev.c);
                     
                     if (rowDiff + colDiff != 1)
                     {
-                        Debug.LogWarning($"SnakeHoleLevelBuilder: Snake {snake.snakeId} has non-adjacent cells at index {i}. This may cause issues.");
+                        Debug.LogWarning($"SnakeHoleLevelBuilder: Snake {snake.si} has non-adjacent cells at index {i}. This may cause issues.");
                     }
                 }
             }
@@ -215,24 +249,34 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Validates that no snake cells overlap with walls
+        /// [DEPRECATED] Validates level data
+        /// Use ValidateGameplayLevelData instead
         /// </summary>
-        private bool ValidateSnakePlacements(SnakeHoleLevelData levelData)
+        [System.Obsolete("Use ValidateGameplayLevelData instead")]
+        private bool ValidateLevelData(SnakeHoleLevelData levelData)
         {
-            // Convert WallData to GridPos for comparison
-            HashSet<GridPos> wallPositions = new HashSet<GridPos>();
+            return false;
+        }
+
+        /// <summary>
+        /// Validates that no snake cells overlap with walls (gameplay V2 format)
+        /// </summary>
+        private bool ValidateGameplaySnakePlacements(SnakeHoleLevelDataGameplay levelData)
+        {
+            // Convert WallDataGameplay to positions for comparison
+            HashSet<(int r, int c)> wallPositions = new HashSet<(int r, int c)>();
             foreach (var wall in levelData.walls)
             {
-                wallPositions.Add(new GridPos(wall.row, wall.col));
+                wallPositions.Add((wall.r, wall.c));
             }
 
             foreach (var snake in levelData.snakes)
             {
                 foreach (var cell in snake.cells)
                 {
-                    if (wallPositions.Contains(cell))
+                    if (wallPositions.Contains((cell.r, cell.c)))
                     {
-                        Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.snakeId} overlaps with wall at ({cell.row}, {cell.col})!");
+                        Debug.LogError($"SnakeHoleLevelBuilder: Snake {snake.si} overlaps with wall at ({cell.r}, {cell.c})!");
                         return false;
                     }
                 }
@@ -242,9 +286,19 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Calculates grid origin to center the grid
+        /// [DEPRECATED] Validates that no snake cells overlap with walls
+        /// Use ValidateGameplaySnakePlacements instead
         /// </summary>
-        private Vector3 CalculateGridOrigin(SnakeHoleLevelData levelData)
+        [System.Obsolete("Use ValidateGameplaySnakePlacements instead")]
+        private bool ValidateSnakePlacements(SnakeHoleLevelData levelData)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// Calculates grid origin to center the grid (gameplay V2 format)
+        /// </summary>
+        private Vector3 CalculateGameplayGridOrigin(SnakeHoleLevelDataGameplay levelData)
         {
             float totalWidth = levelData.cols * (levelData.cellSize + levelData.gap) - levelData.gap;
             float totalHeight = levelData.rows * (levelData.cellSize + levelData.gap) - levelData.gap;
@@ -258,21 +312,41 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Converts grid position (row, col) to world position
+        /// Converts gameplay grid position (r, c) to world position
         /// </summary>
-        private Vector3 GridToWorld(GridPos gridPos, SnakeHoleLevelData levelData, Vector3 gridOrigin)
+        private Vector3 GridToWorldGameplay(GridPosGameplay gridPos, SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
         {
-            float x = gridOrigin.x + gridPos.col * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
-            float z = gridOrigin.z + gridPos.row * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
+            float x = gridOrigin.x + gridPos.c * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
+            float z = gridOrigin.z + gridPos.r * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
             float y = gridOrigin.y;
 
             return new Vector3(x, y, z);
         }
 
         /// <summary>
-        /// Spawns walls at wall positions
+        /// [DEPRECATED] Calculates grid origin to center the grid
+        /// Use CalculateGameplayGridOrigin instead
         /// </summary>
-        private IEnumerator SpawnWalls(SnakeHoleLevelData levelData, Vector3 gridOrigin)
+        [System.Obsolete("Use CalculateGameplayGridOrigin instead")]
+        private Vector3 CalculateGridOrigin(SnakeHoleLevelData levelData)
+        {
+            return Vector3.zero;
+        }
+
+        /// <summary>
+        /// [DEPRECATED] Converts grid position (row, col) to world position
+        /// Use GridToWorldGameplay instead
+        /// </summary>
+        [System.Obsolete("Use GridToWorldGameplay instead")]
+        private Vector3 GridToWorld(GridPos gridPos, SnakeHoleLevelData levelData, Vector3 gridOrigin)
+        {
+            return Vector3.zero;
+        }
+
+        /// <summary>
+        /// Spawns walls at wall positions (gameplay V2 format)
+        /// </summary>
+        private IEnumerator SpawnGameplayWalls(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
         {
             if (_wallPrefab == null)
             {
@@ -285,14 +359,14 @@ namespace ArrowsPuzzle
             foreach (var wallData in levelData.walls)
             {
                 // Mark cell as occupied by wall
-                if (wallData.row >= 0 && wallData.row < levelData.rows &&
-                    wallData.col >= 0 && wallData.col < levelData.cols)
+                if (wallData.r >= 0 && wallData.r < levelData.rows &&
+                    wallData.c >= 0 && wallData.c < levelData.cols)
                 {
-                    _occupancyMap[wallData.row, wallData.col] = -1; // -1 = wall
+                    _occupancyMap[wallData.r, wallData.c] = -1; // -1 = wall
                 }
 
                 // Spawn wall at cell center
-                Vector3 worldPos = GridToWorld(new GridPos(wallData.row, wallData.col), levelData, gridOrigin);
+                Vector3 worldPos = GridToWorldGameplay(new GridPosGameplay { r = wallData.r, c = wallData.c }, levelData, gridOrigin);
                 GameObject wall = Instantiate(_wallPrefab, parent);
                 wall.transform.position = worldPos;
                 _spawnedWalls.Add(wall);
@@ -302,9 +376,275 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Spawns all snakes using segment-based model (head/body/tail per cell)
+        /// [DEPRECATED] Spawns walls at wall positions
+        /// Use SpawnGameplayWalls instead
         /// </summary>
-        private IEnumerator SpawnSnakes(SnakeHoleLevelData levelData, Vector3 gridOrigin)
+        [System.Obsolete("Use SpawnGameplayWalls instead")]
+        private IEnumerator SpawnWalls(SnakeHoleLevelData levelData, Vector3 gridOrigin)
+        {
+            yield break;
+        }
+
+        /// <summary>
+        /// Spawns all snakes using segment-based model (gameplay V2 format)
+        /// CRITICAL: cells[0] = tail, cells[last] = head
+        /// Head direction = headCell - previousCell
+        /// </summary>
+        private IEnumerator SpawnGameplaySnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        {
+            if (_snakeHeadPrefab == null || _snakeTailPrefab == null)
+            {
+                Debug.LogError("SnakeHoleLevelBuilder: Snake head or tail prefab not assigned!");
+                yield break;
+            }
+
+            Transform parent = _levelParent != null ? _levelParent : transform;
+
+            int count = 0;
+            foreach (var snakeData in levelData.snakes)
+            {
+                // Validate snake has at least 2 cells
+                if (snakeData.cells == null || snakeData.cells.Count < 2)
+                {
+                    Debug.LogWarning($"SnakeHoleLevelBuilder: Snake {snakeData.si} has invalid cell count, skipping.");
+                    continue;
+                }
+
+                // Mark cells as occupied by snake
+                foreach (var cell in snakeData.cells)
+                {
+                    if (cell.r >= 0 && cell.r < levelData.rows &&
+                        cell.c >= 0 && cell.c < levelData.cols)
+                    {
+                        _occupancyMap[cell.r, cell.c] = snakeData.si;
+                    }
+                }
+
+                // Create SnakeEntity (use prefab if available, otherwise create empty GameObject)
+                SnakeEntity snakeEntity = null;
+                if (_snakeEntityPrefab != null)
+                {
+                    snakeEntity = Instantiate(_snakeEntityPrefab, parent);
+                    snakeEntity.name = $"Snake_{snakeData.si}";
+                }
+                else
+                {
+                    GameObject snakeObj = new GameObject($"Snake_{snakeData.si}");
+                    snakeObj.transform.SetParent(parent);
+                    snakeEntity = snakeObj.AddComponent<SnakeEntity>();
+                }
+
+                // Get color using ColorType from colorIndex
+                int colorIndex = snakeData.ci;
+                Color snakeColor = Color.white;
+                if (_colorLibrary != null && colorIndex >= 0)
+                {
+                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndex);
+                    snakeColor = _colorLibrary.GetUnityColor(colorType);
+                }
+
+                // Spawn segments per cell (OLD WORKING SYSTEM)
+                Transform headTransform = null;
+                Transform tailTransform = null;
+                List<Transform> bodyTransforms = new List<Transform>();
+
+                // IMPORTANT: cells[0] = tail, cells[last] = head (editor format)
+                for (int i = 0; i < snakeData.cells.Count; i++)
+                {
+                    GridPosGameplay cell = snakeData.cells[i];
+                    Vector3 worldPos = GridToWorldGameplay(cell, levelData, gridOrigin);
+
+                    GameObject segmentPrefab = null;
+                    string segmentName = "";
+
+                    if (i == 0)
+                    {
+                        // Tail (first cell)
+                        segmentPrefab = _snakeTailPrefab;
+                        segmentName = "Tail";
+                    }
+                    else if (i == snakeData.cells.Count - 1)
+                    {
+                        // Head (last cell)
+                        segmentPrefab = _snakeHeadPrefab;
+                        segmentName = "Head";
+                    }
+                    else
+                    {
+                        // Body (middle cells)
+                        segmentPrefab = _snakeBodyPrefab;
+                        segmentName = $"Body_{i:D2}";
+                    }
+
+                    if (segmentPrefab == null)
+                    {
+                        Debug.LogWarning($"SnakeHoleLevelBuilder: {segmentName} prefab not assigned for snake {snakeData.si}, skipping segment.");
+                        continue;
+                    }
+
+                    // Instantiate segment
+                    GameObject segment = Instantiate(segmentPrefab, snakeEntity.transform);
+                    segment.name = segmentName;
+                    segment.transform.position = worldPos;
+
+                    // Calculate rotation based on segment type and neighbors
+                    Quaternion rotation = GetGameplayRotationFromNeighbors(snakeData.cells, i);
+                    segment.transform.rotation = rotation;
+
+                    // Apply color to segment using MaterialPropertyBlock (stable, no material instancing)
+                    ApplyColorToRenderer(segment, snakeColor);
+
+                    // Store references
+                    if (i == 0)
+                    {
+                        tailTransform = segment.transform;
+                    }
+                    else if (i == snakeData.cells.Count - 1)
+                    {
+                        headTransform = segment.transform;
+                    }
+                    else
+                    {
+                        bodyTransforms.Add(segment.transform);
+                    }
+
+                    // Add SnakeClickable component to forward clicks to parent SnakeEntity
+                    SnakeClickable clickable = segment.GetComponent<SnakeClickable>();
+                    if (clickable == null)
+                    {
+                        clickable = segment.AddComponent<SnakeClickable>();
+                    }
+                }
+
+                // Initialize Verlet rope from EXACT JSON cell positions (tail→head order in cells, but rope needs head→tail)
+                // Build rope positions from JSON cells directly (not from transforms) to ensure exact match
+                List<Vector3> ropePositions = new List<Vector3>();
+                // cells[0] = tail, cells[last] = head, but rope needs head→tail order
+                for (int i = snakeData.cells.Count - 1; i >= 0; i--) // Reverse: head first
+                {
+                    GridPosGameplay cell = snakeData.cells[i];
+                    Vector3 worldPos = GridToWorldGameplay(cell, levelData, gridOrigin);
+                    ropePositions.Add(worldPos);
+                }
+
+                // Get or add SnakeRope component
+                SnakeRope snakeRope = snakeEntity.GetComponent<SnakeRope>();
+                if (snakeRope == null)
+                {
+                    snakeRope = snakeEntity.gameObject.AddComponent<SnakeRope>();
+                }
+
+                // Initialize rope from EXACT JSON cell positions (head→tail order)
+                float segmentLength = levelData.cellSize + levelData.gap;
+                if (ropePositions.Count >= 2)
+                {
+                    snakeRope.InitializeFromPositions(ropePositions, segmentLength);
+                }
+
+                // DISABLE rope at rest - snake must stay exactly on grid until tapped
+                snakeRope.enabled = false;
+
+                // Add SnakeRopeSegmentsDriver to sync segments to rope nodes
+                SnakeRopeSegmentsDriver driver = snakeEntity.GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver == null)
+                {
+                    driver = snakeEntity.gameObject.AddComponent<SnakeRopeSegmentsDriver>();
+                }
+                driver.Init(headTransform, bodyTransforms, tailTransform, snakeRope);
+                
+                // DISABLE driver at rest - segments stay at exact grid positions
+                driver.enabled = false;
+
+                // Initialize SnakeEntity with gameplay cells directly (no conversion needed)
+                // SnakeEntity.Nodes will be created from GridPosGameplay cells
+                InitializeSnakeEntity(snakeEntity, snakeData.si, colorIndex, snakeData.cells, 
+                    headTransform, tailTransform, bodyTransforms, levelData, gridOrigin);
+
+                _spawnedSnakes.Add(snakeEntity);
+
+                // Register snake with GamePlay exit checker
+                var gamePlay = FindObjectOfType<GamePlay>();
+                if (gamePlay != null)
+                {
+                    // Use GridPosGameplay directly from snakeData.cells
+                    gamePlay.RegisterSnake(snakeEntity, snakeData.cells);
+                }
+
+                count++;
+                if (count % 5 == 0)
+                {
+                    yield return null; // Yield every 5 snakes
+                }
+            }
+        }
+
+        /// <summary>
+        /// Calculates rotation for a segment based on its neighbors (gameplay V2 format)
+        /// CRITICAL: Head direction = headCell - previousCell (forward direction)
+        /// </summary>
+        private Quaternion GetGameplayRotationFromNeighbors(List<GridPosGameplay> cells, int index)
+        {
+            GridPosGameplay current = cells[index];
+            GridPosGameplay next = null;
+            GridPosGameplay prev = null;
+
+            // Determine direction based on neighbors
+            if (index == 0)
+            {
+                // Tail: faces toward next cell (cell[1])
+                if (cells.Count > 1)
+                {
+                    next = cells[1];
+                }
+            }
+            else if (index == cells.Count - 1)
+            {
+                // Head: faces forward direction = headCell - previousCell
+                if (cells.Count > 1)
+                {
+                    prev = cells[cells.Count - 2];
+                    // Direction: current - prev (head faces forward from previous to head)
+                    int headDeltaRow = current.r - prev.r;
+                    int headDeltaCol = current.c - prev.c;
+                    float headYaw = GetYawFromDelta(headDeltaRow, headDeltaCol);
+                    return Quaternion.Euler(0, headYaw, 0);
+                }
+            }
+            else
+            {
+                // Body: faces along tangent (average of prev->current and current->next)
+                prev = cells[index - 1];
+                next = cells[index + 1];
+            }
+
+            // Calculate direction delta for tail/body
+            int deltaRow = 0;
+            int deltaCol = 0;
+
+            if (next != null)
+            {
+                deltaRow = next.r - current.r;
+                deltaCol = next.c - current.c;
+            }
+            else if (prev != null)
+            {
+                deltaRow = current.r - prev.r;
+                deltaCol = current.c - prev.c;
+            }
+
+            // Map grid delta to yaw rotation
+            float yaw = GetYawFromDelta(deltaRow, deltaCol);
+
+            // Return rotation (assuming Y-up, Z-forward is default)
+            return Quaternion.Euler(0, yaw, 0);
+        }
+
+        /// <summary>
+        /// [DEPRECATED] Spawns all snakes using segment-based model
+        /// Use SpawnGameplaySnakes instead
+        /// </summary>
+        [System.Obsolete("Use SpawnGameplaySnakes instead")]
+        /*private IEnumerator SpawnSnakes(SnakeHoleLevelData levelData, Vector3 gridOrigin)
         {
             if (_snakeHeadPrefab == null || _snakeTailPrefab == null)
             {
@@ -335,26 +675,25 @@ namespace ArrowsPuzzle
                 }
 
                 // Create parent GameObject for snake
-                GameObject snakeParentObj;
-               // if (_snakeEntityPrefab != null)
-               // {
-                  //  snakeParentObj = Instantiate(_snakeEntityPrefab, parent);
-                // }
-               // else
+                SnakeEntity snakeParentObj=null;
+                
+                if (_snakeEntityPrefab != null)
                 {
-                    snakeParentObj = new GameObject($"Snake_{snakeData.snakeId}");
-                    snakeParentObj.transform.SetParent(parent);
+                    snakeParentObj = Instantiate(_snakeEntityPrefab, parent);
+                    snakeParentObj.name = $"Snake_{snakeData.snakeId}";
                 }
+               
 
-                snakeParentObj.name = $"Snake_{snakeData.snakeId}";
+                
 
                 // Get or add SnakeEntity component
-                SnakeEntity snakeEntity = snakeParentObj.GetComponent<SnakeEntity>();
+                /*SnakeEntity snakeEntity = snakeParentObj.GetComponent<SnakeEntity>();
                 if (snakeEntity == null)
                 {
                     snakeEntity = snakeParentObj.AddComponent<SnakeEntity>();
-                }
+                }#1#
 
+                
                 // Spawn segments per cell
                 Transform headTransform = null;
                 Transform tailTransform = null;
@@ -449,16 +788,21 @@ namespace ArrowsPuzzle
                 {
                     colorIndexForEntity = snakeData.colorId;
                 }
-                InitializeSnakeEntity(snakeEntity, snakeData.snakeId, colorIndexForEntity, snakeData.cells, 
-                    headTransform, tailTransform, bodyTransforms);
-
-                _spawnedSnakes.Add(snakeEntity);
-
-                // Register in MapManager
-                if (_mapManager != null)
+                // Note: Old obsolete method - convert to GridPosGameplay for compatibility
+                List<GridPosGameplay> gameplayCells = new List<GridPosGameplay>();
+                foreach (var cell in snakeData.cells)
                 {
-                    _mapManager.RegisterSnake(snakeEntity);
+                    gameplayCells.Add(new GridPosGameplay { r = cell.r, c = cell.c });
                 }
+                // For obsolete method, we don't have levelData/gridOrigin, so pass null/default
+                // This is OK since obsolete methods are not used in gameplay
+                InitializeSnakeEntity(snakeParentObj, snakeData.snakeId, colorIndexForEntity, gameplayCells, 
+                    headTransform, tailTransform, bodyTransforms, null, default);
+
+                _spawnedSnakes.Add(snakeParentObj);
+
+                // Note: Old method - MapManager registration removed
+                // New system uses GamePlay exit checker
 
                 count++;
                 if (count % 5 == 0)
@@ -466,7 +810,7 @@ namespace ArrowsPuzzle
                     yield return null; // Yield every 5 snakes
                 }
             }
-        }
+        }*/
 
         /// <summary>
         /// Applies color to a segment renderer using MaterialPropertyBlock (avoids material instancing)
@@ -576,57 +920,190 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Initializes SnakeEntity with cells and segment references
+        /// Initializes SnakeEntity with gameplay cells and segment references
         /// </summary>
         private void InitializeSnakeEntity(SnakeEntity snakeEntity, int snakeId, int colorIndex, 
-            List<GridPos> cells, Transform head, Transform tail, List<Transform> bodies)
+            List<GridPosGameplay> gameplayCells, Transform head, Transform tail, List<Transform> bodies,
+            SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
         {
-            // Convert GridPos cells to Vector2Int nodes for compatibility
-            Vector2Int[] nodes = new Vector2Int[cells.Count];
-            for (int i = 0; i < cells.Count; i++)
+            if (gameplayCells == null || gameplayCells.Count == 0)
             {
-                nodes[i] = new Vector2Int(cells[i].col, cells[i].row);
+                Debug.LogWarning($"SnakeHoleLevelBuilder: Snake {snakeId} has no cells!");
+                return;
+            }
+
+            // Convert GridPosGameplay cells to Vector2Int nodes for compatibility
+            // IMPORTANT: node.x = col, node.y = row (matches exit checker logic: headPos.r = node.y, headPos.c = node.x)
+            Vector2Int[] nodes = new Vector2Int[gameplayCells.Count];
+            for (int i = 0; i < gameplayCells.Count; i++)
+            {
+                GridPosGameplay cell = gameplayCells[i];
+                nodes[i] = new Vector2Int(cell.c, cell.r); // x = col, y = row
             }
 
             // Use SetData for basic initialization (colorIndex maps to ColorType)
             snakeEntity.SetData(snakeId, nodes, 0, colorIndex);
 
-            // TODO: If SnakeEntity has InitializeFromCells method, call it here
-            // For now, SetData should be sufficient as it sets _id, _colorIndex, _nodes, and _facingDirection
+            // Store original gameplay data for position restoration
+            snakeEntity.SetOriginalGameplayData(gameplayCells, levelData, gridOrigin);
+            
+            // Store segment references for rope initialization
+            snakeEntity.SetSegmentReferences(head, bodies, tail);
         }
 
         /// <summary>
-        /// Initializes holes based on snake color counts
+        /// Initializes holes from gameplay JSON data (V2 format)
+        /// Holes are loaded from JSON, not auto-generated
         /// </summary>
-        private void InitializeHolesFromSnakes(SnakeHoleLevelData levelData)
+        private void InitializeGameplayHoles(SnakeHoleLevelDataGameplay levelData)
         {
             if (_holesManager == null)
-                return;
-
-            // Count snakes per color index
-            Dictionary<int, int> colorCounts = new Dictionary<int, int>();
-            foreach (var snake in levelData.snakes)
             {
-                // Handle backward compatibility
-                int colorIndex = snake.colorIndex;
-                if (colorIndex == 0 && snake.colorId != 0)
+                Debug.LogWarning("SnakeHoleLevelBuilder: HolesManager not assigned, cannot initialize holes!");
+                return;
+            }
+
+            if (levelData.holes == null || levelData.holes.Count == 0)
+            {
+                Debug.LogWarning("SnakeHoleLevelBuilder: No holes in gameplay level data!");
+                return;
+            }
+
+            // Convert HoleDataGameplay to HolesManager.HoleConfig
+            List<HolesManager.HoleConfig> holeConfigs = new List<HolesManager.HoleConfig>();
+
+            foreach (var holeData in levelData.holes)
+            {
+                // Validate hole data
+                if (holeData.c < 0 || holeData.c >= 3)
                 {
-                    colorIndex = snake.colorId;
+                    Debug.LogWarning($"SnakeHoleLevelBuilder: Invalid hole column {holeData.c}, skipping.");
+                    continue;
                 }
-                
-                if (colorCounts.ContainsKey(colorIndex))
+
+                if (holeData.r < 0)
                 {
-                    colorCounts[colorIndex]++;
+                    Debug.LogWarning($"SnakeHoleLevelBuilder: Invalid hole row {holeData.r}, skipping.");
+                    continue;
+                }
+
+                // Calculate hole position based on column and row
+                // Holes are arranged in 3 columns, with spacing between rows
+                Vector3 holePosition = CalculateHolePosition(holeData.c, holeData.r);
+
+                holeConfigs.Add(new HolesManager.HoleConfig
+                {
+                    ColorIndex = holeData.ci,
+                    ColumnIndex = holeData.c,
+                    RowIndex = holeData.r,
+                    Position = holePosition
+                });
+            }
+
+            // Set hole configs in HolesManager using reflection (since _holeConfigs is private)
+            var holeConfigsField = typeof(HolesManager).GetField("_holeConfigs", 
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (holeConfigsField != null)
+            {
+                holeConfigsField.SetValue(_holesManager, holeConfigs);
+                
+                // Re-initialize columns to rebuild holes from new configs
+                var initializeMethod = typeof(HolesManager).GetMethod("InitializeColumns", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (initializeMethod != null)
+                {
+                    initializeMethod.Invoke(_holesManager, null);
+                    Debug.Log($"SnakeHoleLevelBuilder: Initialized {holeConfigs.Count} holes from gameplay JSON");
                 }
                 else
                 {
-                    colorCounts[colorIndex] = 1;
+                    Debug.LogWarning("SnakeHoleLevelBuilder: Could not find InitializeColumns method in HolesManager");
                 }
             }
+            else
+            {
+                Debug.LogWarning("SnakeHoleLevelBuilder: Could not set hole configs in HolesManager. Holes may not be initialized correctly.");
+            }
+        }
 
-            // Initialize holes (this would need a method in HolesManager)
-            // For now, holes are manually configured in inspector
-            // TODO: Add HolesManager.InitializeFromCounts(colorCounts) if needed
+        /// <summary>
+        /// Calculates hole position based on column (0-2) and row (0+)
+        /// Holes are arranged in 3 columns with vertical spacing
+        /// </summary>
+        /// <summary>
+        /// Calculates hole position using reference transforms (matches editor positioning)
+        /// Uses the same logic as HolesEditorController.CalculateHolePosition()
+        /// </summary>
+        private Vector3 CalculateHolePosition(int column, int row)
+        {
+            // Validate reference transforms
+            if (_holesRefPosRow1 == null || _holesRefPosRow1.Count != 3 ||
+                _holesRefPosRow2 == null || _holesRefPosRow2.Count != 3)
+            {
+                Debug.LogWarning("SnakeHoleLevelBuilder: Hole reference transforms not properly set! Using fallback calculation.");
+                return CalculateHolePositionFallback(column, row);
+            }
+
+            // Validate column index
+            if (column < 0 || column >= 3)
+            {
+                Debug.LogWarning($"SnakeHoleLevelBuilder: Invalid column index: {column}, using column 0");
+                column = 0;
+            }
+
+            // Validate reference transforms for this column
+            if (_holesRefPosRow1[column] == null || _holesRefPosRow2[column] == null)
+            {
+                Debug.LogWarning($"SnakeHoleLevelBuilder: Reference transform missing for column {column}, using fallback");
+                return CalculateHolePositionFallback(column, row);
+            }
+
+            // Get base position from row 0 reference (_holesRefPosRow1)
+            Vector3 basePos = _holesRefPosRow1[column].position;
+
+            // Calculate row delta from row 1 reference (_holesRefPosRow2)
+            Vector3 rowDelta = _holesRefPosRow2[column].position - _holesRefPosRow1[column].position;
+
+            // Calculate position: base + (rowDelta * row)
+            // Row 0 uses row1 ref, row 1 uses row2 ref, row 2+ extrapolates forward
+            Vector3 position = basePos + rowDelta * row;
+
+            // Debug log for verification
+            Debug.Log($"[GameplayHoles] Spawn hole col={column} row={row} worldPos={position}");
+
+            return position;
+        }
+
+        /// <summary>
+        /// Fallback calculation if reference transforms are not available
+        /// Uses default spacing (for backward compatibility)
+        /// </summary>
+        private Vector3 CalculateHolePositionFallback(int column, int row)
+        {
+            // Default spacing (can be made configurable)
+            float columnSpacing = 2f; // Spacing between columns
+            float rowSpacing = 1.5f; // Spacing between rows (vertical)
+            float startX = -columnSpacing; // Left column
+            float startY = 0f; // Top row
+            float startZ = 0f; // Forward position
+
+            float x = startX + column * columnSpacing;
+            float y = startY - row * rowSpacing; // Rows go downward
+            float z = startZ;
+
+            Vector3 position = new Vector3(x, y, z);
+            Debug.LogWarning($"[GameplayHoles] Using fallback position for col={column} row={row} worldPos={position}");
+            return position;
+        }
+
+        /// <summary>
+        /// [DEPRECATED] Initializes holes based on snake color counts
+        /// Use InitializeGameplayHoles instead
+        /// </summary>
+        [System.Obsolete("Use InitializeGameplayHoles instead")]
+        private void InitializeHolesFromSnakes(SnakeHoleLevelData levelData)
+        {
+            // Deprecated - holes now come from JSON
         }
 
         #endregion

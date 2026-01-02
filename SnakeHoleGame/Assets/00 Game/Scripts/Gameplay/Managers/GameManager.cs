@@ -46,6 +46,7 @@ namespace ArrowsPuzzle
         public bool IsGameCompleted { get; private set; }
 
         public bool EnableInteract { get; private set; }
+        public SnakeHoleLevelBuilder SnakeHoleLevelBuilder => _levelBuilder;
 
         #endregion
 
@@ -210,17 +211,17 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            // Get level data from StreamingAssets
-            _levelManager.GetCurrentLevelData((levelData =>
+            // Get gameplay level data from StreamingAssets/gameplay/
+            _levelManager.GetCurrentGameplayLevelData((levelData =>
             {
                 if (levelData == null)
                 {
-                    Debug.LogError("GameManager: Failed to load level data from StreamingAssets!");
+                    Debug.LogError("GameManager: Failed to load gameplay level data from StreamingAssets/gameplay/!");
                     return;
                 }
 
                 // Build level using SnakeHoleLevelBuilder
-                _levelBuilder.BuildLevel(levelData, () =>
+                _levelBuilder.BuildGameplayLevel(levelData, () =>
                 {
                     // Level built successfully
                     EventManager.GamePlay.OnLevelCreatedEvent(this, null); // Pass null for old Level, or create wrapper

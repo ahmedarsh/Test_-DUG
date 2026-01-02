@@ -12,7 +12,10 @@ namespace ArrowsPuzzle
         #region Serialize properties
 
         [SerializeField] private int _nodeCount = 20;
+        [Header("Segment Spacing")]
+        [Tooltip("Distance between each node/segment. Controls how tightly the body follows the head.")]
         [SerializeField] private float _segmentLength = 0.5f;
+        [Header("Physics Settings")]
         [SerializeField] private int _constraintIterations = 10;
         [SerializeField] private float _damping = 0.95f;
         [SerializeField] private bool _lockTail = false;
@@ -43,9 +46,21 @@ namespace ArrowsPuzzle
         public int NodeCount => _nodeCount;
 
         /// <summary>
-        /// Length of each segment
+        /// Length of each segment (distance between nodes)
         /// </summary>
         public float SegmentLength => _segmentLength;
+
+        /// <summary>
+        /// Sets the segment length (distance between nodes)
+        /// This controls how tightly the body follows the head
+        /// </summary>
+        public void SetSegmentLength(float length)
+        {
+            if (length > 0)
+            {
+                _segmentLength = length;
+            }
+        }
 
         /// <summary>
         /// Whether the rope is initialized
@@ -58,10 +73,12 @@ namespace ArrowsPuzzle
 
         private void FixedUpdate()
         {
-            if (!_initialized)
-                return;
-
-            Simulate(Time.fixedDeltaTime);
+            // Rope physics is disabled during discrete stepping
+            // Only used for visual smoothing via SetNodePosition calls
+            // Do not run physics simulation here
+            // if (!_initialized || !enabled)
+            //     return;
+            // Simulate(Time.fixedDeltaTime);
         }
 
         #endregion
@@ -90,6 +107,38 @@ namespace ArrowsPuzzle
             }
 
             _initialized = true;
+            _hasHeadTarget = false;
+        }
+
+        /// <summary>
+        /// Initializes the rope from existing world positions (bent snake from level data)
+        /// positionsHeadToTail: ordered from head (index 0) to tail (last index)
+        /// </summary>
+        public void InitializeFromPositions(System.Collections.Generic.IList<Vector3> positionsHeadToTail, float segmentLength)
+        {
+            if (positionsHeadToTail == null || positionsHeadToTail.Count < 2)
+            {
+                Debug.LogError("SnakeRope.InitializeFromPositions: Need at least 2 positions!");
+                return;
+            }
+
+            _nodeCount = positionsHeadToTail.Count;
+            _segmentLength = segmentLength;
+
+            _positions = new Vector3[_nodeCount];
+            _prevPositions = new Vector3[_nodeCount];
+            _velocities = new Vector3[_nodeCount];
+
+            // Copy positions into rope arrays
+            for (int i = 0; i < _nodeCount; i++)
+            {
+                _positions[i] = positionsHeadToTail[i];
+                _prevPositions[i] = positionsHeadToTail[i]; // Start with no velocity
+                _velocities[i] = Vector3.zero;
+            }
+
+            _initialized = true;
+            _hasHeadTarget = false;
         }
 
         /// <summary>
@@ -99,6 +148,19 @@ namespace ArrowsPuzzle
         {
             _headTarget = worldPos;
             _hasHeadTarget = true;
+        }
+
+        /// <summary>
+        /// Sets the position of a specific node (for visual smoothing)
+        /// </summary>
+        public void SetNodePosition(int index, Vector3 position)
+        {
+            if (!_initialized || index < 0 || index >= _nodeCount)
+                return;
+
+            _positions[index] = position;
+            // Keep previous position in sync for smooth interpolation
+            _prevPositions[index] = position;
         }
 
         /// <summary>
@@ -167,9 +229,11 @@ namespace ArrowsPuzzle
             }
 
             // Apply segment length constraints (iterative solver)
+            // This creates the cascading effect: head moves first, then each body node follows in order
             for (int iteration = 0; iteration < _constraintIterations; iteration++)
             {
                 // Constrain each segment to maintain length
+                // Process from head to tail (forward pass) to create natural following behavior
                 for (int i = 0; i < _nodeCount - 1; i++)
                 {
                     Vector3 delta = _positions[i + 1] - _positions[i];
@@ -181,6 +245,9 @@ namespace ArrowsPuzzle
                         Vector3 correction = delta * diff * 0.5f;
 
                         // Apply correction (distribute between both nodes)
+                        // Head (node 0) is controlled by target, so don't move it
+                        // Body nodes (1 to n-2) can move freely
+                        // Tail (node n-1) can move unless locked
                         if (i > 0 || !_hasHeadTarget) // Don't move head if target is set
                         {
                             _positions[i] += correction;
@@ -238,6 +305,26 @@ namespace ArrowsPuzzle
                 float t = (float)i / (_nodeCount - 1);
                 _positions[i] = Vector3.Lerp(startPos, actualEnd, t);
                 _prevPositions[i] = _positions[i];
+                _velocities[i] = Vector3.zero;
+            }
+        }
+
+        /// <summary>
+        /// Resets rope nodes to given positions (head→tail order)
+        /// Useful for syncing rope to current segment transforms before movement
+        /// </summary>
+        public void ResetToPositions(System.Collections.Generic.IList<Vector3> positions)
+        {
+            if (!_initialized || positions == null || positions.Count != _nodeCount)
+            {
+                Debug.LogWarning($"SnakeRope.ResetToPositions: Invalid positions count. Expected {_nodeCount}, got {positions?.Count ?? 0}");
+                return;
+            }
+
+            for (int i = 0; i < _nodeCount; i++)
+            {
+                _positions[i] = positions[i];
+                _prevPositions[i] = positions[i]; // Reset previous to current (no velocity)
                 _velocities[i] = Vector3.zero;
             }
         }

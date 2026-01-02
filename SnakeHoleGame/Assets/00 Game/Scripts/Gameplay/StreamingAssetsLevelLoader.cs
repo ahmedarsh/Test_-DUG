@@ -5,15 +5,15 @@ using UnityEngine;
 namespace ArrowsPuzzle
 {
     /// <summary>
-    /// Loads level data from StreamingAssets/Levels directory
-    /// Supports the new JSON format with snakes and walls
+    /// Loads gameplay level data from StreamingAssets/gameplay directory
+    /// Uses V2 minimal JSON format (SnakeHoleLevelDataGameplay)
     /// </summary>
     public class StreamingAssetsLevelLoader : MonoBehaviour
     {
         #region Private properties
 
-        private const string LevelsSubfolder = "Levels";
-        private const string LevelFilePrefix = "level_";
+        private const string GameplaySubfolder = "gameplay";
+        private const string LevelFilePrefix = "Level_";
         private const string LevelFileExtension = ".json";
 
         #endregion
@@ -21,9 +21,9 @@ namespace ArrowsPuzzle
         #region Public methods
 
         /// <summary>
-        /// Loads a level by file name from StreamingAssets/Levels
+        /// Loads a gameplay level by file name from StreamingAssets/gameplay
         /// </summary>
-        public SnakeHoleLevelData LoadLevel(string levelFileName)
+        public SnakeHoleLevelDataGameplay LoadGameplayLevel(string levelFileName)
         {
             if (string.IsNullOrEmpty(levelFileName))
             {
@@ -37,18 +37,18 @@ namespace ArrowsPuzzle
                 levelFileName += LevelFileExtension;
             }
 
-            string filePath = GetLevelFilePath(levelFileName);
+            string filePath = GetGameplayLevelFilePath(levelFileName);
 
             if (!File.Exists(filePath))
             {
-                Debug.LogError($"StreamingAssetsLevelLoader: Level file not found: {filePath}");
+                Debug.LogError($"StreamingAssetsLevelLoader: Gameplay level file not found: {filePath}");
                 return null;
             }
 
             try
             {
                 string json = File.ReadAllText(filePath);
-                SnakeHoleLevelData levelData = JsonUtility.FromJson<SnakeHoleLevelData>(json);
+                SnakeHoleLevelDataGameplay levelData = JsonUtility.FromJson<SnakeHoleLevelDataGameplay>(json);
 
                 if (levelData == null)
                 {
@@ -63,20 +63,20 @@ namespace ArrowsPuzzle
                     return null;
                 }
 
-                Debug.Log($"StreamingAssetsLevelLoader: Successfully loaded level from {filePath}");
+                Debug.Log($"StreamingAssetsLevelLoader: Successfully loaded gameplay level from {filePath}");
                 return levelData;
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"StreamingAssetsLevelLoader: Error loading level {filePath}: {e.Message}");
+                Debug.LogError($"StreamingAssetsLevelLoader: Error loading gameplay level {filePath}: {e.Message}");
                 return null;
             }
         }
 
         /// <summary>
-        /// Loads a level by index (level_0.json, level_1.json, etc.)
+        /// Loads a gameplay level by index (Level_0.json, Level_1.json, etc.)
         /// </summary>
-        public SnakeHoleLevelData LoadLevelIndex(int levelIndex)
+        public SnakeHoleLevelDataGameplay LoadGameplayLevelIndex(int levelIndex)
         {
             if (levelIndex < 0)
             {
@@ -85,27 +85,55 @@ namespace ArrowsPuzzle
             }
 
             string fileName = $"{LevelFilePrefix}{levelIndex}{LevelFileExtension}";
-            return LoadLevel(fileName);
+            return LoadGameplayLevel(fileName);
+        }
+
+        #region Legacy methods (for backward compatibility - deprecated)
+
+        /// <summary>
+        /// [DEPRECATED] Loads a level by file name from StreamingAssets/Levels
+        /// Use LoadGameplayLevel instead
+        /// </summary>
+        [System.Obsolete("Use LoadGameplayLevel instead")]
+        public SnakeHoleLevelData LoadLevel(string levelFileName)
+        {
+            // Legacy method - kept for compatibility but should not be used
+            Debug.LogWarning("StreamingAssetsLevelLoader: LoadLevel is deprecated. Use LoadGameplayLevel instead.");
+            return null;
         }
 
         /// <summary>
-        /// Gets all level file names in StreamingAssets/Levels
+        /// [DEPRECATED] Loads a level by index (level_0.json, level_1.json, etc.)
+        /// Use LoadGameplayLevelIndex instead
         /// </summary>
-        public List<string> GetAllLevelFiles()
+        [System.Obsolete("Use LoadGameplayLevelIndex instead")]
+        public SnakeHoleLevelData LoadLevelIndex(int levelIndex)
+        {
+            // Legacy method - kept for compatibility but should not be used
+            Debug.LogWarning("StreamingAssetsLevelLoader: LoadLevelIndex is deprecated. Use LoadGameplayLevelIndex instead.");
+            return null;
+        }
+
+        #endregion
+
+        /// <summary>
+        /// Gets all gameplay level file names in StreamingAssets/gameplay
+        /// </summary>
+        public List<string> GetAllGameplayLevelFiles()
         {
             List<string> levelFiles = new List<string>();
 
-            string levelsPath = GetLevelsDirectoryPath();
+            string gameplayPath = GetGameplayLevelsDirectoryPath();
 
-            if (!Directory.Exists(levelsPath))
+            if (!Directory.Exists(gameplayPath))
             {
-                Debug.LogWarning($"StreamingAssetsLevelLoader: Levels directory not found: {levelsPath}");
+                Debug.LogWarning($"StreamingAssetsLevelLoader: Gameplay directory not found: {gameplayPath}");
                 return levelFiles;
             }
 
             try
             {
-                string[] files = Directory.GetFiles(levelsPath, $"*{LevelFileExtension}", SearchOption.TopDirectoryOnly);
+                string[] files = Directory.GetFiles(gameplayPath, $"{LevelFilePrefix}*{LevelFileExtension}", SearchOption.TopDirectoryOnly);
                 
                 foreach (string file in files)
                 {
@@ -113,23 +141,23 @@ namespace ArrowsPuzzle
                     levelFiles.Add(fileName);
                 }
 
-                // Sort by name (level_0.json, level_1.json, etc.)
+                // Sort by name (Level_0.json, Level_1.json, etc.)
                 levelFiles.Sort();
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"StreamingAssetsLevelLoader: Error scanning levels directory: {e.Message}");
+                Debug.LogError($"StreamingAssetsLevelLoader: Error scanning gameplay directory: {e.Message}");
             }
 
             return levelFiles;
         }
 
         /// <summary>
-        /// Gets the total number of level files available
+        /// Gets the total number of gameplay level files available
         /// </summary>
-        public int GetLevelCount()
+        public int GetGameplayLevelCount()
         {
-            return GetAllLevelFiles().Count;
+            return GetAllGameplayLevelFiles().Count;
         }
 
         #endregion
@@ -137,19 +165,19 @@ namespace ArrowsPuzzle
         #region Private methods
 
         /// <summary>
-        /// Gets the full file path for a level file
+        /// Gets the full file path for a gameplay level file
         /// </summary>
-        private string GetLevelFilePath(string fileName)
+        private string GetGameplayLevelFilePath(string fileName)
         {
-            return Path.Combine(GetLevelsDirectoryPath(), fileName);
+            return Path.Combine(GetGameplayLevelsDirectoryPath(), fileName);
         }
 
         /// <summary>
-        /// Gets the levels directory path (StreamingAssets/Levels)
+        /// Gets the gameplay levels directory path (StreamingAssets/gameplay)
         /// </summary>
-        private string GetLevelsDirectoryPath()
+        private string GetGameplayLevelsDirectoryPath()
         {
-            return Path.Combine(Application.streamingAssetsPath, LevelsSubfolder);
+            return Path.Combine(Application.streamingAssetsPath, GameplaySubfolder);
         }
 
         #endregion

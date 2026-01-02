@@ -16,7 +16,7 @@ namespace ArrowsPuzzle
         [SerializeField] private SnakeRope _snakeRope;
         [SerializeField] private int _colorIndex; // Index in ColorLibrary (maps to ColorType)
         [SerializeField] private Arrow.Direction _facingDirection;
-        [SerializeField] private float _moveSpeed = 1f;
+        [SerializeField] private float _moveSpeed = 10f;
 
         #endregion
 
@@ -24,6 +24,12 @@ namespace ArrowsPuzzle
 
         private Vector2Int[] _nodes;
         private int _id;
+        private List<GridPosGameplay> _originalGameplayCells;
+        private SnakeHoleLevelDataGameplay _originalLevelData;
+        private Vector3 _originalGridOrigin;
+        private Transform _headTransform;
+        private Transform _tailTransform;
+        private List<Transform> _bodyTransforms = new List<Transform>();
 
         #endregion
 
@@ -123,6 +129,255 @@ namespace ArrowsPuzzle
         /// </summary>
         public int ID => _id;
 
+        /// <summary>
+        /// Gets head transform reference
+        /// </summary>
+        public Transform HeadTransform => _headTransform;
+
+        /// <summary>
+        /// Gets tail transform reference
+        /// </summary>
+        public Transform TailTransform => _tailTransform;
+
+        /// <summary>
+        /// Gets body transforms list
+        /// </summary>
+        public List<Transform> BodyTransforms => _bodyTransforms;
+
+        #endregion
+
+        #region Original position storage
+
+        /// <summary>
+        /// Stores original gameplay cells and level data for position restoration
+        /// </summary>
+        public void SetOriginalGameplayData(List<GridPosGameplay> gameplayCells, 
+            SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        {
+            _originalGameplayCells = gameplayCells != null ? new List<GridPosGameplay>(gameplayCells) : null;
+            _originalLevelData = levelData;
+            _originalGridOrigin = gridOrigin;
+        }
+
+        /// <summary>
+        /// Stores segment transform references
+        /// </summary>
+        public void SetSegmentReferences(Transform head, List<Transform> bodies, Transform tail)
+        {
+            _headTransform = head;
+            _tailTransform = tail;
+            _bodyTransforms = bodies != null ? new List<Transform>(bodies) : new List<Transform>();
+        }
+
+        /// <summary>
+        /// Gets original world positions for all segments (head→tail order)
+        /// </summary>
+        public List<Vector3> GetOriginalWorldPositions()
+        {
+            List<Vector3> positions = new List<Vector3>();
+            
+            if (_originalGameplayCells == null || _originalLevelData == null)
+                return positions;
+
+            // Convert cells to world positions (cells are tail→head, but we need head→tail for rope)
+            for (int i = _originalGameplayCells.Count - 1; i >= 0; i--)
+            {
+                GridPosGameplay cell = _originalGameplayCells[i];
+                float x = _originalGridOrigin.x + cell.c * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float z = _originalGridOrigin.z + cell.r * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float y = _originalGridOrigin.y;
+                positions.Add(new Vector3(x, y, z));
+            }
+
+            return positions;
+        }
+
+        /// <summary>
+        /// Restores snake segments to original grid positions and rotations
+        /// </summary>
+        public void RestoreToOriginalPositions()
+        {
+            if (_originalGameplayCells == null || _originalLevelData == null)
+                return;
+
+            // Get SnakeHoleLevelBuilder to use its rotation calculation method
+            SnakeHoleLevelBuilder builder = FindObjectOfType<SnakeHoleLevelBuilder>();
+            if (builder == null)
+            {
+                Debug.LogWarning("SnakeEntity.RestoreToOriginalPositions: SnakeHoleLevelBuilder not found, cannot restore rotations!");
+                // Fallback: just restore positions
+                RestorePositionsOnly();
+                return;
+            }
+
+            // Restore each segment to its original grid position and rotation
+            for (int i = 0; i < _originalGameplayCells.Count; i++)
+            {
+                GridPosGameplay cell = _originalGameplayCells[i];
+                float x = _originalGridOrigin.x + cell.c * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float z = _originalGridOrigin.z + cell.r * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float y = _originalGridOrigin.y;
+                Vector3 originalPos = new Vector3(x, y, z);
+
+                Transform segmentTransform = null;
+                if (i == 0)
+                {
+                    segmentTransform = _tailTransform;
+                }
+                else if (i == _originalGameplayCells.Count - 1)
+                {
+                    segmentTransform = _headTransform;
+                }
+                else
+                {
+                    int bodyIndex = i - 1;
+                    if (bodyIndex >= 0 && bodyIndex < _bodyTransforms.Count)
+                    {
+                        segmentTransform = _bodyTransforms[bodyIndex];
+                    }
+                }
+
+                if (segmentTransform != null)
+                {
+                    segmentTransform.position = originalPos;
+                    
+                    // Calculate rotation using builder's method (via reflection or public method)
+                    // For now, we'll use a simpler approach: get rotation from neighbors
+                    Quaternion rotation = CalculateRotationFromNeighbors(i);
+                    segmentTransform.rotation = rotation;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Calculates rotation for a segment based on its neighbors (same logic as builder)
+        /// Matches GetGameplayRotationFromNeighbors exactly
+        /// </summary>
+        private Quaternion CalculateRotationFromNeighbors(int index)
+        {
+            if (_originalGameplayCells == null || index < 0 || index >= _originalGameplayCells.Count)
+                return Quaternion.identity;
+
+            GridPosGameplay current = _originalGameplayCells[index];
+            GridPosGameplay next = null;
+            GridPosGameplay prev = null;
+
+            // Determine direction based on neighbors (same as builder)
+            if (index == 0) // Tail
+            {
+                // Tail: faces toward next cell (cell[1])
+                if (_originalGameplayCells.Count > 1)
+                {
+                    next = _originalGameplayCells[1];
+                }
+            }
+            else if (index == _originalGameplayCells.Count - 1) // Head
+            {
+                // Head: faces forward direction = headCell - previousCell
+                if (_originalGameplayCells.Count > 1)
+                {
+                    prev = _originalGameplayCells[index - 1];
+                    // Direction: current - prev (head faces forward from previous to head)
+                    int headDeltaRow = current.r - prev.r;
+                    int headDeltaCol = current.c - prev.c;
+                    float headYaw = GetYawFromDelta(headDeltaRow, headDeltaCol);
+                    return Quaternion.Euler(0, headYaw, 0);
+                }
+            }
+            else // Body
+            {
+                // Body: faces along tangent
+                prev = _originalGameplayCells[index - 1];
+                next = _originalGameplayCells[index + 1];
+            }
+
+            // Calculate direction delta for tail/body
+            int deltaRow = 0;
+            int deltaCol = 0;
+
+            if (next != null)
+            {
+                deltaRow = next.r - current.r;
+                deltaCol = next.c - current.c;
+            }
+            else if (prev != null)
+            {
+                deltaRow = current.r - prev.r;
+                deltaCol = current.c - prev.c;
+            }
+
+            float yaw = GetYawFromDelta(deltaRow, deltaCol);
+            return Quaternion.Euler(0, yaw, 0);
+        }
+
+        /// <summary>
+        /// Maps grid delta (row, col) to yaw rotation in degrees
+        /// Matches SnakeHoleLevelBuilder.GetYawFromDelta logic exactly
+        /// </summary>
+        private float GetYawFromDelta(int deltaRow, int deltaCol)
+        {
+            // Grid coordinate system: row increases downward, col increases rightward
+            // Rotation mapping matches builder exactly
+            if (deltaCol > 0)
+            {
+                return 90f; // Right
+            }
+            else if (deltaCol < 0)
+            {
+                return -90f; // Left (or 270)
+            }
+            else if (deltaRow > 0)
+            {
+                return 0f; // Down/Forward
+            }
+            else if (deltaRow < 0)
+            {
+                return 180f; // Up/Back
+            }
+            return 0f;
+        }
+
+        /// <summary>
+        /// Restores positions only (fallback)
+        /// </summary>
+        private void RestorePositionsOnly()
+        {
+            if (_originalGameplayCells == null || _originalLevelData == null)
+                return;
+
+            for (int i = 0; i < _originalGameplayCells.Count; i++)
+            {
+                GridPosGameplay cell = _originalGameplayCells[i];
+                float x = _originalGridOrigin.x + cell.c * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float z = _originalGridOrigin.z + cell.r * (_originalLevelData.cellSize + _originalLevelData.gap) + _originalLevelData.cellSize * 0.5f;
+                float y = _originalGridOrigin.y;
+                Vector3 originalPos = new Vector3(x, y, z);
+
+                Transform segmentTransform = null;
+                if (i == 0)
+                {
+                    segmentTransform = _tailTransform;
+                }
+                else if (i == _originalGameplayCells.Count - 1)
+                {
+                    segmentTransform = _headTransform;
+                }
+                else
+                {
+                    int bodyIndex = i - 1;
+                    if (bodyIndex >= 0 && bodyIndex < _bodyTransforms.Count)
+                    {
+                        segmentTransform = _bodyTransforms[bodyIndex];
+                    }
+                }
+
+                if (segmentTransform != null)
+                {
+                    segmentTransform.position = originalPos;
+                }
+            }
+        }
+
         #endregion
 
         #region IMovableSnake implementation
@@ -155,8 +410,8 @@ namespace ArrowsPuzzle
                 borders
             );
 
-            // Move along path
-            _snakeController.PlayPath(waypoints, _moveSpeed, () =>
+            // Move along path using discrete stepping
+            _snakeController.MoveSnakeAlongPath(waypoints, () =>
             {
                 onComplete?.Invoke(this);
             });
@@ -190,8 +445,8 @@ namespace ArrowsPuzzle
                 borders
             );
 
-            // Move along path
-            _snakeController.PlayPath(waypoints, _moveSpeed, () =>
+            // Move along path using discrete stepping
+            _snakeController.MoveSnakeAlongPath(waypoints, () =>
             {
                 onComplete?.Invoke(this);
             });
@@ -212,8 +467,8 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            _moveSpeed = speed;
-            _snakeController.PlayPath(waypoints, speed, onComplete);
+            _moveSpeed = speed; // Store for reference, but discrete stepping uses stepSpeed instead
+            _snakeController.MoveSnakeAlongPath(waypoints, onComplete);
         }
 
         /// <summary>

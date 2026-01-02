@@ -16,6 +16,9 @@ namespace ArrowsPuzzle
 
         [SerializeField] private List<HoleConfig> _holeConfigs = new List<HoleConfig>();
 
+        [Header("Color Library")]
+        [SerializeField] private SnakeColorLibrary _colorLibrary;
+
         #endregion
 
         #region Private properties
@@ -88,9 +91,17 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            Hole hole = Instantiate(_holePrefab, _holesParent != null ? _holesParent : transform);
-            hole.transform.localPosition = position;
+            Transform parent = _holesParent != null ? _holesParent : transform;
+            Hole hole = Instantiate(_holePrefab, parent);
+            
+            // Position is in world space (from CalculateHolePosition using reference transforms)
+            // Unity automatically converts world position to local when parent exists
+            hole.transform.position = position;
+            
             hole.Initialize(colorIndex, columnIndex, rowIndex);
+            
+            // Apply color to hole materials after initialization
+            ApplyColorToHole(hole, colorIndex);
             
             // Ensure column list is large enough
             while (_columns[columnIndex].Count <= rowIndex)
@@ -99,6 +110,68 @@ namespace ArrowsPuzzle
             }
             
             _columns[columnIndex][rowIndex] = hole;
+        }
+
+        /// <summary>
+        /// Applies color to all renderers in the hole prefab using SnakeColorLibrary
+        /// </summary>
+        private void ApplyColorToHole(Hole hole, int colorIndex)
+        {
+            if (hole == null || colorIndex < 0)
+            {
+                return;
+            }
+
+            // Get color library (use assigned one or try to find it)
+            SnakeColorLibrary colorLibrary = _colorLibrary;
+            if (colorLibrary == null)
+            {
+                colorLibrary = FindObjectOfType<SnakeColorLibrary>();
+                if (colorLibrary == null)
+                {
+                    Debug.LogWarning("HolesManager: SnakeColorLibrary not assigned and not found in scene. Cannot apply hole colors.");
+                    return;
+                }
+            }
+
+            try
+            {
+                ColorType colorType = colorLibrary.GetColorTypeByIndex(colorIndex);
+                Color color = colorLibrary.GetUnityColor(colorType);
+                Material material = colorLibrary.GetMaterial(colorType);
+
+                var renderers = hole.GetComponentsInChildren<Renderer>();
+                foreach (var renderer in renderers)
+                {
+                    if (renderer == null) continue;
+
+                    if (material != null)
+                    {
+                        // Use MaterialPropertyBlock to avoid shared material issues
+                        MaterialPropertyBlock propBlock = new MaterialPropertyBlock();
+                        renderer.GetPropertyBlock(propBlock);
+                        propBlock.SetColor("_Color", color);
+                        renderer.SetPropertyBlock(propBlock);
+
+                        // Also set material instance if needed
+                        if (renderer.sharedMaterial == material)
+                        {
+                            renderer.material = material; // Creates instance
+                        }
+                    }
+                    else if (renderer.material != null)
+                    {
+                        // Create material instance to avoid shared material issues
+                        Material instanceMaterial = renderer.material;
+                        instanceMaterial.color = color;
+                        renderer.material = instanceMaterial;
+                    }
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"HolesManager: Failed to apply color {colorIndex} to hole: {e.Message}");
+            }
         }
 
         #endregion

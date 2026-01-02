@@ -64,19 +64,19 @@ namespace ArrowsPuzzle
             }
 
             int level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
-            int levelIndex = level - 1; // level_0.json, level_1.json, etc.
+            int levelIndex = level - 1; // Level_0.json, Level_1.json, etc.
 
-            SnakeHoleLevelData levelData = _streamingAssetsLoader.LoadLevelIndex(levelIndex);
+            SnakeHoleLevelDataGameplay levelData = _streamingAssetsLoader.LoadGameplayLevelIndex(levelIndex);
 
             if (levelData == null)
             {
-                Debug.LogError($"LevelManager: Failed to load level {levelIndex} from StreamingAssets!");
+                Debug.LogError($"LevelManager: Failed to load gameplay level {levelIndex} from StreamingAssets!");
                 callback?.Invoke(null);
                 return;
             }
 
             // Convert to old Level format for compatibility (temporary bridge)
-            // TODO: Update GameManager to use SnakeHoleLevelData directly
+            // TODO: Update GameManager to use SnakeHoleLevelDataGameplay directly
             Level levelWrapper = new Level($"Level {level}", $"Level {level} Description");
             // Note: Level wrapper won't have old LevelData, but that's OK - we'll use builder directly
             callback?.Invoke(levelWrapper);
@@ -125,9 +125,10 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Gets current level data in new format (for new system)
+        /// Gets current gameplay level data in V2 format (for new system)
+        /// Loads from StreamingAssets/gameplay/Level_{index}.json
         /// </summary>
-        public void GetCurrentLevelData(Action<SnakeHoleLevelData> callback)
+        public void GetCurrentGameplayLevelData(Action<SnakeHoleLevelDataGameplay> callback)
         {
             if (_streamingAssetsLoader == null)
             {
@@ -139,8 +140,19 @@ namespace ArrowsPuzzle
             int level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
             int levelIndex = level - 1;
 
-            SnakeHoleLevelData levelData = _streamingAssetsLoader.LoadLevelIndex(levelIndex);
+            SnakeHoleLevelDataGameplay levelData = _streamingAssetsLoader.LoadGameplayLevelIndex(levelIndex);
             callback?.Invoke(levelData);
+        }
+
+        /// <summary>
+        /// [DEPRECATED] Gets current level data in old format
+        /// Use GetCurrentGameplayLevelData instead
+        /// </summary>
+        [System.Obsolete("Use GetCurrentGameplayLevelData instead")]
+        public void GetCurrentLevelData(Action<SnakeHoleLevelData> callback)
+        {
+            Debug.LogWarning("LevelManager: GetCurrentLevelData is deprecated. Use GetCurrentGameplayLevelData instead.");
+            callback?.Invoke(null);
         }
 
         private void LoadLevelAsset(LevelAssetData levelAssetData,Action<Level> callback)
