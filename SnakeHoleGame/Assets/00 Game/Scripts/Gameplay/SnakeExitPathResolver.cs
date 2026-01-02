@@ -3,16 +3,8 @@ using UnityEngine;
 
 namespace ArrowsPuzzle
 {
-    /// <summary>
-    /// Builds exit path for snakes: forward until grid boundary, then along border waypoints, then to destination
-    /// Bus Mania style: discrete stepping along world positions
-    /// </summary>
     public static class SnakeExitPathResolver
     {
-        /// <summary>
-        /// Builds the complete exit path for a snake
-        /// Path: current head position → forward until grid boundary → border waypoints → destination (hole/storage)
-        /// </summary>
         public static List<Vector3> BuildExitPath(
             SnakeEntity snake,
             BorderWaypoints borders,
@@ -26,211 +18,102 @@ namespace ArrowsPuzzle
         {
             List<Vector3> path = new List<Vector3>();
 
-            if (snake == null || snake.HeadTransform == null)
-            {
-                Debug.LogWarning("SnakeExitPathResolver: Snake or head transform is null!");
-                return path;
-            }
+            if (snake == null || snake.HeadTransform == null) return path;
 
-            // Get current head position and forward direction
             Vector3 currentHeadPos = snake.HeadTransform.position;
             Vector3 headForward = snake.HeadTransform.forward;
-            Vector3 headForwardXZ = new Vector3(headForward.x, 0, headForward.z).normalized;
-
-            if (headForwardXZ.sqrMagnitude < 0.001f)
-            {
-                Debug.LogWarning("SnakeExitPathResolver: Head forward direction is invalid!");
-                return path;
-            }
-
-            // Step 1: Move forward in head's direction until reaching grid boundary
-            List<Vector3> forwardPath = BuildForwardPathUntilBoundary(
-                currentHeadPos,
-                headForwardXZ,
-                gridOrigin,
-                gridRows,
-                gridCols,
-                cellSize,
-                gap);
-
-            path.AddRange(forwardPath);
-
-            // Step 2: Determine which border was hit and build border routing path
-            Vector3 boundaryHitPos = forwardPath.Count > 0 ? forwardPath[forwardPath.Count - 1] : currentHeadPos;
-            Transform hitBorder = DetermineHitBorder(boundaryHitPos, borders, gridOrigin, gridRows, gridCols, cellSize, gap);
-
-            if (hitBorder != null)
-            {
-                // Step 3: Route along border to top area
-                List<Vector3> borderPath = BuildBorderPathToTop(boundaryHitPos, hitBorder, borders);
-                path.AddRange(borderPath);
-
-                // Step 4: Route to final destination (hole or storage)
-                Vector3 topAreaPos = borderPath.Count > 0 ? borderPath[borderPath.Count - 1] : boundaryHitPos;
-                Vector3 destination = holeEntry ?? storageEntry ?? topAreaPos;
-
-                if (destination != topAreaPos)
-                {
-                    path.Add(destination);
-                }
-            }
+            
+            // BUS MANIA FIX: Snap initial direction to cardinal axes to prevent diagonal drift
+            Vector3 headForwardXZ;
+            if (Mathf.Abs(headForward.x) > Mathf.Abs(headForward.z))
+                headForwardXZ = new Vector3(Mathf.Sign(headForward.x), 0, 0);
             else
+                headForwardXZ = new Vector3(0, 0, Mathf.Sign(headForward.z));
+
+            float distanceToBoundary = CalculateDistanceToBoundary(currentHeadPos, headForwardXZ, gridOrigin, gridRows, gridCols, cellSize, gap);
+            Vector3 boundaryHit = currentHeadPos + headForwardXZ * distanceToBoundary;
+            path.Add(boundaryHit);
+
+            Transform hitBorder = GetHitBorder(boundaryHit, borders);
+            path.AddRange(GetPathAlongBorders(boundaryHit, hitBorder, borders));
+
+            // Determine final destination
+            Vector3? destination = holeEntry ?? storageEntry;
+
+            // BUS MANIA FIX: L-SHAPED ENTRY
+            // Instead of going Corner -> Destination (Diagonal), we go Corner -> Pivot -> Destination
+            if (destination.HasValue && path.Count > 0)
             {
-                // Fallback: direct to destination
-                Vector3 destination = holeEntry ?? storageEntry ?? boundaryHitPos;
-                if (destination != boundaryHitPos)
+                Vector3 lastPoint = path[path.Count - 1];
+                Vector3 dest = destination.Value;
+
+                // 1. Move horizontally along the top border until X matches destination
+                Vector3 pivot = new Vector3(dest.x, lastPoint.y, lastPoint.z);
+                
+                if (Vector3.Distance(lastPoint, pivot) > 0.01f)
                 {
-                    path.Add(destination);
+                    path.Add(pivot);
                 }
+
+                // 2. Finally move vertically into the hole/storage
+                path.Add(dest);
             }
 
             return path;
         }
 
-        /// <summary>
-        /// Builds path forward from head position until reaching grid boundary
-        /// Returns discrete step positions
-        /// </summary>
-        private static List<Vector3> BuildForwardPathUntilBoundary(
-            Vector3 startPos,
-            Vector3 forwardDir,
-            Vector3 gridOrigin,
-            int gridRows,
-            int gridCols,
-            float cellSize,
-            float gap)
+        private static float CalculateDistanceToBoundary(Vector3 start, Vector3 dir, Vector3 origin, int rows, int cols, float size, float gap)
+        {
+            float gridW = cols * size + (cols - 1) * gap;
+            float gridH = rows * size + (rows - 1) * gap;
+            float minX = origin.x - size / 2f;
+            float maxX = minX + gridW;
+            float minZ = origin.z - size / 2f;
+            float maxZ = minZ + gridH;
+
+            if (dir.x > 0) return maxX - start.x;
+            if (dir.x < 0) return start.x - minX;
+            if (dir.z > 0) return maxZ - start.z;
+            if (dir.z < 0) return start.z - minZ;
+            return 0f;
+        }
+
+        private static Transform GetHitBorder(Vector3 hitPos, BorderWaypoints borders)
+        {
+            if (borders == null) return null;
+            float dL = Mathf.Abs(hitPos.x - borders.LeftBorder.position.x);
+            float dR = Mathf.Abs(hitPos.x - borders.RightBorder.position.x);
+            float dT = Mathf.Abs(hitPos.z - borders.TopBorder.position.z);
+            float dB = Mathf.Abs(hitPos.z - borders.BottomBorder.position.z);
+
+            float min = Mathf.Min(dL, dR, dT, dB);
+            if (min == dT) return borders.TopBorder;
+            if (min == dL) return borders.LeftBorder;
+            if (min == dR) return borders.RightBorder;
+            return borders.BottomBorder;
+        }
+
+        private static List<Vector3> GetPathAlongBorders(Vector3 startPos, Transform hitBorder, BorderWaypoints borders)
         {
             List<Vector3> path = new List<Vector3>();
-            float stepDistance = cellSize + gap;
-            Vector3 currentPos = startPos;
-            int maxSteps = Mathf.Max(gridRows, gridCols) * 2; // Safety limit
-
-            for (int step = 0; step < maxSteps; step++)
-            {
-                // Check if current position is outside grid bounds
-                if (!IsInsideGridBounds(currentPos, gridOrigin, gridRows, gridCols, cellSize, gap))
-                {
-                    break; // Reached boundary
-                }
-
-                // Move forward one step
-                currentPos += forwardDir * stepDistance;
-                path.Add(currentPos);
-            }
-
-            return path;
-        }
-
-        /// <summary>
-        /// Checks if a world position is inside grid bounds
-        /// </summary>
-        private static bool IsInsideGridBounds(
-            Vector3 worldPos,
-            Vector3 gridOrigin,
-            int gridRows,
-            int gridCols,
-            float cellSize,
-            float gap)
-        {
-            // Convert world position to grid coordinates
-            float relativeX = worldPos.x - gridOrigin.x;
-            float relativeZ = worldPos.z - gridOrigin.z;
-
-            // Grid bounds
-            float gridWidth = gridCols * (cellSize + gap) - gap;
-            float gridHeight = gridRows * (cellSize + gap) - gap;
-
-            return relativeX >= 0 && relativeX <= gridWidth &&
-                   relativeZ >= 0 && relativeZ <= gridHeight;
-        }
-
-        /// <summary>
-        /// Determines which border was hit based on position
-        /// </summary>
-        private static Transform DetermineHitBorder(
-            Vector3 hitPos,
-            BorderWaypoints borders,
-            Vector3 gridOrigin,
-            int gridRows,
-            int gridCols,
-            float cellSize,
-            float gap)
-        {
-            if (borders == null)
-                return null;
-
-            // Calculate grid bounds
-            float gridWidth = gridCols * (cellSize + gap) - gap;
-            float gridHeight = gridRows * (cellSize + gap) - gap;
-
-            float relativeX = hitPos.x - gridOrigin.x;
-            float relativeZ = hitPos.z - gridOrigin.z;
-
-            // Determine which boundary was hit (with tolerance)
-            float tolerance = (cellSize + gap) * 0.5f;
-
-            if (relativeX <= tolerance && borders.LeftBorder != null)
-            {
-                return borders.LeftBorder;
-            }
-            else if (relativeX >= gridWidth - tolerance && borders.RightBorder != null)
-            {
-                return borders.RightBorder;
-            }
-            else if (relativeZ <= tolerance && borders.BottomBorder != null)
-            {
-                return borders.BottomBorder;
-            }
-            else if (relativeZ >= gridHeight - tolerance && borders.TopBorder != null)
-            {
-                return borders.TopBorder;
-            }
-
-            // Default to top border if uncertain
-            return borders.TopBorder;
-        }
-
-        /// <summary>
-        /// Builds path along border to top area
-        /// </summary>
-        private static List<Vector3> BuildBorderPathToTop(Vector3 startPos, Transform hitBorder, BorderWaypoints borders)
-        {
-            List<Vector3> path = new List<Vector3>();
-
-            if (borders == null || borders.TopBorder == null)
-                return path;
+            if (borders == null || hitBorder == borders.TopBorder) return path;
 
             Vector3 topBorderPos = borders.TopBorder.position;
 
-            // If we hit left or right border, move along that border to top
             if (hitBorder == borders.LeftBorder || hitBorder == borders.RightBorder)
             {
-                // Move along border to top (keep X, move Z to top)
-                Vector3 borderToTop = new Vector3(hitBorder.position.x, startPos.y, topBorderPos.z);
-                path.Add(borderToTop);
+                path.Add(new Vector3(hitBorder.position.x, startPos.y, topBorderPos.z));
             }
             else if (hitBorder == borders.BottomBorder)
             {
-                // From bottom, choose left or right border, then to top
-                float distToLeft = Vector3.Distance(startPos, borders.LeftBorder.position);
-                float distToRight = Vector3.Distance(startPos, borders.RightBorder.position);
-
-                Transform chosenBorder = distToLeft <= distToRight ? borders.LeftBorder : borders.RightBorder;
-                Vector3 borderPos = new Vector3(chosenBorder.position.x, startPos.y, startPos.z);
-                path.Add(borderPos);
-
-                // Then to top
-                Vector3 borderToTop = new Vector3(chosenBorder.position.x, startPos.y, topBorderPos.z);
-                path.Add(borderToTop);
+                float distToLeft = Mathf.Abs(startPos.x - borders.LeftBorder.position.x);
+                float distToRight = Mathf.Abs(startPos.x - borders.RightBorder.position.x);
+                Transform chosen = distToLeft <= distToRight ? borders.LeftBorder : borders.RightBorder;
+                
+                path.Add(new Vector3(chosen.position.x, startPos.y, startPos.z));
+                path.Add(new Vector3(chosen.position.x, startPos.y, topBorderPos.z));
             }
-            else if (hitBorder == borders.TopBorder)
-            {
-                // Already at top, just add current position
-                path.Add(new Vector3(startPos.x, startPos.y, topBorderPos.z));
-            }
-
             return path;
         }
     }
 }
-
