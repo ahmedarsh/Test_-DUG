@@ -65,9 +65,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _snakeRope: {fileID: 4495983655420550018}
   _moveSpeed: 20
-  _useFixedUpdate: 0
+  _useFixedUpdate: 1
   _segmentDistance: 0.04
-  _bodyFollowSpeed: 50
+  _bodyFollowSpeed: 120
 --- !u!114 &5047158961667663917
 MonoBehaviour:
   m_ObjectHideFlags: 0

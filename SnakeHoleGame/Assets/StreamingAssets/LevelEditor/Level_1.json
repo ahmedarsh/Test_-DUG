@@ -6,430 +6,324 @@
     "snakes": [
         {
             "snakeId": 0,
-            "colorIndex": 3,
-            "colorId": 3,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 22,
-                    "col": 0
+                    "row": 11,
+                    "col": 2
                 },
                 {
-                    "row": 21,
-                    "col": 0
+                    "row": 10,
+                    "col": 2
                 },
                 {
-                    "row": 20,
-                    "col": 0
+                    "row": 9,
+                    "col": 2
                 },
                 {
-                    "row": 19,
-                    "col": 0
+                    "row": 8,
+                    "col": 2
                 },
                 {
-                    "row": 18,
-                    "col": 0
-                },
-                {
-                    "row": 17,
-                    "col": 0
-                },
-                {
-                    "row": 16,
-                    "col": 0
-                },
-                {
-                    "row": 15,
-                    "col": 0
+                    "row": 7,
+                    "col": 2
                 }
             ]
         },
         {
             "snakeId": 1,
-            "colorIndex": 4,
-            "colorId": 4,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 23,
-                    "col": 1
+                    "row": 11,
+                    "col": 3
                 },
                 {
-                    "row": 22,
-                    "col": 1
+                    "row": 10,
+                    "col": 3
                 },
                 {
-                    "row": 21,
-                    "col": 1
+                    "row": 9,
+                    "col": 3
                 },
                 {
-                    "row": 20,
-                    "col": 1
+                    "row": 8,
+                    "col": 3
                 },
                 {
-                    "row": 19,
-                    "col": 1
+                    "row": 7,
+                    "col": 3
                 },
                 {
-                    "row": 18,
-                    "col": 1
+                    "row": 6,
+                    "col": 3
                 },
                 {
-                    "row": 17,
-                    "col": 1
-                },
-                {
-                    "row": 16,
-                    "col": 1
-                },
-                {
-                    "row": 15,
-                    "col": 1
+                    "row": 5,
+                    "col": 3
                 }
             ]
         },
         {
             "snakeId": 2,
-            "colorIndex": 0,
-            "colorId": 0,
-            "cells": [
-                {
-                    "row": 23,
-                    "col": 2
-                },
-                {
-                    "row": 22,
-                    "col": 2
-                },
-                {
-                    "row": 21,
-                    "col": 2
-                },
-                {
-                    "row": 20,
-                    "col": 2
-                },
-                {
-                    "row": 19,
-                    "col": 2
-                },
-                {
-                    "row": 18,
-                    "col": 2
-                },
-                {
-                    "row": 17,
-                    "col": 2
-                },
-                {
-                    "row": 16,
-                    "col": 2
-                },
-                {
-                    "row": 15,
-                    "col": 2
-                },
-                {
-                    "row": 14,
-                    "col": 2
-                }
-            ]
-        },
-        {
-            "snakeId": 3,
-            "colorIndex": 5,
-            "colorId": 5,
-            "cells": [
-                {
-                    "row": 23,
-                    "col": 3
-                },
-                {
-                    "row": 22,
-                    "col": 3
-                },
-                {
-                    "row": 21,
-                    "col": 3
-                },
-                {
-                    "row": 20,
-                    "col": 3
-                },
-                {
-                    "row": 19,
-                    "col": 3
-                },
-                {
-                    "row": 18,
-                    "col": 3
-                },
-                {
-                    "row": 17,
-                    "col": 3
-                },
-                {
-                    "row": 16,
-                    "col": 3
-                },
-                {
-                    "row": 15,
-                    "col": 3
-                }
-            ]
-        },
-        {
-            "snakeId": 4,
             "colorIndex": 1,
             "colorId": 1,
             "cells": [
                 {
-                    "row": 23,
+                    "row": 10,
                     "col": 4
                 },
                 {
-                    "row": 22,
+                    "row": 9,
                     "col": 4
                 },
                 {
-                    "row": 21,
+                    "row": 8,
                     "col": 4
                 },
                 {
-                    "row": 20,
+                    "row": 7,
                     "col": 4
                 },
                 {
-                    "row": 19,
+                    "row": 6,
                     "col": 4
                 },
                 {
-                    "row": 18,
+                    "row": 5,
                     "col": 4
                 },
                 {
-                    "row": 17,
+                    "row": 4,
                     "col": 4
                 },
                 {
-                    "row": 16,
-                    "col": 4
+                    "row": 4,
+                    "col": 5
                 },
                 {
-                    "row": 15,
-                    "col": 4
+                    "row": 4,
+                    "col": 6
+                },
+                {
+                    "row": 4,
+                    "col": 7
+                },
+                {
+                    "row": 4,
+                    "col": 8
+                },
+                {
+                    "row": 4,
+                    "col": 9
+                },
+                {
+                    "row": 4,
+                    "col": 10
+                },
+                {
+                    "row": 4,
+                    "col": 11
+                },
+                {
+                    "row": 4,
+                    "col": 12
                 }
             ]
         },
         {
             "snakeId": 5,
-            "colorIndex": 1,
-            "colorId": 1,
+            "colorIndex": 2,
+            "colorId": 2,
             "cells": [
                 {
-                    "row": 23,
-                    "col": 5
+                    "row": 3,
+                    "col": 6
                 },
                 {
-                    "row": 22,
-                    "col": 5
+                    "row": 3,
+                    "col": 7
                 },
                 {
-                    "row": 21,
-                    "col": 5
+                    "row": 3,
+                    "col": 8
                 },
                 {
-                    "row": 20,
-                    "col": 5
+                    "row": 3,
+                    "col": 9
                 },
                 {
-                    "row": 19,
-                    "col": 5
+                    "row": 3,
+                    "col": 10
                 },
                 {
-                    "row": 18,
-                    "col": 5
-                },
-                {
-                    "row": 17,
-                    "col": 5
-                },
-                {
-                    "row": 16,
-                    "col": 5
-                },
-                {
-                    "row": 15,
-                    "col": 5
+                    "row": 3,
+                    "col": 11
                 }
             ]
         },
         {
             "snakeId": 6,
-            "colorIndex": 4,
-            "colorId": 4,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 23,
+                    "row": 10,
+                    "col": 5
+                },
+                {
+                    "row": 9,
+                    "col": 5
+                },
+                {
+                    "row": 8,
+                    "col": 5
+                },
+                {
+                    "row": 7,
+                    "col": 5
+                },
+                {
+                    "row": 6,
+                    "col": 5
+                },
+                {
+                    "row": 6,
                     "col": 6
                 },
                 {
-                    "row": 22,
-                    "col": 6
+                    "row": 6,
+                    "col": 7
                 },
                 {
-                    "row": 21,
-                    "col": 6
-                },
-                {
-                    "row": 20,
-                    "col": 6
-                },
-                {
-                    "row": 19,
-                    "col": 6
-                },
-                {
-                    "row": 18,
-                    "col": 6
-                },
-                {
-                    "row": 17,
-                    "col": 6
-                },
-                {
-                    "row": 16,
-                    "col": 6
-                },
-                {
-                    "row": 15,
-                    "col": 6
-                },
-                {
-                    "row": 14,
-                    "col": 6
+                    "row": 6,
+                    "col": 8
                 }
             ]
         },
         {
             "snakeId": 7,
-            "colorIndex": 0,
-            "colorId": 0,
+            "colorIndex": 3,
+            "colorId": 3,
             "cells": [
                 {
-                    "row": 23,
+                    "row": 5,
+                    "col": 5
+                },
+                {
+                    "row": 5,
+                    "col": 6
+                },
+                {
+                    "row": 5,
                     "col": 7
                 },
                 {
-                    "row": 22,
-                    "col": 7
+                    "row": 5,
+                    "col": 8
                 },
                 {
-                    "row": 21,
-                    "col": 7
+                    "row": 5,
+                    "col": 9
                 },
                 {
-                    "row": 20,
-                    "col": 7
+                    "row": 5,
+                    "col": 10
+                },
+                {
+                    "row": 5,
+                    "col": 11
+                },
+                {
+                    "row": 5,
+                    "col": 12
+                },
+                {
+                    "row": 5,
+                    "col": 13
                 }
             ]
         },
         {
             "snakeId": 8,
-            "colorIndex": 5,
-            "colorId": 5,
+            "colorIndex": 2,
+            "colorId": 2,
             "cells": [
                 {
-                    "row": 18,
-                    "col": 7
+                    "row": 6,
+                    "col": 9
                 },
                 {
-                    "row": 17,
-                    "col": 7
+                    "row": 6,
+                    "col": 10
                 },
                 {
-                    "row": 16,
-                    "col": 7
+                    "row": 6,
+                    "col": 11
                 },
                 {
-                    "row": 15,
-                    "col": 7
+                    "row": 6,
+                    "col": 12
                 },
                 {
-                    "row": 14,
-                    "col": 7
+                    "row": 6,
+                    "col": 13
+                },
+                {
+                    "row": 6,
+                    "col": 14
                 }
             ]
         },
         {
             "snakeId": 9,
-            "colorIndex": 3,
-            "colorId": 3,
+            "colorIndex": 1,
+            "colorId": 1,
             "cells": [
                 {
-                    "row": 18,
-                    "col": 8
+                    "row": 7,
+                    "col": 6
                 },
                 {
-                    "row": 17,
-                    "col": 8
-                },
-                {
-                    "row": 16,
-                    "col": 8
-                },
-                {
-                    "row": 15,
-                    "col": 8
-                },
-                {
-                    "row": 14,
-                    "col": 8
-                },
-                {
-                    "row": 13,
-                    "col": 8
-                },
-                {
-                    "row": 12,
-                    "col": 8
+                    "row": 7,
+                    "col": 7
                 }
             ]
         },
         {
             "snakeId": 10,
-            "colorIndex": 2,
-            "colorId": 2,
+            "colorIndex": 1,
+            "colorId": 1,
             "cells": [
                 {
-                    "row": 18,
+                    "row": 7,
+                    "col": 8
+                },
+                {
+                    "row": 7,
                     "col": 9
                 },
                 {
-                    "row": 17,
-                    "col": 9
+                    "row": 7,
+                    "col": 10
                 },
                 {
-                    "row": 16,
-                    "col": 9
+                    "row": 7,
+                    "col": 11
                 },
                 {
-                    "row": 15,
-                    "col": 9
+                    "row": 7,
+                    "col": 12
                 },
                 {
-                    "row": 14,
-                    "col": 9
+                    "row": 7,
+                    "col": 13
                 },
                 {
-                    "row": 13,
-                    "col": 9
-                },
-                {
-                    "row": 12,
-                    "col": 9
-                },
-                {
-                    "row": 11,
-                    "col": 9
+                    "row": 7,
+                    "col": 14
                 }
             ]
         },
@@ -439,33 +333,6 @@
             "colorId": 3,
             "cells": [
                 {
-                    "row": 9,
-                    "col": 6
-                },
-                {
-                    "row": 9,
-                    "col": 7
-                },
-                {
-                    "row": 9,
-                    "col": 8
-                },
-                {
-                    "row": 9,
-                    "col": 9
-                },
-                {
-                    "row": 9,
-                    "col": 10
-                }
-            ]
-        },
-        {
-            "snakeId": 12,
-            "colorIndex": 2,
-            "colorId": 2,
-            "cells": [
-                {
                     "row": 8,
                     "col": 6
                 },
@@ -492,6 +359,57 @@
                 {
                     "row": 8,
                     "col": 12
+                },
+                {
+                    "row": 8,
+                    "col": 13
+                },
+                {
+                    "row": 8,
+                    "col": 14
+                }
+            ]
+        },
+        {
+            "snakeId": 12,
+            "colorIndex": 0,
+            "colorId": 0,
+            "cells": [
+                {
+                    "row": 9,
+                    "col": 6
+                },
+                {
+                    "row": 9,
+                    "col": 7
+                },
+                {
+                    "row": 9,
+                    "col": 8
+                },
+                {
+                    "row": 9,
+                    "col": 9
+                },
+                {
+                    "row": 10,
+                    "col": 9
+                },
+                {
+                    "row": 11,
+                    "col": 9
+                },
+                {
+                    "row": 11,
+                    "col": 8
+                },
+                {
+                    "row": 12,
+                    "col": 8
+                },
+                {
+                    "row": 13,
+                    "col": 8
                 }
             ]
         },
@@ -501,325 +419,181 @@
             "colorId": 0,
             "cells": [
                 {
-                    "row": 7,
-                    "col": 6
-                },
-                {
-                    "row": 7,
+                    "row": 12,
                     "col": 7
                 },
                 {
-                    "row": 7,
-                    "col": 8
+                    "row": 13,
+                    "col": 7
                 },
                 {
-                    "row": 7,
-                    "col": 9
+                    "row": 14,
+                    "col": 7
                 },
                 {
-                    "row": 7,
-                    "col": 10
-                },
-                {
-                    "row": 7,
-                    "col": 11
-                },
-                {
-                    "row": 7,
-                    "col": 12
-                },
-                {
-                    "row": 7,
-                    "col": 13
-                },
-                {
-                    "row": 7,
-                    "col": 14
-                },
-                {
-                    "row": 7,
-                    "col": 15
+                    "row": 15,
+                    "col": 7
                 }
             ]
         },
         {
             "snakeId": 14,
-            "colorIndex": 1,
-            "colorId": 1,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 5,
-                    "col": 6
-                },
-                {
-                    "row": 5,
-                    "col": 7
-                },
-                {
-                    "row": 5,
-                    "col": 8
-                },
-                {
-                    "row": 5,
-                    "col": 9
-                },
-                {
-                    "row": 5,
+                    "row": 9,
                     "col": 10
                 },
                 {
-                    "row": 5,
-                    "col": 11
+                    "row": 10,
+                    "col": 10
                 },
                 {
-                    "row": 5,
-                    "col": 12
-                },
-                {
-                    "row": 5,
-                    "col": 13
-                },
-                {
-                    "row": 5,
-                    "col": 14
-                },
-                {
-                    "row": 5,
-                    "col": 15
-                },
-                {
-                    "row": 5,
-                    "col": 16
+                    "row": 11,
+                    "col": 10
                 }
             ]
         },
         {
             "snakeId": 15,
-            "colorIndex": 0,
-            "colorId": 0,
+            "colorIndex": 2,
+            "colorId": 2,
             "cells": [
                 {
-                    "row": 4,
-                    "col": 4
+                    "row": 9,
+                    "col": 11
                 },
                 {
-                    "row": 4,
-                    "col": 5
+                    "row": 10,
+                    "col": 11
                 },
                 {
-                    "row": 4,
-                    "col": 6
-                },
-                {
-                    "row": 4,
-                    "col": 7
-                },
-                {
-                    "row": 4,
-                    "col": 8
-                },
-                {
-                    "row": 4,
-                    "col": 9
-                },
-                {
-                    "row": 4,
-                    "col": 10
+                    "row": 11,
+                    "col": 11
                 }
             ]
         },
         {
             "snakeId": 16,
-            "colorIndex": 2,
-            "colorId": 2,
+            "colorIndex": 1,
+            "colorId": 1,
             "cells": [
                 {
-                    "row": 3,
-                    "col": 3
+                    "row": 9,
+                    "col": 12
                 },
                 {
-                    "row": 3,
-                    "col": 4
+                    "row": 10,
+                    "col": 12
                 },
                 {
-                    "row": 3,
-                    "col": 5
+                    "row": 11,
+                    "col": 12
                 },
                 {
-                    "row": 3,
-                    "col": 6
+                    "row": 12,
+                    "col": 12
                 },
                 {
-                    "row": 3,
-                    "col": 7
-                },
-                {
-                    "row": 3,
-                    "col": 8
-                },
-                {
-                    "row": 3,
-                    "col": 9
-                },
-                {
-                    "row": 3,
-                    "col": 10
-                },
-                {
-                    "row": 3,
-                    "col": 11
+                    "row": 13,
+                    "col": 12
                 }
             ]
         },
         {
             "snakeId": 17,
-            "colorIndex": 3,
-            "colorId": 3,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 2,
-                    "col": 4
+                    "row": 9,
+                    "col": 13
                 },
                 {
-                    "row": 2,
-                    "col": 5
+                    "row": 10,
+                    "col": 13
                 },
                 {
-                    "row": 2,
-                    "col": 6
+                    "row": 11,
+                    "col": 13
                 },
                 {
-                    "row": 2,
-                    "col": 7
+                    "row": 11,
+                    "col": 14
                 },
                 {
-                    "row": 2,
-                    "col": 8
-                },
-                {
-                    "row": 2,
-                    "col": 9
+                    "row": 11,
+                    "col": 15
                 }
             ]
         },
         {
             "snakeId": 18,
-            "colorIndex": 3,
-            "colorId": 3,
+            "colorIndex": 2,
+            "colorId": 2,
             "cells": [
                 {
-                    "row": 2,
-                    "col": 10
-                },
-                {
-                    "row": 2,
-                    "col": 11
-                },
-                {
-                    "row": 2,
-                    "col": 12
-                },
-                {
-                    "row": 2,
+                    "row": 12,
                     "col": 13
                 },
                 {
-                    "row": 2,
+                    "row": 12,
                     "col": 14
                 },
                 {
-                    "row": 2,
+                    "row": 12,
                     "col": 15
                 },
                 {
-                    "row": 2,
+                    "row": 12,
                     "col": 16
                 }
             ]
         },
         {
             "snakeId": 19,
-            "colorIndex": 1,
-            "colorId": 1,
+            "colorIndex": 3,
+            "colorId": 3,
             "cells": [
                 {
-                    "row": 9,
-                    "col": 1
+                    "row": 13,
+                    "col": 13
                 },
                 {
-                    "row": 8,
-                    "col": 1
+                    "row": 13,
+                    "col": 14
                 },
                 {
-                    "row": 7,
-                    "col": 1
+                    "row": 13,
+                    "col": 15
                 },
                 {
-                    "row": 6,
-                    "col": 1
-                },
-                {
-                    "row": 5,
-                    "col": 1
-                },
-                {
-                    "row": 4,
-                    "col": 1
-                },
-                {
-                    "row": 3,
-                    "col": 1
-                },
-                {
-                    "row": 2,
-                    "col": 1
-                },
-                {
-                    "row": 1,
-                    "col": 1
-                },
-                {
-                    "row": 1,
-                    "col": 2
-                },
-                {
-                    "row": 1,
-                    "col": 3
-                },
-                {
-                    "row": 1,
-                    "col": 4
-                },
-                {
-                    "row": 1,
-                    "col": 5
-                },
-                {
-                    "row": 1,
-                    "col": 6
-                },
-                {
-                    "row": 1,
-                    "col": 7
+                    "row": 13,
+                    "col": 16
                 }
             ]
         },
         {
             "snakeId": 20,
-            "colorIndex": 4,
-            "colorId": 4,
+            "colorIndex": 1,
+            "colorId": 1,
             "cells": [
                 {
-                    "row": 20,
-                    "col": 12
-                },
-                {
-                    "row": 20,
+                    "row": 14,
                     "col": 13
                 },
                 {
-                    "row": 20,
+                    "row": 14,
                     "col": 14
+                },
+                {
+                    "row": 14,
+                    "col": 15
+                },
+                {
+                    "row": 14,
+                    "col": 16
                 }
             ]
         },
@@ -829,59 +603,75 @@
             "colorId": 0,
             "cells": [
                 {
-                    "row": 19,
+                    "row": 15,
+                    "col": 8
+                },
+                {
+                    "row": 15,
+                    "col": 9
+                },
+                {
+                    "row": 15,
+                    "col": 10
+                },
+                {
+                    "row": 15,
                     "col": 11
                 },
                 {
-                    "row": 19,
+                    "row": 15,
                     "col": 12
                 },
                 {
-                    "row": 19,
+                    "row": 15,
                     "col": 13
                 },
                 {
-                    "row": 19,
+                    "row": 15,
                     "col": 14
                 }
             ]
         },
         {
             "snakeId": 22,
-            "colorIndex": 1,
-            "colorId": 1,
+            "colorIndex": 0,
+            "colorId": 0,
             "cells": [
                 {
-                    "row": 18,
+                    "row": 16,
+                    "col": 8
+                },
+                {
+                    "row": 16,
+                    "col": 9
+                },
+                {
+                    "row": 16,
                     "col": 10
                 },
                 {
-                    "row": 18,
+                    "row": 16,
                     "col": 11
                 },
                 {
-                    "row": 18,
+                    "row": 16,
                     "col": 12
                 },
                 {
-                    "row": 18,
+                    "row": 16,
                     "col": 13
-                },
-                {
-                    "row": 18,
-                    "col": 14
-                },
-                {
-                    "row": 18,
-                    "col": 15
                 }
             ]
         },
         {
             "snakeId": 23,
-            "colorIndex": 5,
-            "colorId": 5,
+            "colorIndex": 2,
+            "colorId": 2,
             "cells": [
+                {
+                    "row": 17,
+                    "col": 9
+                },
                 {
                     "row": 17,
                     "col": 10
@@ -893,170 +683,52 @@
                 {
                     "row": 17,
                     "col": 12
-                },
-                {
-                    "row": 17,
-                    "col": 13
-                },
-                {
-                    "row": 17,
-                    "col": 14
-                },
-                {
-                    "row": 17,
-                    "col": 15
-                },
-                {
-                    "row": 17,
-                    "col": 16
                 }
             ]
         },
         {
             "snakeId": 24,
-            "colorIndex": 2,
-            "colorId": 2,
+            "colorIndex": 3,
+            "colorId": 3,
             "cells": [
                 {
-                    "row": 16,
+                    "row": 14,
+                    "col": 8
+                },
+                {
+                    "row": 14,
+                    "col": 9
+                },
+                {
+                    "row": 14,
                     "col": 10
                 },
                 {
-                    "row": 16,
+                    "row": 14,
                     "col": 11
                 },
                 {
-                    "row": 16,
+                    "row": 14,
                     "col": 12
-                },
-                {
-                    "row": 16,
-                    "col": 13
-                },
-                {
-                    "row": 16,
-                    "col": 14
-                },
-                {
-                    "row": 16,
-                    "col": 15
-                },
-                {
-                    "row": 16,
-                    "col": 16
                 }
             ]
         },
         {
             "snakeId": 25,
-            "colorIndex": 4,
-            "colorId": 4,
-            "cells": [
-                {
-                    "row": 15,
-                    "col": 10
-                },
-                {
-                    "row": 15,
-                    "col": 11
-                },
-                {
-                    "row": 15,
-                    "col": 12
-                },
-                {
-                    "row": 15,
-                    "col": 13
-                },
-                {
-                    "row": 15,
-                    "col": 14
-                },
-                {
-                    "row": 15,
-                    "col": 15
-                },
-                {
-                    "row": 15,
-                    "col": 16
-                },
-                {
-                    "row": 15,
-                    "col": 17
-                }
-            ]
-        },
-        {
-            "snakeId": 26,
-            "colorIndex": 0,
-            "colorId": 0,
-            "cells": [
-                {
-                    "row": 14,
-                    "col": 10
-                },
-                {
-                    "row": 14,
-                    "col": 11
-                },
-                {
-                    "row": 14,
-                    "col": 12
-                },
-                {
-                    "row": 14,
-                    "col": 13
-                },
-                {
-                    "row": 14,
-                    "col": 14
-                },
-                {
-                    "row": 14,
-                    "col": 15
-                },
-                {
-                    "row": 14,
-                    "col": 16
-                },
-                {
-                    "row": 14,
-                    "col": 17
-                }
-            ]
-        },
-        {
-            "snakeId": 27,
             "colorIndex": 3,
             "colorId": 3,
             "cells": [
                 {
                     "row": 13,
+                    "col": 9
+                },
+                {
+                    "row": 13,
                     "col": 10
                 },
                 {
                     "row": 13,
                     "col": 11
-                },
-                {
-                    "row": 13,
-                    "col": 12
-                },
-                {
-                    "row": 13,
-                    "col": 13
-                },
-                {
-                    "row": 13,
-                    "col": 14
-                },
-                {
-                    "row": 13,
-                    "col": 15
-                },
-                {
-                    "row": 13,
-                    "col": 16
                 }
             ]
         }
@@ -1066,8 +738,8 @@
         {
             "column": 0,
             "row": 0,
-            "colorIndex": 1,
-            "colorId": 1
+            "colorIndex": 2,
+            "colorId": 2
         },
         {
             "column": 1,
@@ -1090,8 +762,8 @@
         {
             "column": 1,
             "row": 1,
-            "colorIndex": 2,
-            "colorId": 2
+            "colorIndex": 1,
+            "colorId": 1
         },
         {
             "column": 2,
@@ -1102,98 +774,98 @@
         {
             "column": 0,
             "row": 2,
+            "colorIndex": 1,
+            "colorId": 1
+        },
+        {
+            "column": 1,
+            "row": 2,
             "colorIndex": 3,
             "colorId": 3
         },
         {
-            "column": 1,
+            "column": 2,
             "row": 2,
             "colorIndex": 0,
             "colorId": 0
         },
         {
-            "column": 2,
-            "row": 2,
-            "colorIndex": 1,
-            "colorId": 1
-        },
-        {
             "column": 0,
             "row": 3,
-            "colorIndex": 0,
-            "colorId": 0
-        },
-        {
-            "column": 1,
-            "row": 3,
-            "colorIndex": 4,
-            "colorId": 4
-        },
-        {
-            "column": 2,
-            "row": 3,
-            "colorIndex": 3,
-            "colorId": 3
-        },
-        {
-            "column": 0,
-            "row": 4,
             "colorIndex": 2,
             "colorId": 2
         },
         {
             "column": 1,
-            "row": 4,
-            "colorIndex": 4,
-            "colorId": 4
-        },
-        {
-            "column": 2,
-            "row": 4,
-            "colorIndex": 4,
-            "colorId": 4
-        },
-        {
-            "column": 0,
-            "row": 5,
-            "colorIndex": 3,
-            "colorId": 3
-        },
-        {
-            "column": 1,
-            "row": 5,
-            "colorIndex": 5,
-            "colorId": 5
-        },
-        {
-            "column": 2,
-            "row": 5,
+            "row": 3,
             "colorIndex": 0,
             "colorId": 0
         },
         {
-            "column": 0,
-            "row": 6,
-            "colorIndex": 1,
-            "colorId": 1
-        },
-        {
-            "column": 1,
-            "row": 6,
+            "column": 2,
+            "row": 3,
             "colorIndex": 2,
             "colorId": 2
         },
         {
+            "column": 0,
+            "row": 4,
+            "colorIndex": 1,
+            "colorId": 1
+        },
+        {
+            "column": 1,
+            "row": 4,
+            "colorIndex": 3,
+            "colorId": 3
+        },
+        {
             "column": 2,
-            "row": 6,
+            "row": 4,
             "colorIndex": 3,
             "colorId": 3
         },
         {
             "column": 0,
+            "row": 5,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 1,
+            "row": 5,
+            "colorIndex": 1,
+            "colorId": 1
+        },
+        {
+            "column": 2,
+            "row": 5,
+            "colorIndex": 2,
+            "colorId": 2
+        },
+        {
+            "column": 0,
+            "row": 6,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 1,
+            "row": 6,
+            "colorIndex": 3,
+            "colorId": 3
+        },
+        {
+            "column": 2,
+            "row": 6,
+            "colorIndex": 0,
+            "colorId": 0
+        },
+        {
+            "column": 0,
             "row": 7,
-            "colorIndex": 5,
-            "colorId": 5
+            "colorIndex": 0,
+            "colorId": 0
         },
         {
             "column": 1,
@@ -1204,30 +876,6 @@
         {
             "column": 2,
             "row": 7,
-            "colorIndex": 4,
-            "colorId": 4
-        },
-        {
-            "column": 0,
-            "row": 8,
-            "colorIndex": 1,
-            "colorId": 1
-        },
-        {
-            "column": 1,
-            "row": 8,
-            "colorIndex": 5,
-            "colorId": 5
-        },
-        {
-            "column": 2,
-            "row": 8,
-            "colorIndex": 3,
-            "colorId": 3
-        },
-        {
-            "column": 0,
-            "row": 9,
             "colorIndex": 0,
             "colorId": 0
         }
@@ -1248,11 +896,9 @@
         0,
         1,
         2,
-        3,
-        4,
-        5
+        3
     ],
     "autoColorMode": true,
-    "backgroundImageIndex": 7,
+    "backgroundImageIndex": 4,
     "levelColorIds": []
 }

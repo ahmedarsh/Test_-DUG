@@ -18,6 +18,7 @@ namespace ArrowsPuzzle
         [SerializeField] private int _totalSlots = 5;
 
         [SerializeField] private int _openSlotsByDefault = 3;
+        [SerializeField] private List<Transform> storagePoints = new List<Transform>();
 
         #endregion
 
@@ -109,7 +110,10 @@ namespace ArrowsPuzzle
                 StorageSlot slot = Instantiate(_slotPrefab, _slotsParent != null ? _slotsParent : transform);
                 bool isLocked = i >= _openSlotsByDefault;
                 slot.Initialize(isLocked);
+                slot.transform.localPosition = storagePoints[i].localPosition;
+                slot.transform.localRotation = storagePoints[i].localRotation;
                 _slots.Add(slot);
+                
             }
         }
 
