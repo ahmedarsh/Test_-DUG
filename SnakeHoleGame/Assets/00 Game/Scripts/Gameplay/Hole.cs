@@ -22,6 +22,10 @@ namespace SnakeHole
         [SerializeField] private Animator _animator; // Animation component for entry animation
         [SerializeField] private string _entryAnimationTrigger = "Enter"; // Animation trigger name
 
+        [Header("Entry Path Points")]
+        [SerializeField] private float _entryPointAboveOffset = 0.5f; // Y offset above hole for entry jump
+        [SerializeField] private float _entryPointBelowOffset = -0.5f; // Y offset below hole for entry dive
+
         #endregion
 
         #region Private properties
@@ -83,6 +87,16 @@ namespace SnakeHole
         /// Whether this hole is currently reserved for entry
         /// </summary>
         public bool IsReserved { get; private set; }
+
+        /// <summary>
+        /// Gets the entry point above the hole (for jump effect)
+        /// </summary>
+        public Vector3 EntryPointAbove => transform.position + Vector3.up * _entryPointAboveOffset;
+
+        /// <summary>
+        /// Gets the entry point below the hole (for dive effect)
+        /// </summary>
+        public Vector3 EntryPointBelow => transform.position + Vector3.up * _entryPointBelowOffset;
 
         #endregion
 

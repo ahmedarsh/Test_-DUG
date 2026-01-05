@@ -51,6 +51,8 @@ MonoBehaviour:
   _particlePrefab: {fileID: 5728972449060259985}
   _animator: {fileID: 2828460023709416585}
   _entryAnimationTrigger: Enter
+  _entryPointAboveOffset: 0.5
+  _entryPointBelowOffset: -20
 --- !u!1 &2398280751015156099
 GameObject:
   m_ObjectHideFlags: 0

@@ -432,6 +432,19 @@ namespace SnakeHole
                 borders
             );
 
+            // Add entry points for jump and dive effect (if hole component exists)
+            Hole holeComponent = holeEntry.GetComponent<Hole>();
+            if (holeComponent != null && waypoints.Count > 0)
+            {
+                // Remove the last point (direct hole position) and add entry points instead
+                waypoints.RemoveAt(waypoints.Count - 1);
+                
+                // Add above point (jump effect) - snake jumps up
+                waypoints.Add(holeComponent.EntryPointAbove);
+                // Add below point (dive into hole) - snake dives down into hole
+                waypoints.Add(holeComponent.EntryPointBelow);
+            }
+
             // Move along path using discrete stepping
             _snakeController.MoveSnakeAlongPath(waypoints, () =>
             {

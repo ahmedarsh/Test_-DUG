@@ -14,7 +14,8 @@ namespace SnakeHole
             float cellSize,
             float gap,
             Vector3? holeEntry,
-            Vector3? storageEntry)
+            Vector3? storageEntry,
+            Hole holeComponent = null)
         {
             List<Vector3> path = new List<Vector3>();
 
@@ -69,8 +70,33 @@ namespace SnakeHole
                     path.Add(pivot);
                 }
 
-                // 2. Finally move vertically into the hole/storage
-                path.Add(dest);
+                // 2. If going to a hole, add entry points (above then below) for jump and dive effect
+                // If going to storage, just go directly to destination
+                if (holeEntry.HasValue && holeComponent != null)
+                {
+                    // Use the hole's entry points for smooth jump and dive effect
+                    Vector3 entryAbove = holeComponent.EntryPointAbove;
+                    Vector3 entryBelow = holeComponent.EntryPointBelow;
+                    
+                    // Add above point (jump effect) - snake jumps up
+                    path.Add(entryAbove);
+                    // Add below point (dive into hole) - snake dives down into hole
+                    path.Add(entryBelow);
+                }
+                else if (holeEntry.HasValue)
+                {
+                    // Fallback: calculate entry points if hole component not provided
+                    Vector3 entryAbove = new Vector3(dest.x, dest.y + 0.5f, dest.z);
+                    Vector3 entryBelow = new Vector3(dest.x, dest.y - 0.5f, dest.z);
+                    
+                    path.Add(entryAbove);
+                    path.Add(entryBelow);
+                }
+                else
+                {
+                    // Storage: just go directly to destination
+                    path.Add(dest);
+                }
             }
 
             return path;
