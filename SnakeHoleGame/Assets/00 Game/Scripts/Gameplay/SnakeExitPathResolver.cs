@@ -23,12 +23,26 @@ namespace ArrowsPuzzle
             Vector3 currentHeadPos = snake.HeadTransform.position;
             Vector3 headForward = snake.HeadTransform.forward;
             
-            // BUS MANIA FIX: Snap initial direction to cardinal axes to prevent diagonal drift
+            // Project forward onto XZ plane
+            Vector3 headForwardXZRaw = new Vector3(headForward.x, 0, headForward.z);
+            
+            // BUS MANIA FIX: Always snap to exact cardinal directions (0, 90, 180, 270 degrees)
+            // This ensures the exit path is perfectly straight forward, not slightly tilted
+            // Simply choose the dominant axis and snap to pure cardinal direction
+            float absX = Mathf.Abs(headForwardXZRaw.x);
+            float absZ = Mathf.Abs(headForwardXZRaw.z);
+            
             Vector3 headForwardXZ;
-            if (Mathf.Abs(headForward.x) > Mathf.Abs(headForward.z))
-                headForwardXZ = new Vector3(Mathf.Sign(headForward.x), 0, 0);
+            if (absX > absZ)
+            {
+                // Moving primarily in X direction - snap to pure X (left or right)
+                headForwardXZ = new Vector3(Mathf.Sign(headForwardXZRaw.x), 0, 0);
+            }
             else
-                headForwardXZ = new Vector3(0, 0, Mathf.Sign(headForward.z));
+            {
+                // Moving primarily in Z direction - snap to pure Z (forward or back)
+                headForwardXZ = new Vector3(0, 0, Mathf.Sign(headForwardXZRaw.z));
+            }
 
             float distanceToBoundary = CalculateDistanceToBoundary(currentHeadPos, headForwardXZ, gridOrigin, gridRows, gridCols, cellSize, gap);
             Vector3 boundaryHit = currentHeadPos + headForwardXZ * distanceToBoundary;
