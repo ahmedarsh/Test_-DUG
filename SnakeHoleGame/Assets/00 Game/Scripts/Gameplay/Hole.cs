@@ -153,19 +153,19 @@ namespace SnakeHole
             if (_particlePrefab != null)
             {
                 Debug.Log($"Hole.EnterHoleSnakeCoroutine: Activating particle prefab {_particlePrefab.name}");
-                GameObject particles = Instantiate(_particlePrefab, transform);
-                particles.transform.position = transform.position;
-                particles.SetActive(true);
+               // GameObject particles = Instantiate(_particlePrefab, transform);
+               // particles.transform.position = transform.position;
+               _particlePrefab.SetActive(true);
                 
-                ParticleSystem ps = particles.GetComponent<ParticleSystem>();
-                if (ps != null)
-                {
-                    Destroy(particles, ps.main.duration + ps.main.startLifetime.constantMax);
-                }
-                else
-                {
-                    Destroy(particles, 2f);
-                }
+               // ParticleSystem ps = particles.GetComponent<ParticleSystem>();
+                //if (ps != null)
+                //{
+                //    Destroy(particles, ps.main.duration + ps.main.startLifetime.constantMax);
+               // }
+               // else
+               // {
+                    Destroy(_particlePrefab, 2f);
+               // }
             }
             else
             {

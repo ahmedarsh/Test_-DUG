@@ -13,7 +13,7 @@ namespace SnakeHole
     public class GameManager : MonoBehaviour
     {
         #region Serialize properties
-
+        
         [SerializeField, Required] private MapManager _mapManager;
 
         [SerializeField, Required] private GamePlay _gamePlay;
@@ -30,9 +30,12 @@ namespace SnakeHole
 
         #region Public properties
 
+        public static GameManager Instance;
         public MapManager MapManager => _mapManager;
 
         public GamePlay GamePlay => _gamePlay;
+        
+        public SnakeHoleLevelBuilder levelBuilder => _levelBuilder;
 
         public int Lives { get; private set; } = MaxLives;
 
@@ -55,6 +58,7 @@ namespace SnakeHole
 
         private void Awake()
         {
+            if (!Instance) Instance = this;
 #if !UNITY_EDITOR
             Application.targetFrameRate = 60;
 #endif

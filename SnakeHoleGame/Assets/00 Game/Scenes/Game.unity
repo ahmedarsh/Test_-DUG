@@ -1543,9 +1543,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce6a87f76ff3b5849aaea6a37312091b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _arrowPrefab: {fileID: 9070099022112854042, guid: e4629b49c6c2a429cb24aaa2edf2082c, type: 3}
   _dotPrefab: {fileID: 7864051131666553497, guid: f0bb421c32dfb234ea22a34f2624e4da, type: 3}
-  _arrowMoveSpeed: 0.7
   _levelParent: {fileID: 172555230}
   _levelParentOffset: {x: 0, y: 1}
   _lineRendererHighlight: {fileID: 1613605895}
@@ -1722,7 +1720,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _gameManager: {fileID: 1194116115}
-  _holdArrowThreshold: 0.5
+  _holdSnakeThreshold: 0.5
 --- !u!114 &1194116118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2646,7 +2644,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1613605894
 Transform:
   m_ObjectHideFlags: 0
@@ -4467,13 +4465,46 @@ MonoBehaviour:
   _head: {fileID: 2937614879136271860}
   _moveSpeed: 1
   _moveEase: 5
-  _normalColor: {r: 1, g: 1, b: 1, a: 1}
+  _normalColor:
+    r: 1
+    g: 1
+    b: 1
+    a: 1
   _normalColorFadeDuration: 0.4
-  _errorColor: {r: 1, g: 0, b: 0.33789968, a: 1}
-  _highlightColor: {r: 0, g: 0.5264244, b: 1, a: 1}
-  _hintColor: {r: 0, g: 1, b: 0, a: 1}
+  _errorColor:
+    r: 1
+    g: 0
+    b: 0.33789968
+    a: 1
+  _highlightColor:
+    r: 0
+    g: 0.5264244
+    b: 1
+    a: 1
+  _hintColor:
+    r: 0
+    g: 1
+    b: 0
+    a: 1
   _errorColorFadeDuration: 0.5
+  _percentHead: 0
+  _percentTail: 0
+  _length: 0
+  _segmentLength: 1
+  _segments: 1
+  _pathLength: 1
+  _headRenderer: {fileID: 0}
+  _nodes: []
+  <ID>k__BackingField: 0
+  <ColorId>k__BackingField: 0
+  <GoDirection>k__BackingField: 0
+  <IsMoving>k__BackingField: 0
   OutNodeLength: 20
+  _lastColor:
+    r: 0
+    g: 0
+    b: 0
+    a: 0
 --- !u!1 &5668896831979425648
 GameObject:
   m_ObjectHideFlags: 0

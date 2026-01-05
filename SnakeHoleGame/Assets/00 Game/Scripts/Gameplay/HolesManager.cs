@@ -309,6 +309,10 @@ namespace SnakeHole
             // Assuming holes are spaced vertically - adjust based on your layout
             float slideDistance = 1f; // Adjust based on your hole spacing
             
+           Vector3 offSetPos= GameManager.Instance.levelBuilder.SnakeOffsetPos();
+           
+           print(offSetPos);
+           
             // Collect all holes that need to slide
             List<Hole> holesToSlide = new List<Hole>();
             List<Vector3> targetPositions = new List<Vector3>();
@@ -319,7 +323,7 @@ namespace SnakeHole
                 {
                     holesToSlide.Add(column[i]);
                     Vector3 currentPos = column[i].transform.localPosition;
-                    targetPositions.Add(new Vector3(currentPos.x, currentPos.y - slideDistance, currentPos.z));
+                    targetPositions.Add(new Vector3(currentPos.x, currentPos.y , currentPos.z- offSetPos.z));
                 }
             }
 

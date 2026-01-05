@@ -389,12 +389,25 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
 
         private void MovableGoForwardCallback(IMovableSnake movable)
         {
-            movable.gameObject.SetActive(false);
-            
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
-                OnSnakeCleared?.Invoke(snake);
+                // Notify coordinator that snake finished moving along exit path
+                // Coordinator will handle hole entry or storage
+                if (_coordinator != null)
+                {
+                    _coordinator.OnSnakePathCompleted(snake);
+                }
+                else
+                {
+                    // Fallback: just deactivate if no coordinator
+                    movable.gameObject.SetActive(false);
+                    OnSnakeCleared?.Invoke(snake);
+                }
+            }
+            else
+            {
+                movable.gameObject.SetActive(false);
             }
             
             _currentMovable = null;

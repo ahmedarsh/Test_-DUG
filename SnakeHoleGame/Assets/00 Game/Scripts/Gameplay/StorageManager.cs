@@ -129,6 +129,13 @@ namespace SnakeHole
             if (snake == null)
                 return false;
 
+            // Check if snake is already stored
+            if (_snakeToSlot.ContainsKey(snake))
+            {
+                Debug.Log($"StorageManager.TryStore: Snake {snake.name} is already stored in slot {GetSlotIndex(snake)}");
+                return true;
+            }
+
             // Find first available slot
             foreach (var slot in _slots)
             {
@@ -138,9 +145,41 @@ namespace SnakeHole
                     {
                         _snakeToSlot[snake] = slot;
                         NotifyStorageChanged();
+                        Debug.Log($"[StorageManager] Stored snake {snake.name} in slot {_slots.IndexOf(slot)}. Slot StoredSnake={slot.StoredSnake?.name ?? "null"}, IsOccupied={slot.IsOccupied}");
                         return true;
                     }
                 }
+            }
+
+            Debug.LogWarning($"[StorageManager] TryStore failed: No available slots for snake {snake.name}. FreeSlotsCount={FreeSlotsCount}");
+            return false;
+        }
+
+        /// <summary>
+        /// Stores a snake in a SPECIFIC slot (used when snake routes to a specific slot)
+        /// </summary>
+        public bool StoreInSlot(SnakeEntity snake, StorageSlot slot)
+        {
+            if (snake == null || slot == null)
+            {
+                Debug.LogWarning($"[StorageManager] StoreInSlot failed: snake or slot is null. snake={snake?.name ?? "null"}, slot={slot?.name ?? "null"}");
+                return false;
+            }
+
+            // Check if slot is available
+            if (!slot.IsAvailable)
+            {
+                Debug.LogWarning($"[StorageManager] StoreInSlot failed: Slot {slot.name} is not available. IsLocked={slot.IsLocked}, IsOccupied={slot.IsOccupied}, StoredSnake={slot.StoredSnake?.name ?? "null"}");
+                return false;
+            }
+
+            // Store in the specific slot
+            if (slot.Store(snake))
+            {
+                _snakeToSlot[snake] = slot;
+                NotifyStorageChanged();
+                Debug.Log($"[StorageManager] Stored snake {snake.name} in specific slot {_slots.IndexOf(slot)}. Slot StoredSnake={slot.StoredSnake?.name ?? "null"}, IsOccupied={slot.IsOccupied}");
+                return true;
             }
 
             return false;

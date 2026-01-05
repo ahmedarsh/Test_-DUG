@@ -1092,6 +1092,20 @@ namespace SnakeHole
             return position;
         }
 
+        public Vector3 SnakeOffsetPos()
+        {
+            Vector3 basePos = _holesRefPosRow1[0].position;
+
+            // Calculate row delta from row 1 reference (_holesRefPosRow2)
+            Vector3 rowDelta = _holesRefPosRow2[0].position - _holesRefPosRow1[0].position;
+
+            // Calculate position: base + (rowDelta * row)
+            // Row 0 uses row1 ref, row 1 uses row2 ref, row 2+ extrapolates forward
+          //  Vector3 position = rowDelta * 1;
+
+            return rowDelta;
+        }
+
         /// <summary>
         /// Fallback calculation if reference transforms are not available
         /// Uses default spacing (for backward compatibility)

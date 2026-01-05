@@ -27,6 +27,9 @@ namespace SnakeHole
 
         private bool _isProcessing = false;
 
+        // Track which snake is going to which hole (for callback when path completes)
+        private Dictionary<SnakeEntity, Hole> _snakeToHole = new Dictionary<SnakeEntity, Hole>();
+
         #endregion
 
         #region Public properties
@@ -141,6 +144,21 @@ namespace SnakeHole
             // Add to queue (FIFO - first come, first served)
             _removedSnakesQueue.Enqueue(snake);
             
+            // Store the hole reference for when snake finishes moving
+            if (hasMatchingHole && reservedHole != null)
+            {
+                SnakeEntity snakeEntity = snake as SnakeEntity;
+                if (snakeEntity != null)
+                {
+                    // Store mapping: snake -> hole (for callback when path completes)
+                    if (!_snakeToHole.ContainsKey(snakeEntity))
+                    {
+                        _snakeToHole[snakeEntity] = reservedHole;
+                        Debug.Log($"[Coordinator] Registered snake {snakeEntity.name} to hole {reservedHole.name}. Will enter hole when path completes.");
+                    }
+                }
+            }
+            
             // Start processing if not already processing
             if (!_isProcessing)
             {
@@ -178,6 +196,24 @@ namespace SnakeHole
                 }
             }
             return null; // No available slot (will trigger failure)
+        }
+
+        /// <summary>
+        /// Gets the StorageSlot component from a transform
+        /// </summary>
+        private StorageSlot GetStorageSlotFromTransform(Transform storageTransform)
+        {
+            if (storageTransform == null)
+                return null;
+
+            // The transform should be the StorageSlot's transform
+            StorageSlot slot = storageTransform.GetComponent<StorageSlot>();
+            if (slot == null)
+            {
+                // Try parent
+                slot = storageTransform.GetComponentInParent<StorageSlot>();
+            }
+            return slot;
         }
 
         /// <summary>
@@ -233,6 +269,39 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Called when a snake finishes moving along the exit path
+        /// Checks if the snake has a hole assigned and enters it, or processes storage
+        /// </summary>
+        public void OnSnakePathCompleted(SnakeEntity snake)
+        {
+            if (snake == null)
+                return;
+
+            Debug.Log($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} finished moving along exit path");
+
+            // Check if this snake has a hole assigned
+            if (_snakeToHole.TryGetValue(snake, out Hole assignedHole))
+            {
+                Debug.Log($"[Coordinator] Snake {snake.name} has assigned hole {assignedHole.name}. Entering hole now.");
+                // Remove from dictionary
+                _snakeToHole.Remove(snake);
+                // Enter the hole
+                EnterHole(snake as IMovableSnake, assignedHole);
+            }
+            else
+            {
+                // No hole assigned - should go to storage
+                // This will be handled by ProcessNextRemovedSnake when dequeued
+                Debug.Log($"[Coordinator] Snake {snake.name} has no assigned hole. Will process storage from queue.");
+                // Process queue to handle storage
+                if (!_isProcessing)
+                {
+                    ProcessQueue();
+                }
+            }
+        }
+
+        /// <summary>
         /// Processes the next removed snake in the queue
         /// </summary>
         private void ProcessNextRemovedSnake()
@@ -262,8 +331,21 @@ namespace SnakeHole
             // GetTopHoleByColor already returns first-row holes, so RowIndex should be 0
             if (reservedHole != null && reservedHole.IsReserved)
             {
-                // Found matching first-row hole - enter it
+                // Check if snake has already finished moving (is in _snakeToHole)
+                SnakeEntity snakeEntity = nextSnake as SnakeEntity;
+                if (snakeEntity != null && _snakeToHole.ContainsKey(snakeEntity))
+                {
+                    // Snake is still moving - wait for OnSnakePathCompleted
+                    Debug.Log($"[Coordinator] Snake {snakeEntity.name} is still moving to hole. Will enter when path completes.");
+                    // Re-queue to process later
+                    _removedSnakesQueue.Enqueue(nextSnake);
+                    _isProcessing = false;
+                    return;
+                }
+                
                 // Snake should already be at hole position from border movement
+                // But if it's not in _snakeToHole, it means it already finished moving
+                // So enter the hole now
                 EnterHole(nextSnake, reservedHole);
             }
             else
@@ -324,10 +406,14 @@ namespace SnakeHole
             SnakeEntity snakeEntity = nextSnake as SnakeEntity;
             if (snakeEntity != null)
             {
-                // Get storage target position
+                // Get storage target position AND the specific slot
                 Transform storageTarget = GetStorageTargetTransform();
-                if (storageTarget != null && _borderWaypoints != null)
+                StorageSlot targetSlot = GetStorageSlotFromTransform(storageTarget);
+                
+                if (storageTarget != null && targetSlot != null && _borderWaypoints != null)
                 {
+                    Debug.Log($"[Coordinator] Routing snake {snakeEntity.name} to storage slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}");
+                    
                     // Route snake to storage via borders
                     snakeEntity.RouteToStorage(_borderWaypoints, storageTarget, (storedMovable) =>
                     {
@@ -335,24 +421,29 @@ namespace SnakeHole
                         SnakeEntity storedSnake = storedMovable as SnakeEntity;
                         if (storedSnake == null)
                         {
-                            Debug.LogWarning("SnakeHoleCoordinator: Stored movable is not a SnakeEntity");
+                            Debug.LogWarning("[Coordinator] Stored movable is not a SnakeEntity");
                             _isProcessing = false;
                             return;
                         }
 
-                        // Snake reached storage - store it in the slot
-                        if (_storageManager.TryStore(storedSnake))
+                        Debug.Log($"[Coordinator] Snake {storedSnake.name} reached storage. Storing in specific slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}, StoredSnake={targetSlot.StoredSnake?.name ?? "null"}");
+
+                        // CRITICAL: Store in the SPECIFIC slot it routed to, not search for available slots
+                        if (_storageManager.StoreInSlot(storedSnake, targetSlot))
                         {
                             int slotIndex = _storageManager.GetSlotIndex(storedSnake);
                             EventManager.GamePlay.OnSnakeStoredEvent(colorId, slotIndex);
+                            
+                            // Verify storage
+                            Debug.Log($"[Coordinator] Snake {storedSnake.name} stored successfully. Slot StoredSnake={targetSlot.StoredSnake?.name ?? "null"}, IsOccupied={targetSlot.IsOccupied}");
                             
                             // Check if stored snakes can now enter holes
                             CheckStoredSnakesAfterStore();
                         }
                         else
                         {
-                            // Storage failed (shouldn't happen, but handle gracefully)
-                            Debug.LogWarning("SnakeHoleCoordinator: Failed to store snake after routing to storage");
+                            // Storage failed - slot might have been taken by another snake
+                            Debug.LogWarning($"[Coordinator] Failed to store snake {storedSnake.name} in slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}, StoredSnake={targetSlot.StoredSnake?.name ?? "null"}");
                             _isProcessing = false;
                         }
                     });
@@ -434,10 +525,10 @@ namespace SnakeHole
         /// </summary>
         private void EnterHole(IMovableSnake snake, Hole hole)
         {
-            Debug.Log($"SnakeHoleCoordinator.EnterHole: snake={snake}, hole={hole}");
+            Debug.Log($"[Coordinator] EnterHole called: snake={snake?.gameObject?.name ?? "null"}, hole={hole?.name ?? "null"}");
             if (snake == null || hole == null)
             {
-                Debug.LogWarning($"SnakeHoleCoordinator.EnterHole: snake or hole is null! snake={snake}, hole={hole}");
+                Debug.LogWarning($"[Coordinator] EnterHole: snake or hole is null! snake={snake}, hole={hole}");
                 _isProcessing = false;
                 ProcessNextRemovedSnake();
                 return;
@@ -449,15 +540,16 @@ namespace SnakeHole
             SnakeEntity snakeEntity = snake as SnakeEntity;
             if (snakeEntity == null)
             {
-                Debug.LogWarning($"SnakeHoleCoordinator.EnterHole: snake is not a SnakeEntity! Type: {snake.GetType()}");
+                Debug.LogWarning($"[Coordinator] EnterHole: snake is not a SnakeEntity! Type: {snake.GetType()}");
                 snake.gameObject.SetActive(false);
                 OnHoleEntryComplete(hole, colorIndex);
                 return;
             }
 
-            Debug.Log($"SnakeHoleCoordinator.EnterHole: Calling hole.EnterHole for snake {snakeEntity.name} and hole {hole.name}");
+            Debug.Log($"[Coordinator] Sending snake {snakeEntity.name} (ID: {snakeEntity.ID}) to hole {hole.name} (ColorIndex: {hole.ColorIndex})");
             hole.EnterHole(snakeEntity, () =>
             {
+                Debug.Log($"[Coordinator] Hole.EnterHole callback completed for snake {snakeEntity.name} and hole {hole.name}");
                 OnHoleEntryComplete(hole, colorIndex);
             });
         }
