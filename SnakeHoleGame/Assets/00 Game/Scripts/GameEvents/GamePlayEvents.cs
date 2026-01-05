@@ -47,20 +47,14 @@ namespace SnakeHole
             [EventAutoGen]
             public static event Action OnNeedHint;
 
-            [EventAutoGen("hintArrow")]
-            public static event Action<Arrow> OnHinted;
+            [EventAutoGen("hintSnake")]
+            public static event Action<SnakeEntity> OnHinted;
 
             [EventAutoGen("lives","maxLives")]
             public static event Action<int, int> OnLostLives;
 
             [EventAutoGen("lives", "maxLives")]
             public static event Action<int, int> OnFillLives;
-
-            [EventAutoGen("arrow")]
-            public static event Action<Arrow> OnArrowHighlight;
-
-            [EventAutoGen("arrow")]
-            public static event Action<Arrow> OnArrowUnHighlight;
 
             [EventAutoGen("enable")]
             public static event Action<bool> OnEnableInteraction;

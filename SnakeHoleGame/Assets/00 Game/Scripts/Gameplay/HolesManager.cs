@@ -254,6 +254,9 @@ namespace SnakeHole
                 return;
             }
 
+            // Store the color index before removing the hole
+            int consumedColorIndex = hole.ColorIndex;
+
             int columnIndex = hole.ColumnIndex;
             if (columnIndex < 0 || columnIndex >= ColumnCount)
                 return;
@@ -287,7 +290,15 @@ namespace SnakeHole
             }
 
             _reservedHoles.Remove(hole);
+
+            // Notify that a hole was consumed (for checking stored snakes)
+            OnHoleConsumed?.Invoke(consumedColorIndex);
         }
+
+        /// <summary>
+        /// Event fired when a hole is consumed (for checking if stored snakes can now enter)
+        /// </summary>
+        public System.Action<int> OnHoleConsumed;
 
         /// <summary>
         /// Smoothly animates holes sliding down in a column after a hole is consumed

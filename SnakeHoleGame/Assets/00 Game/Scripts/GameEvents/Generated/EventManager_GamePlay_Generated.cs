@@ -58,9 +58,9 @@ namespace SnakeHole
             {
                 OnNeedHint?.Invoke();
             }
-            public static void OnHintedEvent(Arrow hintArrow)
+            public static void OnHintedEvent(SnakeEntity hintSnake)
             {
-                OnHinted?.Invoke(hintArrow);
+                OnHinted?.Invoke(hintSnake);
             }
             public static void OnLostLivesEvent(int lives, int maxLives)
             {
@@ -69,14 +69,6 @@ namespace SnakeHole
             public static void OnFillLivesEvent(int lives, int maxLives)
             {
                 OnFillLives?.Invoke(lives, maxLives);
-            }
-            public static void OnArrowHighlightEvent(Arrow arrow)
-            {
-                OnArrowHighlight?.Invoke(arrow);
-            }
-            public static void OnArrowUnHighlightEvent(Arrow arrow)
-            {
-                OnArrowUnHighlight?.Invoke(arrow);
             }
             public static void OnEnableInteractionEvent(bool enable)
             {
@@ -187,7 +179,7 @@ namespace SnakeHole
                 {
                     foreach(var handler in OnHinted.GetInvocationList())
                     {
-                         OnHinted -= (Action<Arrow>)handler;
+                         OnHinted -= (Action<SnakeEntity>)handler;
                     }
                 }
 
@@ -204,22 +196,6 @@ namespace SnakeHole
                     foreach(var handler in OnFillLives.GetInvocationList())
                     {
                          OnFillLives -= (Action<int, int>)handler;
-                    }
-                }
-
-                if(OnArrowHighlight != null)
-                {
-                    foreach(var handler in OnArrowHighlight.GetInvocationList())
-                    {
-                         OnArrowHighlight -= (Action<Arrow>)handler;
-                    }
-                }
-
-                if(OnArrowUnHighlight != null)
-                {
-                    foreach(var handler in OnArrowUnHighlight.GetInvocationList())
-                    {
-                         OnArrowUnHighlight -= (Action<Arrow>)handler;
                     }
                 }
 

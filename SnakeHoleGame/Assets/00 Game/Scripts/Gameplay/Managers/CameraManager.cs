@@ -27,22 +27,10 @@ namespace SnakeHole
             EventManager.GamePlay.OnLevelLoaded += GamePlay_OnLevelLoaded;
             EventManager.GamePlay.OnGamePlay += GamePlay_OnGamePlay;
 
-            EventManager.GamePlay.OnArrowHighlight += GamePlay_OnArrowHighlight;
-            EventManager.GamePlay.OnArrowUnHighlight += GamePlay_OnArrowUnHighlight;
 
             _camera = Camera.main;
         }
 
-        private void GamePlay_OnArrowUnHighlight(Arrow obj)
-        {
-            _canInteract = true;
-            _isDragging = false;
-        }
-
-        private void GamePlay_OnArrowHighlight(Arrow obj)
-        {
-            _canInteract = false;
-        }
 
         private void GamePlay_OnGamePlay()
         {

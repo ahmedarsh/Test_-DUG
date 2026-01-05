@@ -15,7 +15,7 @@ namespace SnakeHole
         [SerializeField] private SnakeController _snakeController;
         [SerializeField] private SnakeRope _snakeRope;
         [SerializeField] private int _colorIndex; // Index in ColorLibrary (maps to ColorType)
-        [SerializeField] private Arrow.Direction _facingDirection;
+        [SerializeField] private Direction _facingDirection;
         [SerializeField] private float _moveSpeed = 10f;
 
         #endregion
@@ -37,7 +37,7 @@ namespace SnakeHole
 
         public int ColorId => _colorIndex; // Legacy property for IMovableSnake interface
         public int ColorIndex => _colorIndex;
-        public Arrow.Direction FacingDirection => _facingDirection;
+        public Direction FacingDirection => _facingDirection;
         public bool IsMoving => _snakeController != null && _snakeController.IsMoving;
 
         #endregion
@@ -75,11 +75,11 @@ namespace SnakeHole
 
                 if (dir.y == 0)
                 {
-                    _facingDirection = dir.x > 0 ? Arrow.Direction.Right : Arrow.Direction.Left;
+                    _facingDirection = dir.x > 0 ? Direction.Right : Direction.Left;
                 }
                 else
                 {
-                    _facingDirection = dir.y > 0 ? Arrow.Direction.Up : Arrow.Direction.Down;
+                    _facingDirection = dir.y > 0 ? Direction.Up : Direction.Down;
                 }
             }
 

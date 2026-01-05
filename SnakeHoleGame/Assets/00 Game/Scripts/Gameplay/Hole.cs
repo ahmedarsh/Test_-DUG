@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace SnakeHole
 {
-    /// <summary>
-    /// Represents a single hole that can accept a snake/arrow of matching color
-    /// </summary>
+        /// <summary>
+        /// Represents a single hole that can accept a snake of matching color
+        /// </summary>
     public class Hole : MonoBehaviour
     {
         #region Serialize properties
@@ -124,28 +124,16 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Makes the arrow/snake enter this hole with animation, then calls onComplete
-        /// Supports both Arrow and SnakeEntity
-        /// </summary>
-        public void EnterHole(Arrow arrow, Action onComplete)
-        {
-            if (arrow == null)
-            {
-                onComplete?.Invoke();
-                return;
-            }
-
-            EnterHoleInternal(arrow.transform, arrow.gameObject, onComplete);
-        }
-
-        /// <summary>
         /// Makes a SnakeEntity enter this hole with animation, then calls onComplete
         /// Waits for all body parts to enter before completing
         /// </summary>
         public void EnterHole(SnakeEntity snakeEntity, Action onComplete)
         {
+            Debug.Log($"Hole.EnterHole: Called with snakeEntity={snakeEntity}, hole={gameObject.name}, particlePrefab={_particlePrefab}, animator={_animator}");
+            
             if (snakeEntity == null)
             {
+                Debug.LogWarning("Hole.EnterHole: snakeEntity is null!");
                 onComplete?.Invoke();
                 return;
             }
@@ -155,61 +143,16 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Internal method to handle entry for both Arrow and SnakeEntity
-        /// </summary>
-        private void EnterHoleInternal(Transform snakeTransform, GameObject snakeObject, Action onComplete)
-        {
-            if (snakeTransform == null)
-            {
-                onComplete?.Invoke();
-                return;
-            }
-
-            // Activate particle effect (juice splash)
-            if (_particlePrefab != null)
-            {
-                GameObject particles = Instantiate(_particlePrefab, transform);
-                particles.transform.position = transform.position;
-                particles.SetActive(true);
-                
-                // Auto-destroy particles after animation
-                ParticleSystem ps = particles.GetComponent<ParticleSystem>();
-                if (ps != null)
-                {
-                    Destroy(particles, ps.main.duration + ps.main.startLifetime.constantMax);
-                }
-                else
-                {
-                    Destroy(particles, 2f); // Fallback duration
-                }
-            }
-
-            // Play animation component if available
-            if (_animator != null && !string.IsNullOrEmpty(_entryAnimationTrigger))
-            {
-                _animator.SetTrigger(_entryAnimationTrigger);
-            }
-
-            // Move snake to hole position (if not already there)
-            float moveDuration = _enterAnimationDuration * 0.3f;
-            snakeTransform.DOMove(transform.position, moveDuration)
-                .SetEase(Ease.InQuad)
-                .OnComplete(() =>
-                {
-                    // Snake is at hole - start burrowing animation
-                    // Wait for snake to fully enter (all body parts), then spin and shrink hole
-                    StartCoroutine(WaitForSnakeEntryThenShrink(snakeObject, onComplete));
-                });
-        }
-
-        /// <summary>
         /// Coroutine to handle SnakeEntity entry - waits for all segments to enter
         /// </summary>
         private System.Collections.IEnumerator EnterHoleSnakeCoroutine(SnakeEntity snakeEntity, Action onComplete)
         {
+            Debug.Log($"Hole.EnterHoleSnakeCoroutine: Starting entry for snake {snakeEntity.name}");
+            
             // Activate particle effect (juice splash)
             if (_particlePrefab != null)
             {
+                Debug.Log($"Hole.EnterHoleSnakeCoroutine: Activating particle prefab {_particlePrefab.name}");
                 GameObject particles = Instantiate(_particlePrefab, transform);
                 particles.transform.position = transform.position;
                 particles.SetActive(true);
@@ -224,13 +167,23 @@ namespace SnakeHole
                     Destroy(particles, 2f);
                 }
             }
+            else
+            {
+                Debug.LogWarning($"Hole.EnterHoleSnakeCoroutine: Particle prefab is null on hole {gameObject.name}!");
+            }
 
             // Play animation component if available
             if (_animator != null && !string.IsNullOrEmpty(_entryAnimationTrigger))
             {
+                Debug.Log($"Hole.EnterHoleSnakeCoroutine: Triggering animation {_entryAnimationTrigger}");
                 _animator.SetTrigger(_entryAnimationTrigger);
             }
-
+            else
+            {
+                Debug.LogWarning($"Hole.EnterHoleSnakeCoroutine: Animator is null or trigger is empty on hole {gameObject.name}!");
+            }
+            
+            print(_animator+" _entryAnimationTrigger");
             // Move snake head to hole position
             Transform headTransform = snakeEntity.HeadTransform;
             if (headTransform != null)
@@ -264,17 +217,6 @@ namespace SnakeHole
             StartCoroutine(SpinAndShrinkHole(snakeEntity.gameObject, onComplete));
         }
 
-        /// <summary>
-        /// Waits for snake to fully enter, then spins and shrinks the hole
-        /// </summary>
-        private System.Collections.IEnumerator WaitForSnakeEntryThenShrink(GameObject snakeObject, Action onComplete)
-        {
-            // Wait for entry animation duration
-            yield return new WaitForSeconds(_enterAnimationDuration * 0.5f);
-
-            // Snake fully entered - spin and shrink hole
-            StartCoroutine(SpinAndShrinkHole(snakeObject, onComplete));
-        }
 
         /// <summary>
         /// Spins the hole while shrinking, then deactivates snake and hole

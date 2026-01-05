@@ -3,7 +3,7 @@ using UnityEngine;
 namespace SnakeHole
 {
     /// <summary>
-    /// Represents a single storage slot that can hold a snake/arrow
+    /// Represents a single storage slot that can hold a snake
     /// </summary>
     public class StorageSlot : MonoBehaviour
     {
@@ -23,7 +23,7 @@ namespace SnakeHole
 
         private bool _isOccupied = false;
 
-        private Arrow _storedArrow = null;
+        private SnakeEntity _storedSnake = null;
 
         #endregion
 
@@ -56,9 +56,9 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// The arrow currently stored in this slot (null if empty)
+        /// The snake currently stored in this slot (null if empty)
         /// </summary>
-        public Arrow StoredArrow => _storedArrow;
+        public SnakeEntity StoredSnake => _storedSnake;
 
         /// <summary>
         /// Whether this slot is available for storage (not locked and not occupied)
@@ -85,45 +85,47 @@ namespace SnakeHole
         {
             IsLocked = isLocked;
             IsOccupied = false;
-            _storedArrow = null;
+            _storedSnake = null;
         }
 
         /// <summary>
-        /// Stores an arrow in this slot
+        /// Stores a snake in this slot
         /// </summary>
-        public bool Store(Arrow arrow)
+        public bool Store(SnakeEntity snake)
         {
-            if (!IsAvailable || arrow == null)
+            if (!IsAvailable || snake == null)
                 return false;
 
-            _storedArrow = arrow;
+            _storedSnake = snake;
             IsOccupied = true;
 
-            // Move arrow to slot position
+            // Move snake to slot position
             if (_snakeContainer != null)
             {
-                arrow.transform.SetParent(_snakeContainer);
-                arrow.transform.localPosition = Vector3.zero;
+                snake.transform.SetParent(_snakeContainer);
+                snake.transform.localPosition = Vector3.zero;
+                snake.transform.localRotation = Quaternion.identity;
             }
             else
             {
-                arrow.transform.SetParent(transform);
-                arrow.transform.localPosition = Vector3.zero;
+                snake.transform.SetParent(transform);
+                snake.transform.localPosition = Vector3.zero;
+                snake.transform.localRotation = Quaternion.identity;
             }
 
             return true;
         }
 
         /// <summary>
-        /// Releases the stored arrow from this slot
+        /// Releases the stored snake from this slot
         /// </summary>
-        public Arrow Release()
+        public SnakeEntity Release()
         {
-            if (!_isOccupied || _storedArrow == null)
+            if (!_isOccupied || _storedSnake == null)
                 return null;
 
-            Arrow released = _storedArrow;
-            _storedArrow = null;
+            SnakeEntity released = _storedSnake;
+            _storedSnake = null;
             IsOccupied = false;
 
             return released;

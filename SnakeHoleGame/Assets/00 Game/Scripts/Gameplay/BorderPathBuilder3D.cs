@@ -13,7 +13,7 @@ namespace SnakeHole
         /// Builds a world-space path from current position to target via borders based on direction
         /// </summary>
         public static List<Vector3> BuildPath(
-            Arrow.Direction facingDir,
+            Direction facingDir,
             Vector3 currentPos,
             Vector3 targetPos,
             BorderWaypoints borders)
@@ -38,19 +38,19 @@ namespace SnakeHole
 
             switch (facingDir)
             {
-                case Arrow.Direction.Right:
+                case Direction.Right:
                     // Step 1: go to Left border (keep Y), then to Top border (keep X), then hole
                     path.Add(new Vector3(leftBorderPos.x, currentPos.y, currentPos.z));
                     path.Add(new Vector3(leftBorderPos.x, topBorderPos.y, currentPos.z));
                     break;
 
-                case Arrow.Direction.Left:
+                case Direction.Left:
                     // Step 1: go to Left border (keep Y), then to Top border (keep X), then hole
                     path.Add(new Vector3(leftBorderPos.x, currentPos.y, currentPos.z));
                     path.Add(new Vector3(leftBorderPos.x, topBorderPos.y, currentPos.z));
                     break;
 
-                case Arrow.Direction.Down:
+                case Direction.Down:
                     {
                         // Step 1: go to Bottom border (keep X)
                         Vector3 step1 = new Vector3(currentPos.x, bottomBorderPos.y, currentPos.z);
@@ -71,7 +71,7 @@ namespace SnakeHole
                         break;
                     }
 
-                case Arrow.Direction.Up:
+                case Direction.Up:
                     // Step 1: go to Top border (keep X), then hole
                     path.Add(new Vector3(currentPos.x, topBorderPos.y, currentPos.z));
                     break;

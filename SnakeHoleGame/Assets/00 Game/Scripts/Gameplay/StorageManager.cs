@@ -26,7 +26,7 @@ namespace SnakeHole
 
         private List<StorageSlot> _slots = new List<StorageSlot>();
 
-        private Dictionary<Arrow, StorageSlot> _arrowToSlot = new Dictionary<Arrow, StorageSlot>();
+        private Dictionary<SnakeEntity, StorageSlot> _snakeToSlot = new Dictionary<SnakeEntity, StorageSlot>();
 
         #endregion
 
@@ -97,7 +97,7 @@ namespace SnakeHole
         private void InitializeSlots()
         {
             _slots.Clear();
-            _arrowToSlot.Clear();
+            _snakeToSlot.Clear();
 
             if (_slotPrefab == null)
             {
@@ -122,11 +122,11 @@ namespace SnakeHole
         #region Public methods
 
         /// <summary>
-        /// Attempts to store an arrow in an available slot
+        /// Attempts to store a snake in an available slot
         /// </summary>
-        public bool TryStore(Arrow arrow)
+        public bool TryStore(SnakeEntity snake)
         {
-            if (arrow == null)
+            if (snake == null)
                 return false;
 
             // Find first available slot
@@ -134,9 +134,9 @@ namespace SnakeHole
             {
                 if (slot.IsAvailable)
                 {
-                    if (slot.Store(arrow))
+                    if (slot.Store(snake))
                     {
-                        _arrowToSlot[arrow] = slot;
+                        _snakeToSlot[snake] = slot;
                         NotifyStorageChanged();
                         return true;
                     }
@@ -147,17 +147,17 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Releases an arrow from storage
+        /// Releases a snake from storage
         /// </summary>
-        public void Release(Arrow arrow)
+        public void Release(SnakeEntity snake)
         {
-            if (arrow == null)
+            if (snake == null)
                 return;
 
-            if (_arrowToSlot.TryGetValue(arrow, out StorageSlot slot))
+            if (_snakeToSlot.TryGetValue(snake, out StorageSlot slot))
             {
                 slot.Release();
-                _arrowToSlot.Remove(arrow);
+                _snakeToSlot.Remove(snake);
                 NotifyStorageChanged();
             }
         }
@@ -165,14 +165,14 @@ namespace SnakeHole
         /// <summary>
         /// Checks if there is a stored snake of a specific color
         /// </summary>
-        public bool HasStoredSnakeOfColor(int colorId, out Arrow arrow)
+        public bool HasStoredSnakeOfColor(int colorId, out SnakeEntity snake)
         {
-            arrow = null;
-            foreach (var kvp in _arrowToSlot)
+            snake = null;
+            foreach (var kvp in _snakeToSlot)
             {
                 if (kvp.Key != null && kvp.Key.ColorId == colorId)
                 {
-                    arrow = kvp.Key;
+                    snake = kvp.Key;
                     return true;
                 }
             }
@@ -180,12 +180,12 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Gets all stored arrows of a specific color
+        /// Gets all stored snakes of a specific color
         /// </summary>
-        public List<Arrow> GetStoredArrowsOfColor(int colorId)
+        public List<SnakeEntity> GetStoredSnakesOfColor(int colorId)
         {
-            List<Arrow> result = new List<Arrow>();
-            foreach (var kvp in _arrowToSlot)
+            List<SnakeEntity> result = new List<SnakeEntity>();
+            foreach (var kvp in _snakeToSlot)
             {
                 if (kvp.Key != null && kvp.Key.ColorId == colorId)
                 {
@@ -228,14 +228,14 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Gets the slot index for a stored arrow
+        /// Gets the slot index for a stored snake
         /// </summary>
-        public int GetSlotIndex(Arrow arrow)
+        public int GetSlotIndex(SnakeEntity snake)
         {
-            if (arrow == null || !_arrowToSlot.ContainsKey(arrow))
+            if (snake == null || !_snakeToSlot.ContainsKey(snake))
                 return -1;
 
-            StorageSlot slot = _arrowToSlot[arrow];
+            StorageSlot slot = _snakeToSlot[snake];
             return _slots.IndexOf(slot);
         }
 

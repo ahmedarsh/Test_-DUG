@@ -4,8 +4,7 @@ using UnityEngine;
 namespace SnakeHole
 {
     /// <summary>
-    /// Interface for objects that can be moved to holes/storage (Arrow or SnakeEntity)
-    /// Allows coordinator and gameplay systems to work with both types
+    /// Interface for objects that can be moved to holes/storage (SnakeEntity)
     /// </summary>
     public interface IMovableSnake
     {
@@ -17,7 +16,7 @@ namespace SnakeHole
         /// <summary>
         /// Facing direction of the snake
         /// </summary>
-        Arrow.Direction FacingDirection { get; }
+        Direction FacingDirection { get; }
 
         /// <summary>
         /// Whether the snake is currently moving

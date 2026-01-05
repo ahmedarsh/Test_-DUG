@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using DG.Tweening;
 using Sirenix.OdinInspector;
+using SnakeHole;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -71,11 +72,12 @@ namespace SnakeHole
             EventManager.GamePlay.OnUpperFailNoSpace += GamePlay_OnUpperFailNoSpace;
         }
 
-        private void GamePlay_OnHinted(Arrow arrow)
+        private void GamePlay_OnHinted(SnakeEntity snake)
         {
-            if (arrow != null)
+            // TODO: Implement hint visual for snake if needed
+            if (snake != null)
             {
-                arrow.Hint();
+                // Hint functionality for snake can be added here
             }
         }
 
@@ -90,9 +92,9 @@ namespace SnakeHole
 
         private void GamePlay_OnNeedHint()
         {
-            _mapManager.FindHint((arrow) =>
+            _mapManager.FindHint((snake) =>
             {
-                EventManager.GamePlay.OnHintedEvent(arrow);
+                EventManager.GamePlay.OnHintedEvent(snake);
             });
         }
 
@@ -128,8 +130,7 @@ namespace SnakeHole
         {
             EnableInteract = false;
             _gamePlay = GetComponent<GamePlay>();
-            _gamePlay.OnArrowHit += _gamePlay_OnArrowHit;
-            _gamePlay.OnArrowCleared += _gamePlay_OnArrowCleared;
+            _gamePlay.OnSnakeCleared += _gamePlay_OnSnakeCleared;
             Level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
             
             // Find coordinator if not assigned
@@ -230,7 +231,7 @@ namespace SnakeHole
             }));
         }
 
-        private void _gamePlay_OnArrowCleared(Arrow arrow)
+        private void _gamePlay_OnSnakeCleared(SnakeEntity snake)
         {
             if (IsGameCompleted)
             {
@@ -249,17 +250,11 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Checks if level is cleared: all arrows/snakes removed, coordinator resolved, storage empty
+        /// Checks if level is cleared: all snakes removed, coordinator resolved, storage empty
         /// </summary>
         private bool IsLevelCleared()
         {
-            // Check if all arrows are removed from map (old system)
-            if (_mapManager.Arrows != null && _mapManager.Arrows.Count != 0)
-            {
-                return false;
-            }
-
-            // Check if all snakes are removed from map (new system)
+            // Check if all snakes are removed from map
             if (_mapManager.Snakes != null && _mapManager.Snakes.Count != 0)
             {
                 return false;
@@ -274,28 +269,18 @@ namespace SnakeHole
             return true;
         }
 
-        private void _gamePlay_OnArrowHit(Arrow arrow)
-        {
-            if (IsGameCompleted)
+        // Removed: Arrow hit handler no longer needed - snakes use blocking system instead
+        // If needed, can add snake hit handler here
+            /*public   void GameOver()
             {
-                return;
-            }
-
-            if (IsGameOver)
-            {
-                return;
-            }
-            if (Lives > 0)
-            {
-                Lives--;
                 EventManager.GamePlay.OnLostLivesEvent(Lives, MaxLives);
                 if (Lives == 0)
                 {
                     IsGameOver = true;
                     EventManager.GamePlay.OnGameOverEvent();
                 }
-            }
-        }
+            }*/
+        
 
         public void GameCompleted()
         {

@@ -13,7 +13,7 @@ namespace SnakeHole
         private GameManager _gameManager;
 
         [SerializeField] 
-        private float _holdArrowThreshold = 0.5f;
+        private float _holdSnakeThreshold = 0.5f;
 
         #endregion
 
@@ -21,7 +21,6 @@ namespace SnakeHole
 
         private Camera _camera;
 
-        private Arrow _currentArrow = null;
         private IMovableSnake _currentMovable = null;
 
         private SnakeHoleCoordinator _coordinator;
@@ -42,9 +41,7 @@ namespace SnakeHole
 
         #region Events
 
-        public event Action<Arrow> OnArrowCleared;
-
-        public event Action<Arrow> OnArrowHit;
+        public event Action<SnakeEntity> OnSnakeCleared;
 
         #endregion
 
@@ -159,64 +156,37 @@ namespace SnakeHole
                     if (snakeEntity != null && !snakeEntity.IsMoving)
                     {
                         _currentMovable = snakeEntity;
-                        _currentArrow = null;
                         return;
                     }
                 }
-                
-                // Check for Arrow (legacy)
-                Arrow arrow = hit.collider.GetComponent<Arrow>();
-                if (arrow != null)
-                {
-                    _currentMovable = arrow;
-                    _currentArrow = arrow;
-                    return;
-                }
             }
             
-            // Fallback: check distance to all snakes/arrows
+            // Fallback: check distance to all snakes
             CheckClickByDistance(position);
         }
 
         private void TapOrHoldHandler()
         {
             _holdTime += Time.deltaTime;
-            if (_holdTime > _holdArrowThreshold)
+            if (_holdTime > _holdSnakeThreshold)
             {
                 _isHolding = true;
-                Arrow arrow = _currentMovable as Arrow;
-                if (arrow != null)
-                {
-                    arrow.Highlight();
-                    EventManager.GamePlay.OnArrowHighlightEvent(arrow);
-                }
                 // TODO: Add snake highlight if needed
             }
 
             if (Input.GetMouseButtonUp(0))
             {
-                //holding an arrow action
+                //holding a snake action
                 if (_isHolding)
                 {
                     _isHolding = false;
-                    Arrow arrow = _currentMovable as Arrow;
-                    if (arrow != null)
-                    {
-                        arrow.UnHighlight();
-                        EventManager.GamePlay.OnArrowUnHighlightEvent(arrow);
-                    }
+                    // TODO: Add snake unhighlight if needed
                 }
                 else //quick tap and release action
                 {
-                    Arrow arrow = _currentMovable as Arrow;
-                    if (arrow != null)
-                    {
-                        arrow.Normal();
-                    }
                     Go(_currentMovable);
                 }
                 _holdTime = 0;
-                _currentArrow = null;
                 _currentMovable = null;
             }
         }
@@ -226,19 +196,11 @@ namespace SnakeHole
         private void Go(IMovableSnake movable)
         {
             SnakeEntity snake = movable as SnakeEntity;
-            Arrow arrow = movable as Arrow;
             
-            // For snakes, check exit blocking using new system
+            // Handle snake exit using blocking system
             if (snake != null)
             {
                 HandleSnakeExit(snake);
-                return;
-            }
-            
-            // For arrows, use legacy system (keep for backward compatibility)
-            if (arrow != null)
-            {
-                HandleArrowExit(arrow);
                 return;
             }
         }
@@ -378,7 +340,7 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
             {
                 Debug.LogWarning("GamePlay.HandleSnakeExitBlocked: SnakeController not found!");
                 _currentMovable = null;
-                _currentArrow = null;
+                //_currentArrow = null;
                 return;
             }
 
@@ -409,54 +371,6 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
         }
 
         /// <summary>
-        /// Handles arrow exit (legacy system)
-        /// </summary>
-        private void HandleArrowExit(Arrow arrow)
-        {
-            // Keep legacy arrow logic for backward compatibility
-            // This can be removed once all arrows are converted to snakes
-            if (_gameManager != null && _gameManager.MapManager != null)
-            {
-                var can = _gameManager.MapManager.MovableCanGo(arrow, out var hitId, out var hitNode);
-                if (can)
-                {
-                    _gameManager.MapManager.RemoveMovable(arrow);
-                    _gameManager.MapManager.ShowMovableDots(arrow);
-                    arrow.Normal();
-
-                    Transform targetTransform = null;
-                    if (_coordinator != null)
-                    {
-                        targetTransform = _coordinator.RegisterRemovedSnakeAndGetTarget(arrow);
-                    }
-
-                    if (targetTransform != null && _borderWaypoints != null)
-                    {
-                        // Arrow implements IMovableSnake explicitly, so cast to interface
-                        IMovableSnake movableArrow = arrow;
-                        movableArrow.RouteToHoleViaBorders(targetTransform, _borderWaypoints, MovableGoForwardCallback);
-                    }
-                    else if (arrow != null)
-                    {
-                        arrow.GoForward((a) => MovableGoForwardCallback(arrow));
-                    }
-                }
-                else
-                {
-                    Arrow other = null;
-                    if (_gameManager.MapManager.Arrows != null && _gameManager.MapManager.Arrows.ContainsKey(hitId))
-                    {
-                        other = _gameManager.MapManager.Arrows[hitId];
-                    }
-                    if (other != null)
-                    {
-                        ArrowHit(arrow, hitNode, other);
-                    }
-                }
-            }
-        }
-
-        /// <summary>
         /// Fallback click detection by distance
         /// </summary>
         private void CheckClickByDistance(Vector3 position)
@@ -468,65 +382,26 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                 if (snake.CheckMouseClick(position) && !snake.IsMoving)
                 {
                     _currentMovable = snake;
-                    _currentArrow = null;
                     return;
                 }
             }
-
-            // Check all arrows (legacy)
-            var allArrows = FindObjectsOfType<Arrow>();
-            foreach (var arr in allArrows)
-            {
-                if (arr.CheckMouseClick(position))
-                {
-                    _currentMovable = arr;
-                    _currentArrow = arr;
-                    return;
-                }
-            }
-        }
-
-        private void ArrowGoForwardCallback(Arrow arrow)
-        {
-            arrow.gameObject.SetActive(false);
-            OnArrowCleared?.Invoke(arrow);
-            _currentArrow = null;
-            _currentMovable = null;
         }
 
         private void MovableGoForwardCallback(IMovableSnake movable)
         {
             movable.gameObject.SetActive(false);
             
-            Arrow arrow = movable as Arrow;
-            if (arrow != null)
+            SnakeEntity snake = movable as SnakeEntity;
+            if (snake != null)
             {
-                OnArrowCleared?.Invoke(arrow);
+                OnSnakeCleared?.Invoke(snake);
             }
             
-            _currentArrow = null;
             _currentMovable = null;
-        }
-
-        private void ArrowHit(Arrow arrow, Vector2Int hitNode, Arrow other)
-        {
-            arrow.Error();
-            // Note: MapManager removed - arrow dots functionality removed
-            // If needed, can be re-implemented without MapManager dependency
-            arrow.GoForwardError(hitNode, other, () =>
-            {
-                float shakingStrength = 0.04f;
-                _camera.transform.DOShakePosition(0.4f,
-                    new Vector3(shakingStrength, shakingStrength));
-
-                OnArrowHit?.Invoke(arrow);
-                _currentArrow = null;
-            });
         }
 
         public void Clear()
         {
-            _currentArrow = null;
             _currentMovable = null;
             _holdTime = 0;
             _isHolding = false;

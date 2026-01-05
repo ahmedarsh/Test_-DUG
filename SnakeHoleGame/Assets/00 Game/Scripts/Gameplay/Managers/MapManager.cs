@@ -9,11 +9,7 @@ namespace SnakeHole
     {
         #region Serialize properties
 
-        [SerializeField] private Arrow _arrowPrefab;
-
         [SerializeField] private Dot _dotPrefab;
-
-        [SerializeField] private float _arrowMoveSpeed = 1;
 
         [SerializeField] private Transform _levelParent;
 
@@ -46,7 +42,6 @@ namespace SnakeHole
 
         #region Public properties
 
-        public Dictionary<int, Arrow> Arrows { get; private set; }
         public Dictionary<int, SnakeEntity> Snakes { get; private set; }
 
         #endregion
@@ -56,83 +51,7 @@ namespace SnakeHole
         private void Start()
         {
             _cam = Camera.main;
-
-            EventManager.GamePlay.OnArrowHighlight += GamePlay_OnArrowHighlight;
-            EventManager.GamePlay.OnArrowUnHighlight += GamePlay_OnArrowUnHighlight;
-
             _lineRendererHighlight.gameObject.SetActive(false);
-        }
-
-        #endregion
-
-        #region Event handlers
-
-
-        private void GamePlay_OnArrowUnHighlight(Arrow arrow)
-        {
-            HideHighlightLine(arrow);
-        }
-
-        private void GamePlay_OnArrowHighlight(Arrow arrow)
-        {
-            ShowHighlightLine(arrow);
-        }
-
-
-        private void ShowHighlightLine(Arrow arrow)
-        {
-            _lineRendererHighlight.gameObject.SetActive(true);
-
-            var head = _levelParent.TransformPoint(new Vector3(arrow.Head.x,arrow.Head.y));
-
-            Vector3 startPoint = Vector3.zero;
-            Vector3 endPoint = Vector3.zero;
-
-
-            switch (arrow.GoDirection)
-            {
-                case Arrow.Direction.Up:
-                case Arrow.Direction.Down:
-                    //vertical
-                    startPoint.x = head.x;
-                    endPoint.x = head.x;
-
-
-                    var topPoint = _cam.ScreenToWorldPoint(new Vector3(0,Screen.height));
-                    var bottomPoint = _cam.ScreenToWorldPoint(Vector3.zero);
-
-                    startPoint.y = topPoint.y;
-                    endPoint.y = bottomPoint.y;
-                    break;
-                case Arrow.Direction.Right:
-                case Arrow.Direction.Left:
-                    //horizontal
-                    var leftPoint = _cam.ScreenToWorldPoint(Vector3.zero);
-                    var rightPoint = _cam.ScreenToWorldPoint(new Vector3(Screen.width, 0));
-
-                    startPoint.x = leftPoint.x;
-                    endPoint.x = rightPoint.x;
-
-                    startPoint.y = head.y;
-                    endPoint.y = head.y;
-                    break;
-                default:
-                    break;
-            }
-
-
-
-            _lineRendererHighlight.positionCount = 2;
-
-
-            _lineRendererHighlight.SetPosition(0,startPoint);
-            _lineRendererHighlight.SetPosition(1,endPoint);
-        }
-
-        private void HideHighlightLine(Arrow arrow)
-        {
-            _lineRendererHighlight.gameObject.SetActive(false);
-
         }
 
         #endregion
@@ -158,9 +77,7 @@ namespace SnakeHole
         private IEnumerator _CreateArrows()
         {
             yield return null;
-            Arrows = new Dictionary<int,Arrow>();
             Snakes = new Dictionary<int, SnakeEntity>();
-            int outLength = Mathf.Max(_level.Data.Width, _level.Data.Height);
 
             int count = 0;
             foreach (var pair in _level.Data.Arrows)
@@ -169,33 +86,15 @@ namespace SnakeHole
                 var nodes = pair.Value;
                 if (nodes.Length > 1)
                 {
-                    if(isNewSystem)
+                    for (int i = 0; i < nodes.Length; i++)
                     {
-                        for (int i = 0; i < nodes.Length; i++)
-                        {
-                            var node = nodes[i];
-                            _map[node.y, node.x] = id;
-                        }
-
-                        SnakeEntity snake = Instantiate(_snakePrefab, parentTransform);
-                        snake.SetData(id, nodes, outNodeLength, colorId);
-                        Snakes.Add(id, snake);
+                        var node = nodes[i];
+                        _map[node.y, node.x] = id;
                     }
-                    else
-                    {
-                       var arrow = Instantiate(_arrowPrefab);
-                       arrow.transform.SetParent(_levelParent);
-                       arrow.SetSpeed(_arrowMoveSpeed);
 
-                       for (int i = 0; i < nodes.Length; i++)
-                       {
-                           var node = nodes[i];
-                           _map[node.y, node.x] = id;
-                       }
-
-                       arrow.SetData(id, nodes, outLength + 5 + nodes.Length);
-                       Arrows.Add(id, arrow);
-                    }
+                    SnakeEntity snake = Instantiate(_snakePrefab, parentTransform);
+                    snake.SetData(id, nodes, outNodeLength, colorId);
+                    Snakes.Add(id, snake);
 
                     count++;
                 }
@@ -219,37 +118,37 @@ namespace SnakeHole
         {
             yield return null;
             int count = 0;
-            foreach (var pair in Arrows)
+            if (Snakes != null)
             {
-                foreach (var node in pair.Value.Nodes)
+                foreach (var pair in Snakes)
                 {
-                    var dot = Instantiate(_dotPrefab, _levelParent);
-                    dot.transform.localPosition = new Vector3(node.x, node.y);
-                    dot.gameObject.SetActive(false);
+                    if (pair.Value?.Nodes != null)
+                    {
+                        foreach (var node in pair.Value.Nodes)
+                        {
+                            var dot = Instantiate(_dotPrefab, _levelParent);
+                            dot.transform.localPosition = new Vector3(node.x, node.y);
+                            dot.gameObject.SetActive(false);
 
-                    _dots[node.y,node.x] = dot;
+                            _dots[node.y, node.x] = dot;
 
-                    count++;
-                }
+                            count++;
+                        }
+                    }
 
-                if (count % 20 == 0)
-                {
-                    yield return null;
+                    if (count % 20 == 0)
+                    {
+                        yield return null;
+                    }
                 }
             }
         }
 
         /// <summary>
-        /// Checks if a movable snake can move (works with both Arrow and SnakeEntity)
+        /// Checks if a movable snake can move
         /// </summary>
         public bool MovableCanGo(IMovableSnake movable, out int hitId, out Vector2Int hitNode)
         {
-            Arrow arrow = movable as Arrow;
-            if (arrow != null)
-            {
-                return ArrowCanGo(arrow, out hitId, out hitNode);
-            }
-
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
@@ -261,64 +160,6 @@ namespace SnakeHole
             return false;
         }
 
-        public bool ArrowCanGo(Arrow arrow,out int hitId,out Vector2Int hitNode)
-        {
-            var head = arrow.Head;
-            switch (arrow.GoDirection)
-            {
-                case SnakeHole.Direction.Up:
-                    for (int y = head.y+1; y < _level.Data.Height; y++)
-                    {
-                        if (_map[y, head.x] != 0)
-                        {
-                            hitId = _map[y, head.x];
-                            hitNode = new Vector2Int(head.x, y);
-                            return false;
-                        }
-                    }
-                    break;
-                case SnakeHole.Direction.Right:
-                    for (int x = head.x+1; x <_level.Data.Width; x++)
-                    {
-                        if (_map[head.y, x] != 0)
-                        {
-                            hitId = _map[head.y,x];
-                            hitNode = new Vector2Int(x, head.y);
-                            return false;
-                        }
-                    }
-                    break;
-                case SnakeHole.Direction.Down:
-                    for (int y = head.y-1; y >=0; y--)
-                    {
-                        if (_map[y, head.x] != 0)
-                        {
-                            hitId = _map[y, head.x];
-                            hitNode = new Vector2Int(head.x, y);
-                            return false;
-                        }
-                    }
-                    break;
-                case SnakeHole.Direction.Left:
-                    for (int x = head.x-1; x >= 0; x--)
-                    {
-                        if (_map[head.y, x] != 0)
-                        {
-                            hitId = _map[head.y,x];
-                            hitNode = new Vector2Int(x, head.y);
-                            return false;
-                        }
-                    }
-                    break;
-                default:
-                    break;
-            }
-
-            hitId = 0;
-            hitNode = new Vector2Int(-1, -1);
-            return true;
-        }
-
         /// <summary>
         /// Checks if a snake can move (same logic as Arrow)
         /// </summary>
@@ -327,7 +168,7 @@ namespace SnakeHole
             var head = snake.Head;
             switch (snake.FacingDirection)
             {
-                case Arrow.Direction.Up:
+                case Direction.Up:
                     for (int y = head.y + 1; y < _level.Data.Height; y++)
                     {
                         if (_map[y, head.x] != 0)
@@ -338,7 +179,7 @@ namespace SnakeHole
                         }
                     }
                     break;
-                case Arrow.Direction.Right:
+                case Direction.Right:
                     for (int x = head.x + 1; x < _level.Data.Width; x++)
                     {
                         if (_map[head.y, x] != 0)
@@ -349,7 +190,7 @@ namespace SnakeHole
                         }
                     }
                     break;
-                case Arrow.Direction.Down:
+                case Direction.Down:
                     for (int y = head.y - 1; y >= 0; y--)
                     {
                         if (_map[y, head.x] != 0)
@@ -360,7 +201,7 @@ namespace SnakeHole
                         }
                     }
                     break;
-                case Arrow.Direction.Left:
+                case Direction.Left:
                     for (int x = head.x - 1; x >= 0; x--)
                     {
                         if (_map[head.y, x] != 0)
@@ -378,17 +219,6 @@ namespace SnakeHole
             return true;
         }
 
-        public void RemoveArrow(Arrow arrow)
-        {
-            if (Arrows != null && Arrows.ContainsKey(arrow.ID))
-            {
-                foreach (var node in arrow.Nodes)
-                {
-                    _map[node.y, node.x] = 0;
-                }
-                Arrows.Remove(arrow.ID);
-            }
-        }
 
         /// <summary>
         /// Removes a snake from the map (new system)
@@ -411,13 +241,6 @@ namespace SnakeHole
         /// </summary>
         public void RemoveMovable(IMovableSnake movable)
         {
-            Arrow arrow = movable as Arrow;
-            if (arrow != null)
-            {
-                RemoveArrow(arrow);
-                return;
-            }
-
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
@@ -425,45 +248,6 @@ namespace SnakeHole
             }
         }
 
-        public bool CheckClickArrow(Vector3 position, out Arrow arrow)
-        {
-            arrow = null;
-            var localPos = _levelParent.InverseTransformPoint(position);
-
-            int x = Mathf.RoundToInt(localPos.x);
-            int y = Mathf.RoundToInt(localPos.y);
-            
-            if (IsInsideNode(x, y))
-            {
-                int id = _map[y, x];
-                if (id != 0)
-                {
-                    // Check Arrows first (old system)
-                    if (Arrows != null && Arrows.ContainsKey(id))
-                {
-                    var tmpArrow = Arrows[id];
-                    if (!tmpArrow.IsMoving && tmpArrow.CheckMouseClick(localPos))
-                    {
-                        arrow = tmpArrow;
-                            return true;
-                        }
-                    }
-                    // Check Snakes (new system)
-                    else if (Snakes != null && Snakes.ContainsKey(id))
-                    {
-                        var snake = Snakes[id];
-                        if (!snake.IsMoving && snake.CheckMouseClick(position))
-                        {
-                            // Convert SnakeEntity to Arrow for compatibility
-                            // We'll need to update GamePlay to handle this better
-                            // For now, return null and let CheckClickSnake handle it
-                            return false;
-                        }
-                    }
-                }
-            }
-            return false;
-        }
 
         /// <summary>
         /// Checks for snake clicks (new system)
@@ -499,14 +283,6 @@ namespace SnakeHole
         {
             movable = null;
             
-            // Try Arrow first
-            Arrow arrow;
-            if (CheckClickArrow(position, out arrow))
-            {
-                movable = arrow;
-                return true;
-            }
-            
             // Try Snake
             SnakeEntity snake;
             if (CheckClickSnake(position, out snake))
@@ -533,9 +309,8 @@ namespace SnakeHole
 
         public bool IsLevelCleared()
         {
-            int arrowCount = Arrows != null ? Arrows.Count : 0;
             int snakeCount = Snakes != null ? Snakes.Count : 0;
-            return arrowCount == 0 && snakeCount == 0;
+            return snakeCount == 0;
         }
 
         /// <summary>
@@ -622,21 +397,6 @@ namespace SnakeHole
             }
         }
 
-        public void ShowArrowDots(Arrow arrow)
-        {
-            foreach (var node in arrow.Nodes)
-            {
-                _dots[node.y,node.x].Show();
-            }
-        }
-
-        public void HideArrowDots(Arrow arrow)
-        {
-            foreach (var node in arrow.Nodes)
-            {
-                _dots[node.y, node.x].Hide();
-            }
-        }
 
         /// <summary>
         /// Shows dots for a snake (new system)
@@ -679,13 +439,6 @@ namespace SnakeHole
         /// </summary>
         public void ShowMovableDots(IMovableSnake movable)
         {
-            Arrow arrow = movable as Arrow;
-            if (arrow != null)
-            {
-                ShowArrowDots(arrow);
-                return;
-            }
-
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
@@ -698,13 +451,6 @@ namespace SnakeHole
         /// </summary>
         public void HideMovableDots(IMovableSnake movable)
         {
-            Arrow arrow = movable as Arrow;
-            if (arrow != null)
-            {
-                HideArrowDots(arrow);
-                return;
-            }
-
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
@@ -754,67 +500,73 @@ namespace SnakeHole
             }
         }
 
-        public void FindHint(Action<Arrow> callback)
+        public void FindHint(Action<SnakeEntity> callback)
         {
-            Arrow hintArrow = null;
-            foreach (var pair in Arrows)
+            SnakeEntity hintSnake = null;
+            if (Snakes != null)
             {
-                var arrow = pair.Value;
-                var head = arrow.Head;
-                bool isValid = true;
-                switch (arrow.GoDirection)
+                foreach (var pair in Snakes)
                 {
-                    case Arrow.Direction.Up:
-                        for (int y = head.y+1; y < _level.Data.Height; y++)
-                        {
-                            if (_map[y, head.x] != 0)
-                            {
-                                isValid = false;
-                                break;
-                            }
-                        }
-                        break;
-                    case Arrow.Direction.Right:
-                        for (int x = head.x + 1; x < _level.Data.Width; x++)
-                        {
-                            if (_map[head.y, x] != 0)
-                            {
-                                isValid = false;
-                                break;
-                            }
-                        }
-                        break;
-                    case Arrow.Direction.Down:
-                        for (int y = head.y -1; y > -1; y--)
-                        {
-                            if (_map[y, head.x] != 0)
-                            {
-                                isValid = false;
-                                break;
-                            }
-                        }
-                        break;
-                    case Arrow.Direction.Left:
-                        for (int x = head.x - 1; x > -1; x--)
-                        {
-                            if (_map[head.y, x] != 0)
-                            {
-                                isValid = false;
-                                break;
-                            }
-                        }
-                        break;
-                    default:
-                        break;
-                }
+                    var snake = pair.Value;
+                    if (snake == null || snake.Nodes == null || snake.Nodes.Length == 0)
+                        continue;
 
-                if (isValid)
-                {
-                    hintArrow = arrow;
-                    break;
+                    var head = snake.Head;
+                    bool isValid = true;
+                    switch (snake.FacingDirection)
+                    {
+                        case Direction.Up:
+                            for (int y = head.y + 1; y < _level.Data.Height; y++)
+                            {
+                                if (_map[y, head.x] != 0)
+                                {
+                                    isValid = false;
+                                    break;
+                                }
+                            }
+                            break;
+                        case Direction.Right:
+                            for (int x = head.x + 1; x < _level.Data.Width; x++)
+                            {
+                                if (_map[head.y, x] != 0)
+                                {
+                                    isValid = false;
+                                    break;
+                                }
+                            }
+                            break;
+                        case Direction.Down:
+                            for (int y = head.y - 1; y > -1; y--)
+                            {
+                                if (_map[y, head.x] != 0)
+                                {
+                                    isValid = false;
+                                    break;
+                                }
+                            }
+                            break;
+                        case Direction.Left:
+                            for (int x = head.x - 1; x > -1; x--)
+                            {
+                                if (_map[head.y, x] != 0)
+                                {
+                                    isValid = false;
+                                    break;
+                                }
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+
+                    if (isValid)
+                    {
+                        hintSnake = snake;
+                        break;
+                    }
                 }
             }
-            callback?.Invoke(hintArrow);
+            callback?.Invoke(hintSnake);
         }
     }
 }
