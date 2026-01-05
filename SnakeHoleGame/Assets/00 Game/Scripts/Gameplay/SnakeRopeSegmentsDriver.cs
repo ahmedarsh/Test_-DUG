@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Syncs spawned snake segment transforms to SnakeRope node positions

@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Validates level data and shows counts per color

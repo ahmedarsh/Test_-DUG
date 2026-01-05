@@ -1,7 +1,7 @@
 using System.IO;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Handles JSON export and import of level data

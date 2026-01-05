@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Manages 5 storage slots: first 3 open by default, last 2 locked (ad-unlockable)

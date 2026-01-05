@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     [CreateAssetMenu(menuName = "ArrowPuzzle/Snake Color Proportion Config", fileName = "SnakeColorProportionConfig")]
     public class SnakeColorProportionConfig : ScriptableObject

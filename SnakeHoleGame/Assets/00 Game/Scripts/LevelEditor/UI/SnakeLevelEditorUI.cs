@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Main UI controller for level editor

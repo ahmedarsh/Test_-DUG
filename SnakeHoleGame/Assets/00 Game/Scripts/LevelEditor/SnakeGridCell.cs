@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Represents a single grid cell with placement capabilities

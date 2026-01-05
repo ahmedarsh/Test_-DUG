@@ -7,7 +7,7 @@ using Dreamteck.Splines;
 using Shapes;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class Arrow : MonoBehaviour, IMovableSnake
     {

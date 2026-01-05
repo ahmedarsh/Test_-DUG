@@ -5,7 +5,7 @@ using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class EventManagerTool
     {

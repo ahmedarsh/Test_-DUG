@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     [Serializable]
     public enum SegmentType { None, Head, Body, Tail, Wall }

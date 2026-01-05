@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     [RequireComponent(typeof(GamePlay))]
     public class GameManager : MonoBehaviour

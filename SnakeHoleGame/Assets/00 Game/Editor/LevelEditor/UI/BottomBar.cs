@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public class BottomBar : VisualElement
     {

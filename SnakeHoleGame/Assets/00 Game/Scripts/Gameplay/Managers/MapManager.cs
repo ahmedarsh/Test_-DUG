@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class MapManager : MonoBehaviour
     {
@@ -266,7 +266,7 @@ namespace ArrowsPuzzle
             var head = arrow.Head;
             switch (arrow.GoDirection)
             {
-                case ArrowsPuzzle.Arrow.Direction.Up:
+                case SnakeHole.Direction.Up:
                     for (int y = head.y+1; y < _level.Data.Height; y++)
                     {
                         if (_map[y, head.x] != 0)
@@ -277,7 +277,7 @@ namespace ArrowsPuzzle
                         }
                     }
                     break;
-                case ArrowsPuzzle.Arrow.Direction.Right:
+                case SnakeHole.Direction.Right:
                     for (int x = head.x+1; x <_level.Data.Width; x++)
                     {
                         if (_map[head.y, x] != 0)
@@ -288,7 +288,7 @@ namespace ArrowsPuzzle
                         }
                     }
                     break;
-                case ArrowsPuzzle.Arrow.Direction.Down:
+                case SnakeHole.Direction.Down:
                     for (int y = head.y-1; y >=0; y--)
                     {
                         if (_map[y, head.x] != 0)
@@ -299,7 +299,7 @@ namespace ArrowsPuzzle
                         }
                     }
                     break;
-                case ArrowsPuzzle.Arrow.Direction.Left:
+                case SnakeHole.Direction.Left:
                     for (int x = head.x-1; x >= 0; x--)
                     {
                         if (_map[head.y, x] != 0)

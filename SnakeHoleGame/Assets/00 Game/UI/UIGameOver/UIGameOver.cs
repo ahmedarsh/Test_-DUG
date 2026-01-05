@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class UIGameOver : UIBasePanel
     {

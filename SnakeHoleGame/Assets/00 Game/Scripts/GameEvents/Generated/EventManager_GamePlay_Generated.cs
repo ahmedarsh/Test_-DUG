@@ -1,9 +1,9 @@
 //Generated code: EventManager_GamePlay_Generated.cs
 //Date: 11/14/2025 9:38:26 AM
-using ArrowsPuzzle;
+using SnakeHole;
 using System;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public partial class EventManager
     {

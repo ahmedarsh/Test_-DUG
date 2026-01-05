@@ -2,7 +2,7 @@
 //Date: 11/12/2025 9:55:57 AM
 using System;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public partial class EventManager
     {

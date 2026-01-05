@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// UI component for displaying and selecting a hole slot

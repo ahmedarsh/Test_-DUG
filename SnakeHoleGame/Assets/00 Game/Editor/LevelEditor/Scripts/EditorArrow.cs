@@ -5,7 +5,7 @@ using DVLib.Graphics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public class EditorArrow
     {

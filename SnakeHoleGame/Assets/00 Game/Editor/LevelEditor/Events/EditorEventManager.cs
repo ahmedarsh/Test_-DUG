@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public partial class EditorEventManager
     {

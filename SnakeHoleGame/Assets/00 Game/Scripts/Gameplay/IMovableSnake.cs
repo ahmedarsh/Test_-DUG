@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Interface for objects that can be moved to holes/storage (Arrow or SnakeEntity)

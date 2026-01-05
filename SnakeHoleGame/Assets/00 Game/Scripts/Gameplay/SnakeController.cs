@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class SnakeController : MonoBehaviour
     {

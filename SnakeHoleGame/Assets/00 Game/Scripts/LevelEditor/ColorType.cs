@@ -1,4 +1,4 @@
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Color type enum for snake/hole colors

@@ -4,7 +4,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public class Utils
     {

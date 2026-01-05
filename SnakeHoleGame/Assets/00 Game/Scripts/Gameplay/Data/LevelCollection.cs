@@ -5,7 +5,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     [CreateAssetMenu(fileName = "LevelCollection",menuName = "ArrowPuzzle/Data/Create Level Collection")]
     public class LevelCollection : ScriptableObject

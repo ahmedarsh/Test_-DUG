@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Manages border waypoint positions for arrow routing

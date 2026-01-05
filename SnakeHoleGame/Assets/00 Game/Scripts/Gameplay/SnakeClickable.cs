@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Component that makes a snake clickable via raycast

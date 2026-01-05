@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using MyExtension.Attributes;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     [EventManagerAutoGen]
     public partial class EventManager

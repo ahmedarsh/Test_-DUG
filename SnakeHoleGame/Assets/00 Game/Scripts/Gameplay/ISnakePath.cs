@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Interface for path evaluation used by SnakeController

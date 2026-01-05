@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using MyExtension.Attributes;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public partial class EventManager
     {

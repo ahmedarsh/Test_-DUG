@@ -1,4 +1,4 @@
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class Values
     {

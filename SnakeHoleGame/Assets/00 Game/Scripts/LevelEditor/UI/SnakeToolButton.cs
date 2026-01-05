@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// UI button for selecting placement tools (Head, Body, Tail, Wall, Eraser)

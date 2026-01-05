@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class CameraManager : MonoBehaviour
     {

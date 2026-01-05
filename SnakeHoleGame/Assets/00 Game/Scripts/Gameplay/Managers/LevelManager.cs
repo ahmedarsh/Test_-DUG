@@ -4,7 +4,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public class LevelManager : MonoBehaviour
     {

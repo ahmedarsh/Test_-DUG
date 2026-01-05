@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Orchestrates the upper part: manages snake entry into holes and storage
@@ -78,6 +78,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Registers a snake that has been removed from the map and determines its target (hole or storage)
         /// Returns the target transform for border movement, or null if going to storage
+        /// Implements FIFO queue: snakes are processed in order of arrival
         /// </summary>
         public Transform RegisterRemovedSnakeAndGetTarget(IMovableSnake snake)
         {
@@ -86,32 +87,48 @@ namespace ArrowsPuzzle
 
             int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
-            // Check if there's a matching hole available
-            if (_holesManager.TryReserveTopHole(colorIndex, out Hole reservedHole))
+            // CRITICAL: Check for matching hole in FIRST ROW only (GetTopHoleByColor returns first row hole)
+            Hole reservedHole = null;
+            bool hasMatchingHole = _holesManager.TryReserveTopHole(colorIndex, out reservedHole);
+            
+            // Check if storage is available (only if no matching hole)
+            bool hasStorageSpace = !hasMatchingHole && _storageManager.FreeSlotsCount > 0;
+            
+            // If no matching hole AND no storage space, check for failure
+            if (!hasMatchingHole && !hasStorageSpace)
             {
-                // Found matching hole - return hole transform for border movement
-                _removedSnakesQueue.Enqueue(snake);
-                
-                // Start processing if not already processing
-                if (!_isProcessing)
+                // Check if locked slots remain
+                if (_storageManager.LockedSlotsRemaining > 0)
                 {
-                    ProcessQueue();
+                    // Show failure guide with finger animation on ad slot
+                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
                 }
-                
+                else
+                {
+                    // All slots full - game over
+                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                }
+                return null; // No target - failure
+            }
+            
+            // Add to queue (FIFO - first come, first served)
+            _removedSnakesQueue.Enqueue(snake);
+            
+            // Start processing if not already processing
+            if (!_isProcessing)
+            {
+                ProcessQueue();
+            }
+            
+            // Return target transform
+            if (hasMatchingHole && reservedHole != null)
+            {
+                // Found matching first-row hole - return hole transform for border movement
                 return reservedHole.transform;
             }
             else
             {
-                // No matching hole - will go to storage
-                _removedSnakesQueue.Enqueue(snake);
-                
-                // Start processing if not already processing
-                if (!_isProcessing)
-                {
-                    ProcessQueue();
-                }
-                
-                // Return storage position (first available slot or null for direct storage)
+                // Will go to storage - return storage position
                 return GetStorageTargetTransform();
             }
         }
@@ -225,30 +242,74 @@ namespace ArrowsPuzzle
 
             int colorId = nextSnake.ColorId;
             
-            // Try to find matching top-row hole
-            // Note: Hole should already be reserved from RegisterRemovedSnakeAndGetTarget
-            // But we check again in case something changed
+            // CRITICAL: Check for matching hole in FIRST ROW only
+            // GetTopHoleByColor returns the top hole (first row, row 0) in any column
             Hole reservedHole = _holesManager.GetTopHoleByColor(colorId);
+            
+            // Check if hole is available and reserved (should be reserved from RegisterRemovedSnakeAndGetTarget)
+            // GetTopHoleByColor already returns first-row holes, so RowIndex should be 0
             if (reservedHole != null && reservedHole.IsReserved)
             {
-                // Found reserved hole - enter it (arrow should already be at hole position from border movement)
+                // Found matching first-row hole - enter it
+                // Snake should already be at hole position from border movement
                 EnterHole(nextSnake, reservedHole);
             }
             else
             {
-                // No hole available - go to storage
-                ProcessStorageForSnake(nextSnake);
+                // No matching hole in first row - go to storage
+                // Check if storage is available
+                if (_storageManager.FreeSlotsCount > 0)
+                {
+                    ProcessStorageForSnake(nextSnake);
+                }
+                else
+                {
+                    // No storage available - failure
+                    // Check if locked slots remain for failure guide
+                    if (_storageManager.LockedSlotsRemaining > 0)
+                    {
+                        // Show failure guide with finger animation on ad slot
+                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    }
+                    else
+                    {
+                        // All slots full and no more to unlock - show failure popup
+                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    }
+                    _isProcessing = false;
+                }
             }
         }
 
         /// <summary>
         /// Processes storage for a snake
+        /// Handles both Arrow and SnakeEntity
         /// </summary>
         private void ProcessStorageForSnake(IMovableSnake nextSnake)
         {
             int colorId = nextSnake.ColorId;
             
-            // Try to store (convert to Arrow if needed)
+            // Check if storage is available
+            if (_storageManager.FreeSlotsCount == 0)
+            {
+                // Storage full - check if locked slots remain
+                if (_storageManager.LockedSlotsRemaining > 0)
+                {
+                    // Show failure guide with finger animation on ad slot
+                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                }
+                else
+                {
+                    // All slots full and no more to unlock - game over
+                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                }
+                
+                // Mark processing as done (failure handled)
+                _isProcessing = false;
+                return;
+            }
+
+            // Try to store Arrow
             Arrow arrowSnake = nextSnake as Arrow;
             if (arrowSnake != null && _storageManager.TryStore(arrowSnake))
             {
@@ -256,26 +317,49 @@ namespace ArrowsPuzzle
                 EventManager.GamePlay.OnSnakeStoredEvent(colorId, GetSnakeStorageIndex(arrowSnake));
                 
                 // After storing, check if any stored snake (including this one) can now enter a hole
-                // This handles the case where a newly stored snake matches a hole
                 CheckStoredSnakesAfterStore();
+                return;
             }
-            else
+
+            // Try to store SnakeEntity
+            SnakeEntity snakeEntity = nextSnake as SnakeEntity;
+            if (snakeEntity != null)
             {
-                // Storage failed - check if locked slots remain
-                if (_storageManager.LockedSlotsRemaining > 0)
+                // Get storage target position
+                Transform storageTarget = GetStorageTargetTransform();
+                if (storageTarget != null && _borderWaypoints != null)
                 {
-                    // Suggest unlocking storage slot
-                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    // Route snake to storage via borders
+                    snakeEntity.RouteToStorage(_borderWaypoints, storageTarget, (storedSnake) =>
+                    {
+                        // Snake reached storage - mark as stored (for now, just deactivate)
+                        // TODO: Add proper storage slot management for SnakeEntity
+                        // For now, we'll use a simplified approach
+                        storedSnake.gameObject.SetActive(false);
+                        EventManager.GamePlay.OnSnakeStoredEvent(colorId, -1);
+                        
+                        // Check if stored snakes can now enter holes
+                        CheckStoredSnakesAfterStore();
+                    });
                 }
                 else
                 {
-                    // All slots full - game over
-                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    // No storage target - failure
+                    if (_storageManager.LockedSlotsRemaining > 0)
+                    {
+                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    }
+                    else
+                    {
+                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    }
+                    _isProcessing = false;
                 }
-                
-                // Mark processing as done (failure handled)
-                _isProcessing = false;
+                return;
             }
+
+            // Unknown type - mark as done
+            _isProcessing = false;
         }
 
         /// <summary>
@@ -324,6 +408,7 @@ namespace ArrowsPuzzle
         /// <summary>
         /// Makes a snake enter a hole with animation
         /// Snake should already be at hole position from border movement
+        /// Supports both Arrow and SnakeEntity with full visual effects
         /// </summary>
         private void EnterHole(IMovableSnake snake, Hole hole)
         {
@@ -336,36 +421,49 @@ namespace ArrowsPuzzle
 
             int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
-            // Convert to Arrow if needed (Hole.EnterHole currently expects Arrow)
+            // Handle Arrow
             Arrow arrow = snake as Arrow;
             if (arrow != null)
             {
-            // Arrow should already be at hole position from border movement
-            // Just trigger the hole entry animation
-            hole.EnterHole(arrow, () =>
-            {
-                // Hole entry complete - consume the hole (this shifts the column)
-                _holesManager.ConsumeReservedHole(hole);
-                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
-                
-                // Mark processing as done for this entry
-                _isProcessing = false;
-                
-                // Continue processing queue (will check stored snakes first, then next removed snake)
-                ProcessQueue();
-            });
+                // Arrow should already be at hole position from border movement
+                hole.EnterHole(arrow, () =>
+                {
+                    OnHoleEntryComplete(hole, colorIndex);
+                });
+                return;
             }
-            else
+
+            // Handle SnakeEntity
+            SnakeEntity snakeEntity = snake as SnakeEntity;
+            if (snakeEntity != null)
             {
-                // For SnakeEntity, we need to handle entry differently
-                // For now, deactivate and complete (can be enhanced later)
-                snake.gameObject.SetActive(false);
-                _holesManager.ConsumeReservedHole(hole);
-                EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
-                
-                _isProcessing = false;
-                ProcessQueue();
+                hole.EnterHole(snakeEntity, () =>
+                {
+                    OnHoleEntryComplete(hole, colorIndex);
+                });
+                return;
             }
+
+            // Fallback for unknown types
+            Debug.LogWarning($"SnakeHoleCoordinator.EnterHole: Unknown snake type: {snake.GetType()}");
+            snake.gameObject.SetActive(false);
+            OnHoleEntryComplete(hole, colorIndex);
+        }
+
+        /// <summary>
+        /// Called when hole entry animation completes
+        /// </summary>
+        private void OnHoleEntryComplete(Hole hole, int colorIndex)
+        {
+            // Hole entry complete - consume the hole (this shifts the column)
+            _holesManager.ConsumeReservedHole(hole);
+            EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
+            
+            // Mark processing as done for this entry
+            _isProcessing = false;
+            
+            // Continue processing queue (will check stored snakes first, then next removed snake)
+            ProcessQueue();
         }
 
         /// <summary>

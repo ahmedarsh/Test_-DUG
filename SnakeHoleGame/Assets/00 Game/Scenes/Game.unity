@@ -1904,6 +1904,9 @@ MonoBehaviour:
   _enterAnimationDuration: 0.5
   _enterScaleAmount: 1.2
   _enterRotationAmount: 360
+  _particlePrefab: {fileID: 0}
+  _animator: {fileID: 0}
+  _entryAnimationTrigger: Enter
 --- !u!114 &1226911234
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1919,6 +1922,9 @@ MonoBehaviour:
   _enterAnimationDuration: 0.5
   _enterScaleAmount: 1.2
   _enterRotationAmount: 360
+  _particlePrefab: {fileID: 0}
+  _animator: {fileID: 0}
+  _entryAnimationTrigger: Enter
 --- !u!1 &1278404885 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4619981709087371667, guid: e78cb53195ade804c915a161f3dcbe56, type: 3}
@@ -3873,23 +3879,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.70710653
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0
+      value: 0.70710707
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: 5085919715261093971, guid: 0c2e8c407ef70470da79f1b71ca08fcb, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y

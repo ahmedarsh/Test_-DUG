@@ -9,7 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public enum NodeProcessType
     {

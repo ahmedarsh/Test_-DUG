@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// Manages 3 columns of holes, handles top-row availability and column shifting
@@ -274,24 +276,8 @@ namespace ArrowsPuzzle
                 // Remove hole from list
                 column[rowIndex] = null;
                 
-                // Shift column: move all holes above down by one row
-                for (int i = rowIndex + 1; i < column.Count; i++)
-                {
-                    if (column[i] != null)
-                    {
-                        column[i - 1] = column[i];
-                        column[i] = null;
-                        // Update row index
-                        column[i - 1].RowIndex = i - 1;
-                        
-                        // Animate shift down (optional - simple move)
-                        if (column[i - 1].gameObject.activeSelf)
-                        {
-                            Vector3 currentPos = column[i - 1].transform.localPosition;
-                            column[i - 1].transform.localPosition = new Vector3(currentPos.x, currentPos.y - 1, currentPos.z);
-                        }
-                    }
-                }
+                // Shift column: move all holes above down by one row with smooth animation
+                StartCoroutine(ShiftColumnDown(column, rowIndex));
 
                 // Clean up null entries at the end
                 while (column.Count > 0 && column[column.Count - 1] == null)
@@ -301,6 +287,70 @@ namespace ArrowsPuzzle
             }
 
             _reservedHoles.Remove(hole);
+        }
+
+        /// <summary>
+        /// Smoothly animates holes sliding down in a column after a hole is consumed
+        /// </summary>
+        private IEnumerator ShiftColumnDown(List<Hole> column, int removedRowIndex)
+        {
+            // Calculate the distance to slide (one row height)
+            // Assuming holes are spaced vertically - adjust based on your layout
+            float slideDistance = 1f; // Adjust based on your hole spacing
+            
+            // Collect all holes that need to slide
+            List<Hole> holesToSlide = new List<Hole>();
+            List<Vector3> targetPositions = new List<Vector3>();
+            
+            for (int i = removedRowIndex + 1; i < column.Count; i++)
+            {
+                if (column[i] != null && column[i].gameObject.activeSelf)
+                {
+                    holesToSlide.Add(column[i]);
+                    Vector3 currentPos = column[i].transform.localPosition;
+                    targetPositions.Add(new Vector3(currentPos.x, currentPos.y - slideDistance, currentPos.z));
+                }
+            }
+
+            // Animate all holes sliding down simultaneously
+            if (holesToSlide.Count > 0)
+            {
+                float slideDuration = 0.3f; // Animation duration
+                List<Tween> tweens = new List<Tween>();
+                
+                for (int i = 0; i < holesToSlide.Count; i++)
+                {
+                    Hole hole = holesToSlide[i];
+                    Vector3 targetPos = targetPositions[i];
+                    
+                    // Update row index immediately
+                    hole.RowIndex = removedRowIndex + i;
+                    
+                    // Animate position
+                    Tween tween = hole.transform.DOLocalMove(targetPos, slideDuration)
+                        .SetEase(Ease.OutQuad);
+                    tweens.Add(tween);
+                }
+
+                // Wait for all animations to complete
+                yield return new WaitForSeconds(slideDuration);
+            }
+
+            // Update column structure after animation
+            for (int i = removedRowIndex + 1; i < column.Count; i++)
+            {
+                if (column[i] != null)
+                {
+                    column[i - 1] = column[i];
+                    column[i] = null;
+                }
+            }
+
+            // Clean up null entries at the end
+            while (column.Count > 0 && column[column.Count - 1] == null)
+            {
+                column.RemoveAt(column.Count - 1);
+            }
         }
 
         /// <summary>

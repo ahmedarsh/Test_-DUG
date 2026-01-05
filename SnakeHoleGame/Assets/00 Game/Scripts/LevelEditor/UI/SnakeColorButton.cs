@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     /// <summary>
     /// UI button for selecting colors from color library

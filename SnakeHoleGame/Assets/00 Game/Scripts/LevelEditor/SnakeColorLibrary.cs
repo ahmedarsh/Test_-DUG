@@ -4,7 +4,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.Serialization;
 
-namespace ArrowsPuzzle
+namespace SnakeHole
 {
     public enum ConfigurationType
     {

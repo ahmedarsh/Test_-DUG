@@ -5,7 +5,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace ArrowsPuzzle.Editor
+namespace SnakeHole.Editor
 {
     public class EditorLevelData
     {
