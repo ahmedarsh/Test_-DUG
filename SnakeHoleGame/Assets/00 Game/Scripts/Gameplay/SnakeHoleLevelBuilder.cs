@@ -143,6 +143,13 @@ namespace ArrowsPuzzle
                 yield break;
             }
 
+            // CRITICAL: Initialize exit checker EARLY (before spawning) so registrations persist
+            var gamePlay = FindObjectOfType<GamePlay>();
+            if (gamePlay != null)
+            {
+                gamePlay.InitializeExitChecker(levelData.rows, levelData.cols);
+            }
+
             // Initialize occupancy map
             _occupancyMap = new int[levelData.rows, levelData.cols];
 
@@ -162,8 +169,8 @@ namespace ArrowsPuzzle
                 yield break;
             }
 
-            // Spawn snakes
-            yield return StartCoroutine(SpawnGameplaySnakes(levelData, gridOrigin));
+            // Spawn snakes (pass gamePlay so snakes can be registered)
+            yield return StartCoroutine(SpawnGameplaySnakes(levelData, gridOrigin, gamePlay));
 
             // Initialize holes from JSON data (not auto-generate)
             if (_holesManager != null && levelData.holes != null && levelData.holes.Count > 0)
@@ -177,11 +184,22 @@ namespace ArrowsPuzzle
                 // Storage is already initialized, just ensure it's reset
             }
 
-            // Initialize GamePlay exit checker with grid dimensions
-            var gamePlay = FindObjectOfType<GamePlay>();
-            if (gamePlay != null)
+            // Debug: Log registration summary
+            if (gamePlay != null && _spawnedSnakes != null)
             {
-                gamePlay.InitializeExitChecker(levelData.rows, levelData.cols);
+                int totalRegisteredCells = 0;
+                foreach (var snake in _spawnedSnakes)
+                {
+                    if (snake != null)
+                    {
+                        var cells = snake.GetGameplayCells();
+                        if (cells != null)
+                        {
+                            totalRegisteredCells += cells.Count;
+                        }
+                    }
+                }
+                Debug.Log($"[SnakeHoleLevelBuilder] Level build complete: {_spawnedSnakes.Count} snakes registered with {totalRegisteredCells} total cells");
             }
 
             onComplete?.Invoke();
@@ -390,7 +408,7 @@ namespace ArrowsPuzzle
         /// CRITICAL: cells[0] = tail, cells[last] = head
         /// Head direction = headCell - previousCell
         /// </summary>
-        private IEnumerator SpawnGameplaySnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        private IEnumerator SpawnGameplaySnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin, GamePlay gamePlay)
         {
             if (_snakeHeadPrefab == null || _snakeTailPrefab == null)
             {
@@ -562,11 +580,11 @@ namespace ArrowsPuzzle
 
                 _spawnedSnakes.Add(snakeEntity);
 
-                // Register snake with GamePlay exit checker
-                var gamePlay = FindObjectOfType<GamePlay>();
-                if (gamePlay != null)
+                // CRITICAL: Register snake with GamePlay exit checker immediately after spawning
+                // Use GridPosGameplay directly from snakeData.cells (already in correct format)
+                if (gamePlay != null && snakeData.cells != null)
                 {
-                    // Use GridPosGameplay directly from snakeData.cells
+                    // snakeData.cells is already List<GridPosGameplay>, use it directly
                     gamePlay.RegisterSnake(snakeEntity, snakeData.cells);
                 }
 

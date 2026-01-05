@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
 namespace ArrowsPuzzle
@@ -30,6 +31,7 @@ namespace ArrowsPuzzle
         private bool _isMoving = false;
         private Action _onCompleteCallback;
         private Coroutine _moveCoroutine;
+        private Tween _bumpTween;
         #endregion
 
         public bool IsMoving => _isMoving;
@@ -210,8 +212,126 @@ namespace ArrowsPuzzle
             DisableRopePhysics();
         }
 
+        /// <summary>
+        /// Plays a "bump" animation when the snake is blocked from exiting
+        /// Moves forward 0.3f units for 0.1s, then returns to start position for 0.1s
+        /// Restores original positions AND rotations after animation
+        /// </summary>
+        public void PlayBlockedAnimation(Vector3 worldDirection)
+        {
+            // Stop any existing movement or animation
+            StopMovement();
+            if (_bumpTween != null && _bumpTween.IsActive())
+            {
+                _bumpTween.Kill();
+            }
+
+            SnakeEntity entity = GetComponent<SnakeEntity>();
+            if (entity == null || entity.HeadTransform == null)
+            {
+                Debug.LogWarning("SnakeController.PlayBlockedAnimation: SnakeEntity or HeadTransform not found!");
+                return;
+            }
+
+            // Store original positions AND rotations for all segments
+            if (!_positionsInitialized)
+            {
+                InitializeSegmentPositions();
+            }
+
+            // Store original rotations
+            List<Quaternion> originalRotations = new List<Quaternion>();
+            for (int i = 0; i < _segmentWorldPositions.Count; i++)
+            {
+                Transform t = GetTransformForIndex(entity, i);
+                if (t != null)
+                {
+                    originalRotations.Add(t.rotation);
+                }
+                else
+                {
+                    originalRotations.Add(Quaternion.identity);
+                }
+            }
+
+            Vector3 bumpOffset = worldDirection.normalized * 0.3f;
+            List<Vector3> originalPositions = new List<Vector3>(_segmentWorldPositions);
+            List<Vector3> targetPositions = new List<Vector3>();
+            foreach (var pos in originalPositions)
+            {
+                targetPositions.Add(pos + bumpOffset);
+            }
+
+            // Set moving flag to prevent clicks during animation
+            _isMoving = true;
+
+            // Enable rope temporarily for visual smoothing during bump
+            if (_snakeRope != null)
+            {
+                _snakeRope.enabled = true;
+                var driver = GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver != null) driver.enabled = true;
+            }
+
+            // Move all segments forward
+            float duration = 0.1f;
+            _bumpTween = DOTween.To(() => 0f, t =>
+            {
+                // Interpolate all segment positions
+                for (int i = 0; i < _segmentWorldPositions.Count; i++)
+                {
+                    _segmentWorldPositions[i] = Vector3.Lerp(originalPositions[i], targetPositions[i], t);
+                }
+                ApplyPositionsToTransforms();
+            }, 1f, duration)
+            .SetEase(Ease.OutQuad)
+            .OnComplete(() =>
+            {
+                // Return to original positions
+                _bumpTween = DOTween.To(() => 0f, t =>
+                {
+                    // Interpolate all segment positions back
+                    for (int i = 0; i < _segmentWorldPositions.Count; i++)
+                    {
+                        _segmentWorldPositions[i] = Vector3.Lerp(targetPositions[i], originalPositions[i], t);
+                    }
+                    ApplyPositionsToTransforms();
+                }, 1f, duration)
+                .SetEase(Ease.InQuad)
+                .OnComplete(() =>
+                {
+                    // CRITICAL: Restore original rotations after animation
+                    for (int i = 0; i < _segmentWorldPositions.Count; i++)
+                    {
+                        Transform t = GetTransformForIndex(entity, i);
+                        if (t != null && i < originalRotations.Count)
+                        {
+                            t.rotation = originalRotations[i];
+                        }
+                    }
+
+                    // Animation complete - restore state
+                    _isMoving = false;
+                    if (_snakeRope != null)
+                    {
+                        _snakeRope.enabled = false;
+                        var driver = GetComponent<SnakeRopeSegmentsDriver>();
+                        if (driver != null) driver.enabled = false;
+                    }
+                });
+            });
+        }
+
         public void EnableRopePhysics() { _snakeRope.enabled = true; GetComponent<SnakeRopeSegmentsDriver>().enabled = true; }
-        public void StopMovement() { if (_moveCoroutine != null) StopCoroutine(_moveCoroutine); _isMoving = false; }
+        public void StopMovement() 
+        { 
+            if (_moveCoroutine != null) StopCoroutine(_moveCoroutine); 
+            _isMoving = false;
+            if (_bumpTween != null && _bumpTween.IsActive())
+            {
+                _bumpTween.Kill();
+            }
+        }
         public void SetGridParameters(float s, float g) { _segmentDistance = s + g; }
         public void SetTailLock(bool l) => _snakeRope.SetTailLock(l);
         public void SetHeadTarget(Vector3 p) => _snakeRope.SetHeadTarget(p);

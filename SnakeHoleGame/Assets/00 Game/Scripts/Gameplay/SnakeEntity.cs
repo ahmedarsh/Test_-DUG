@@ -144,6 +144,28 @@ namespace ArrowsPuzzle
         /// </summary>
         public List<Transform> BodyTransforms => _bodyTransforms;
 
+        /// <summary>
+        /// Gets all gameplay cells for this snake (tail→head order)
+        /// </summary>
+        public List<GridPosGameplay> GetGameplayCells()
+        {
+            if (_originalGameplayCells != null)
+            {
+                return new List<GridPosGameplay>(_originalGameplayCells);
+            }
+            
+            // Fallback: convert from Nodes if original cells not available
+            List<GridPosGameplay> cells = new List<GridPosGameplay>();
+            if (_nodes != null)
+            {
+                foreach (var node in _nodes)
+                {
+                    cells.Add(new GridPosGameplay { r = node.y, c = node.x }); // Convert (x,y) to (row,col)
+                }
+            }
+            return cells;
+        }
+
         #endregion
 
         #region Original position storage

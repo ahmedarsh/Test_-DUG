@@ -156,7 +156,7 @@ namespace ArrowsPuzzle
                 if (snakeClickable != null)
                 {
                     SnakeEntity snakeEntity = snakeClickable.GetSnakeEntity();
-                    if (snakeEntity != null)
+                    if (snakeEntity != null && !snakeEntity.IsMoving)
                     {
                         _currentMovable = snakeEntity;
                         _currentArrow = null;
@@ -245,6 +245,8 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Handles snake exit logic using new blocking system
+        /// CRITICAL: Checks blocking BEFORE building any path
+        /// If blocked, plays bump animation and snake stays in place
         /// </summary>
         private void HandleSnakeExit(SnakeEntity snake)
         {
@@ -253,18 +255,26 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            // Check if snake can exit
+            // Prevent clicking a snake that's already moving
+            if (snake.IsMoving)
+            {
+                return;
+            }
+
+            // CRITICAL: Check if forward path is clear BEFORE building any path
+            // This matches the logic in LevelEditor's ComputeSnakeLayers
             SnakeEntity blockingSnake;
             bool canExit = _snakeExitChecker.CanSnakeExit(snake, out blockingSnake);
-
+print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(blockingSnake!=null?blockingSnake.name:"null"));
             if (canExit)
             {
-                // Unblocked - snake can exit
+                // Path is clear: Build path and Move
                 HandleSnakeExitUnblocked(snake);
             }
             else
             {
-                // Blocked - show collision animation and return to start
+                // Path is blocked: Play Bump animation and stay in place
+                // NO PATH IS BUILT - snake remains at its current position
                 HandleSnakeExitBlocked(snake, blockingSnake);
             }
         }
@@ -282,16 +292,9 @@ namespace ArrowsPuzzle
                 return;
             }
 
-            // Unregister snake from exit checker
-            if (snake.Nodes != null)
-            {
-                List<GridPosGameplay> cells = new List<GridPosGameplay>();
-                foreach (var node in snake.Nodes)
-                {
-                    cells.Add(new GridPosGameplay { r = node.y, c = node.x }); // Convert (x,y) to (row,col)
-                }
-                UnregisterSnake(snake, cells);
-            }
+            // CRITICAL: Unregister the snake from the grid NOW so it doesn't block others
+            List<GridPosGameplay> cells = snake.GetGameplayCells();
+            UnregisterSnake(snake, cells);
 
             // Get grid info from exit checker
             int gridRows = _snakeExitChecker != null ? _snakeExitChecker.GridRows : 10;
@@ -366,70 +369,43 @@ namespace ArrowsPuzzle
         }
 
         /// <summary>
-        /// Handles blocked snake exit (collision animation)
+        /// Handles blocked snake exit (bump animation)
         /// </summary>
         private void HandleSnakeExitBlocked(SnakeEntity snake, SnakeEntity blockingSnake)
         {
-            // Get head position for animation
-            Vector3 headOriginalPos = Vector3.zero;
-            if (snake.HeadTransform != null)
-            {
-                headOriginalPos = snake.HeadTransform.position;
-            }
-            else if (snake.transform != null)
-            {
-                headOriginalPos = snake.transform.position;
-            }
-
-            // Enable rope temporarily for animation
             SnakeController controller = snake.GetComponent<SnakeController>();
-            if (controller != null)
+            if (controller == null)
             {
-                controller.EnableRopePhysics();
-            }
-
-            Vector3 forwardOffset = Vector3.forward * 0.2f; // Small forward movement
-            if (snake.HeadTransform != null)
-            {
-                // Animate head forward slightly
-                snake.HeadTransform.DOMove(headOriginalPos + forwardOffset, 0.1f)
-                    .SetEase(DG.Tweening.Ease.OutQuad)
-                    .OnComplete(() =>
-                    {
-                        // Restore to original grid positions and disable rope
-                        if (controller != null)
-                        {
-                            controller.StopMovementAndRestore();
-                        }
-
-                        // Trigger haptic feedback (if available)
-                        #if UNITY_ANDROID || UNITY_IOS
-                        Handheld.Vibrate();
-                        #endif
-
-                        // Camera shake
-                        if (_camera != null)
-                        {
-                            float shakingStrength = 0.04f;
-                            _camera.transform.DOShakePosition(0.4f,
-                                new Vector3(shakingStrength, shakingStrength));
-                        }
-
-                        // Reset state
-                        _currentMovable = null;
-                        _currentArrow = null;
-                    });
-            }
-            else
-            {
-                // Fallback: just restore and disable rope
-                if (controller != null)
-                {
-                    controller.StopMovementAndRestore();
-                }
+                Debug.LogWarning("GamePlay.HandleSnakeExitBlocked: SnakeController not found!");
                 _currentMovable = null;
                 _currentArrow = null;
+                return;
             }
+
+            // Get bump direction from head's forward
+            Vector3 bumpDir = Vector3.forward;
+            if (snake.HeadTransform != null)
+            {
+                bumpDir = snake.HeadTransform.forward;
+            }
+
+            // Play bump animation
+            controller.PlayBlockedAnimation(bumpDir);
+
+            // Optional: Shake camera like in ArrowHit
+            if (_camera != null)
+            {
+                _camera.transform.DOShakePosition(0.2f, 0.05f);
+            }
+
+            // Trigger haptic feedback (if available)
+            #if UNITY_ANDROID || UNITY_IOS
+            Handheld.Vibrate();
+            #endif
+
+            // Reset state (controller will set _isMoving = false when animation completes)
+            // Note: We don't clear _currentMovable here because the animation sets _isMoving
+            // which prevents clicks. The state will be cleared when animation completes.
         }
 
         /// <summary>
@@ -489,7 +465,7 @@ namespace ArrowsPuzzle
             var allSnakes = FindObjectsOfType<SnakeEntity>();
             foreach (var snake in allSnakes)
             {
-                if (snake.CheckMouseClick(position))
+                if (snake.CheckMouseClick(position) && !snake.IsMoving)
                 {
                     _currentMovable = snake;
                     _currentArrow = null;

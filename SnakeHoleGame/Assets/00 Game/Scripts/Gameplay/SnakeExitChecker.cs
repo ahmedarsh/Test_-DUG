@@ -25,20 +25,26 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Registers a snake's grid positions
+        /// All cells (head, body, tail) are registered so blocking detection works correctly
         /// </summary>
         public void RegisterSnake(SnakeEntity snake, List<GridPosGameplay> cells)
         {
             if (snake == null || cells == null)
                 return;
 
+            int registeredCount = 0;
             foreach (var cell in cells)
             {
                 int key = GetCellKey(cell.r, cell.c);
                 if (!_snakesByCell.ContainsKey(key))
                 {
                     _snakesByCell[key] = snake;
+                    registeredCount++;
                 }
             }
+            
+            // Debug log for registration
+            Debug.Log($"[SnakeExitChecker] Registered snake {snake.ID} with {registeredCount} cells (total cells in checker: {_snakesByCell.Count})");
         }
 
         /// <summary>
@@ -61,6 +67,7 @@ namespace ArrowsPuzzle
 
         /// <summary>
         /// Checks if a snake can exit (not blocked by other snakes)
+        /// Matches LevelEditor's ComputeSnakeLayers logic: traces forward from head
         /// Returns true if unblocked, false if blocked
         /// </summary>
         public bool CanSnakeExit(SnakeEntity snake, out SnakeEntity blockingSnake)
@@ -81,30 +88,34 @@ namespace ArrowsPuzzle
             }
 
             // Trace forward from head until we exit grid or hit another snake
+            // This matches LevelEditor's ComputeDirectBlockers logic
             int currentRow = headPos.r;
             int currentCol = headPos.c;
 
             while (IsInsideGrid(currentRow, currentCol))
             {
-                // Move forward one step
+                // Move forward one step (check the next cell in forward direction)
                 currentRow += exitDirection.y;
                 currentCol += exitDirection.x;
 
-                // Check if we're still inside grid
+                // Check if we've left the grid
                 if (!IsInsideGrid(currentRow, currentCol))
                 {
                     // Exited grid - path is clear
+                    // Debug log (optional, can be removed in production)
+                    // Debug.Log($"[SnakeExitChecker] Snake {snake.ID} path clear: head=({headPos.r},{headPos.c}), direction=({exitDirection.x},{exitDirection.y})");
                     return true;
                 }
 
-                // Check if this cell contains another snake
+                // Check if this cell contains another snake (head or any body part)
                 int cellKey = GetCellKey(currentRow, currentCol);
                 if (_snakesByCell.TryGetValue(cellKey, out SnakeEntity otherSnake))
                 {
                     if (otherSnake != snake) // Don't count self
                     {
+                        // Blocked by another snake (could be head or body part)
                         blockingSnake = otherSnake;
-                        return false; // Blocked by another snake
+                        return false;
                     }
                 }
             }
