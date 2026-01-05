@@ -138,21 +138,62 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Starts the entry effects (particles and animation) when snake reaches EntryPointAbove
+        /// This is called before the snake fully enters the hole
+        /// </summary>
+        public void StartEntryEffects(SnakeEntity snakeEntity)
+        {
+            Debug.Log($"[Hole] StartEntryEffects: Starting entry effects for snake {snakeEntity?.name ?? "null"} on hole {gameObject.name}");
+            
+            if (snakeEntity == null)
+            {
+                Debug.LogWarning("[Hole] StartEntryEffects: snakeEntity is null!");
+                return;
+            }
+
+            // Activate particle effect (juice splash)
+            if (_particlePrefab != null)
+            {
+                Debug.Log($"[Hole] StartEntryEffects: Activating particle prefab {_particlePrefab.name}");
+                _particlePrefab.SetActive(true);
+                
+                // Destroy after duration
+                Destroy(_particlePrefab, 2f);
+            }
+            else
+            {
+                Debug.LogWarning($"[Hole] StartEntryEffects: Particle prefab is null on hole {gameObject.name}!");
+            }
+
+            // Play animation component if available
+            if (_animator != null && !string.IsNullOrEmpty(_entryAnimationTrigger))
+            {
+                Debug.Log($"[Hole] StartEntryEffects: Triggering animation {_entryAnimationTrigger}");
+                _animator.SetTrigger(_entryAnimationTrigger);
+            }
+            else
+            {
+                Debug.LogWarning($"[Hole] StartEntryEffects: Animator is null or trigger is empty on hole {gameObject.name}! animator={_animator}, trigger='{_entryAnimationTrigger}'");
+            }
+        }
+
+        /// <summary>
         /// Makes a SnakeEntity enter this hole with animation, then calls onComplete
         /// Waits for all body parts to enter before completing
         /// </summary>
         public void EnterHole(SnakeEntity snakeEntity, Action onComplete)
         {
-            Debug.Log($"Hole.EnterHole: Called with snakeEntity={snakeEntity}, hole={gameObject.name}, particlePrefab={_particlePrefab}, animator={_animator}");
+            Debug.Log($"[Hole] EnterHole: Called with snakeEntity={snakeEntity}, hole={gameObject.name}");
             
             if (snakeEntity == null)
             {
-                Debug.LogWarning("Hole.EnterHole: snakeEntity is null!");
+                Debug.LogWarning("[Hole] EnterHole: snakeEntity is null!");
                 onComplete?.Invoke();
                 return;
             }
 
             // Start entry process - snake will burrow in
+            // Note: Entry effects (particles/animation) should already be playing from StartEntryEffects
             StartCoroutine(EnterHoleSnakeCoroutine(snakeEntity, onComplete));
         }
 
@@ -161,44 +202,12 @@ namespace SnakeHole
         /// </summary>
         private System.Collections.IEnumerator EnterHoleSnakeCoroutine(SnakeEntity snakeEntity, Action onComplete)
         {
-            Debug.Log($"Hole.EnterHoleSnakeCoroutine: Starting entry for snake {snakeEntity.name}");
+            Debug.Log($"[Hole] EnterHoleSnakeCoroutine: Starting entry for snake {snakeEntity.name}");
             
-            // Activate particle effect (juice splash)
-            if (_particlePrefab != null)
-            {
-                Debug.Log($"Hole.EnterHoleSnakeCoroutine: Activating particle prefab {_particlePrefab.name}");
-               // GameObject particles = Instantiate(_particlePrefab, transform);
-               // particles.transform.position = transform.position;
-               _particlePrefab.SetActive(true);
-                
-               // ParticleSystem ps = particles.GetComponent<ParticleSystem>();
-                //if (ps != null)
-                //{
-                //    Destroy(particles, ps.main.duration + ps.main.startLifetime.constantMax);
-               // }
-               // else
-               // {
-                    Destroy(_particlePrefab, 2f);
-               // }
-            }
-            else
-            {
-                Debug.LogWarning($"Hole.EnterHoleSnakeCoroutine: Particle prefab is null on hole {gameObject.name}!");
-            }
-
-            // Play animation component if available
-            if (_animator != null && !string.IsNullOrEmpty(_entryAnimationTrigger))
-            {
-                Debug.Log($"Hole.EnterHoleSnakeCoroutine: Triggering animation {_entryAnimationTrigger}");
-                _animator.SetTrigger(_entryAnimationTrigger);
-            }
-            else
-            {
-                Debug.LogWarning($"Hole.EnterHoleSnakeCoroutine: Animator is null or trigger is empty on hole {gameObject.name}!");
-            }
+            // Note: Entry effects (particles/animation) should already be playing from StartEntryEffects
+            // which was called when snake reached EntryPointAbove
             
-            print(_animator+" _entryAnimationTrigger");
-            // Move snake head to hole position
+            // Move snake head to hole position (if not already there)
             Transform headTransform = snakeEntity.HeadTransform;
             if (headTransform != null)
             {

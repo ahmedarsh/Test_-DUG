@@ -439,17 +439,40 @@ namespace SnakeHole
                 // Remove the last point (direct hole position) and add entry points instead
                 waypoints.RemoveAt(waypoints.Count - 1);
                 
-                // Add above point (jump effect) - snake jumps up
-                waypoints.Add(holeComponent.EntryPointAbove);
-                // Add below point (dive into hole) - snake dives down into hole
-                waypoints.Add(holeComponent.EntryPointBelow);
+                Vector3 entryPointAbove = holeComponent.EntryPointAbove;
+                Vector3 entryPointBelow = holeComponent.EntryPointBelow;
+                
+                // Split path into two segments:
+                // 1. Path to EntryPointAbove (jump up)
+                // 2. Path from EntryPointAbove to EntryPointBelow (dive down)
+                
+                List<Vector3> pathToAbove = new List<Vector3>(waypoints);
+                pathToAbove.Add(entryPointAbove);
+                
+                List<Vector3> pathToBelow = new List<Vector3> { entryPointAbove, entryPointBelow };
+                
+                // Move to EntryPointAbove first
+                _snakeController.MoveSnakeAlongPath(pathToAbove, () =>
+                {
+                    // When snake reaches EntryPointAbove, trigger hole entry effects
+                    Debug.Log($"[SnakeEntity] Snake reached EntryPointAbove, starting hole entry effects");
+                    holeComponent.StartEntryEffects(this);
+                    
+                    // Then continue to EntryPointBelow
+                    _snakeController.MoveSnakeAlongPath(pathToBelow, () =>
+                    {
+                        onComplete?.Invoke(this);
+                    });
+                });
             }
-
-            // Move along path using discrete stepping
-            _snakeController.MoveSnakeAlongPath(waypoints, () =>
+            else
             {
-                onComplete?.Invoke(this);
-            });
+                // No hole component - use direct path
+                _snakeController.MoveSnakeAlongPath(waypoints, () =>
+                {
+                    onComplete?.Invoke(this);
+                });
+            }
         }
 
         public void RouteToStorage(BorderWaypoints borders, Transform storageSlot, Action<IMovableSnake> onComplete)
