@@ -15,6 +15,14 @@ namespace SnakeHole
 
         [SerializeField] private Transform _snakeContainer;
 
+        [Header("Coil Configuration")]
+        [SerializeField] private Transform _coilCenter; // Center point for the coil (if null, uses slot position)
+        [SerializeField] private Transform _holesLookTarget; // Target transform toward board/holes (for head facing direction)
+        [SerializeField] private float _coilRadius = 0.5f; // Radius of the coil circle
+        [SerializeField] private float _coilTurns = 1.25f; // Number of turns in the coil (1.0 to 1.5 recommended)
+        [SerializeField] private int _stepsPerTurn = 16; // Steps per turn for smooth path (12-18 recommended)
+        [SerializeField] private float _coilDuration = 1.5f; // Duration for coil animation (affects speed)
+
         #endregion
 
         #region Private properties
@@ -64,6 +72,40 @@ namespace SnakeHole
         /// Whether this slot is available for storage (not locked and not occupied)
         /// </summary>
         public bool IsAvailable => !_isLocked && !_isOccupied;
+
+        /// <summary>
+        /// Gets the coil center position (world space)
+        /// Falls back to slot position if CoilCenter is not set
+        /// </summary>
+        public Vector3 CoilCenterPosition => _coilCenter != null ? _coilCenter.position : transform.position;
+
+        public Transform CoilCenter => _coilCenter;
+        /// <summary>
+        /// Gets the direction toward holes (normalized, XZ plane only)
+        /// Uses HolesLookTarget if set, otherwise computes from a default direction
+        /// </summary>
+        public Vector3 HolesDirection
+        {
+            get
+            {
+                if (_holesLookTarget != null)
+                {
+                    Vector3 toHoles = (_holesLookTarget.position - CoilCenterPosition);
+                    toHoles.y = 0; // XZ plane only
+                    return toHoles.normalized;
+                }
+                // Fallback: assume holes are in +Z direction (or customize based on your layout)
+                return Vector3.forward;
+            }
+        }
+
+        /// <summary>
+        /// Coil configuration properties
+        /// </summary>
+        public float CoilRadius => _coilRadius;
+        public float CoilTurns => _coilTurns;
+        public int StepsPerTurn => _stepsPerTurn;
+        public float CoilDuration => _coilDuration;
 
         #endregion
 

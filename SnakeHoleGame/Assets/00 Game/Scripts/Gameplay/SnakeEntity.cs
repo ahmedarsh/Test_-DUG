@@ -434,7 +434,7 @@ namespace SnakeHole
 
             // Add entry points for jump and dive effect (if hole component exists)
             Hole holeComponent = holeEntry.GetComponent<Hole>();
-            if (holeComponent != null && waypoints.Count > 0)
+           // if (holeComponent != null && waypoints.Count > 0)
             {
                 // Remove the last point (direct hole position) and add entry points instead
                 waypoints.RemoveAt(waypoints.Count - 1);
@@ -446,8 +446,10 @@ namespace SnakeHole
                 // 1. Path to EntryPointAbove (jump up)
                 // 2. Path from EntryPointAbove to EntryPointBelow (dive down)
                 
-                List<Vector3> pathToAbove = new List<Vector3>(waypoints);
+                List<Vector3> pathToAbove = new List<Vector3>();
+                //pathToAbove.Add(waypoints[0]);
                 pathToAbove.Add(entryPointAbove);
+                pathToAbove.Add(entryPointBelow);
                 
                 List<Vector3> pathToBelow = new List<Vector3> { entryPointAbove, entryPointBelow };
                 
@@ -456,23 +458,23 @@ namespace SnakeHole
                 {
                     // When snake reaches EntryPointAbove, trigger hole entry effects
                     Debug.Log($"[SnakeEntity] Snake reached EntryPointAbove, starting hole entry effects");
-                    holeComponent.StartEntryEffects(this);
+                    //holeComponent.StartEntryEffects(this);
                     
                     // Then continue to EntryPointBelow
-                    _snakeController.MoveSnakeAlongPath(pathToBelow, () =>
-                    {
+                   // _snakeController.MoveSnakeAlongPath(pathToBelow, () =>
+                   // {
                         onComplete?.Invoke(this);
-                    });
+                   // });
                 });
             }
-            else
+            /*else
             {
                 // No hole component - use direct path
                 _snakeController.MoveSnakeAlongPath(waypoints, () =>
                 {
                     onComplete?.Invoke(this);
                 });
-            }
+            }*/
         }
 
         public void RouteToStorage(BorderWaypoints borders, Transform storageSlot, Action<IMovableSnake> onComplete)
@@ -494,6 +496,7 @@ namespace SnakeHole
             }
 
             Vector3 targetPos = storageSlot.position;
+            targetPos.y = currentHeadPos.y;
 
             // Build path via borders
             List<Vector3> waypoints = BorderPathBuilder3D.BuildPath(
@@ -503,11 +506,18 @@ namespace SnakeHole
                 borders
             );
 
+            print("Move Snake On Path");
             // Move along path using discrete stepping
             _snakeController.MoveSnakeAlongPath(waypoints, () =>
             {
+                print("On Complete path in entity");
                 onComplete?.Invoke(this);
             });
+            /* _snakeController.MoveSnakeAlongPath(waypoints, () =>
+            {
+                print("On Complete path");
+                onComplete?.Invoke(this);
+            });*/
         }
 
         #endregion

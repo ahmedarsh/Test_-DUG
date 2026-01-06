@@ -1543,7 +1543,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce6a87f76ff3b5849aaea6a37312091b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _dotPrefab: {fileID: 7864051131666553497, guid: f0bb421c32dfb234ea22a34f2624e4da, type: 3}
   _levelParent: {fileID: 172555230}
   _levelParentOffset: {x: 0, y: 1}
   _lineRendererHighlight: {fileID: 1613605895}

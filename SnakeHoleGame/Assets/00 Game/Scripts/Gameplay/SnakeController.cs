@@ -48,11 +48,13 @@ namespace SnakeHole
                 UpdateVisualSmoothing();
         }
 
-        public void MoveSnakeAlongPath(List<Vector3> headPathWorldPoints, Action onComplete)
+        /*public void MoveSnakeAlongPath(List<Vector3> headPathWorldPoints, Action onComplete)
         {
             if (headPathWorldPoints == null || headPathWorldPoints.Count == 0) { onComplete?.Invoke(); return; }
             if (!_positionsInitialized) InitializeSegmentPositions();
-
+            
+            print("Path Added in controller");
+            
             StopMovement();
             _snakeRope.enabled = true;
             GetComponent<SnakeRopeSegmentsDriver>().enabled = true;
@@ -61,7 +63,35 @@ namespace SnakeHole
             _onCompleteCallback = onComplete;
             _isMoving = true;
             _moveCoroutine = StartCoroutine(MoveSnakeCoroutine());
+        }*/
+        public void MoveSnakeAlongPath(List<Vector3> headPathWorldPoints, Action onComplete)
+        {
+            print("Move Snake");
+            if (headPathWorldPoints == null || headPathWorldPoints.Count == 0) { onComplete?.Invoke(); return; }
+            if (!_positionsInitialized) InitializeSegmentPositions();
+
+            // SAFETY CHECK: Warn if MoveSnakeAlongPath is called while already moving
+            // This catches callback overwriting bugs (e.g., double movement for storage)
+            if (IsMoving)
+            {
+                Debug.LogWarning($"[SnakeController] MoveSnakeAlongPath called while moving for {gameObject.name}. This overwrites the previous callback. This indicates a double-movement bug.");
+            }
+
+            // cancel previous movement
+            StopMovement(invokeCancelCallback: true);
+
+            _snakeRope.enabled = true;
+            GetComponent<SnakeRopeSegmentsDriver>().enabled = true;
+
+            _headPath = headPathWorldPoints;
+            _onCompleteCallback = onComplete;
+            _wasCancelled = false;
+
+            _isMoving = true;
+            _moveCoroutine = StartCoroutine(MoveSnakeCoroutine());
         }
+
+        private bool _wasCancelled;
 
         private IEnumerator MoveSnakeCoroutine()
         {
@@ -73,11 +103,22 @@ namespace SnakeHole
                 Vector3 headPos = _segmentWorldPositions[headIdx];
 
                 float dist = Vector3.Distance(headPos, target);
-                if (dist < 0.005f)
+                //float dist = Vector2.Distance(new Vector2(headPos.x, headPos.z), new Vector2(target.x, target.z));
+//                print(dist+"  disttt");
+                if (dist < 0.05f)
                 {
+                  //  print("Distance reduced ");
+                    // Snap head to target in XZ to avoid micro-stall
+                    _segmentWorldPositions[headIdx] = new Vector3(target.x, headPos.y, target.z);
                     pathIndex++;
                     continue;
                 }
+                /*float dist = Vector3.Distance(headPos, target);
+                if (dist < 0.05f)
+                {
+                    pathIndex++;
+                    continue;
+                }*/
 
                 float step = Mathf.Min(_moveSpeed * (_useFixedUpdate ? Time.fixedDeltaTime : Time.deltaTime), dist);
                 Vector3 newHeadPos = Vector3.MoveTowards(headPos, target, step);
@@ -91,7 +132,24 @@ namespace SnakeHole
             }
 
             _isMoving = false;
-            _onCompleteCallback?.Invoke();
+
+            // Only call completion if not cancelled
+            print(_wasCancelled);
+            if (!_wasCancelled)
+            {
+                print("call back called");
+                _onCompleteCallback?.Invoke();
+            }
+
+            _onCompleteCallback = null;
+            
+            print("OnComplete Called");
+           
+            //_onCompleteCallback?.Invoke();
+            _isMoving = false;
+            print(_onCompleteCallback);
+            print(_onCompleteCallback==null);
+            print("OnComplete Called2 in invoke   ");
         }
 
         private void UpdateBodySegmentsFollowing()
@@ -323,15 +381,34 @@ namespace SnakeHole
         }
 
         public void EnableRopePhysics() { _snakeRope.enabled = true; GetComponent<SnakeRopeSegmentsDriver>().enabled = true; }
-        public void StopMovement() 
+        /*public void StopMovement() 
         { 
+            print("Movement Stopped");
             if (_moveCoroutine != null) StopCoroutine(_moveCoroutine); 
             _isMoving = false;
             if (_bumpTween != null && _bumpTween.IsActive())
             {
                 _bumpTween.Kill();
             }
+        }*/
+        public void StopMovement(bool invokeCancelCallback=false)
+        {
+            if (_moveCoroutine != null) StopCoroutine(_moveCoroutine);
+
+            if (_isMoving && invokeCancelCallback)
+            {
+                _wasCancelled = true;
+                // OPTIONAL: log so you can see interruptions
+                Debug.LogWarning("[SnakeController] Movement cancelled before reaching destination.");
+                // Optional: invoke a cancellation callback if you add one later
+            }
+
+            _isMoving = false;
+
+            if (_bumpTween != null && _bumpTween.IsActive())
+                _bumpTween.Kill();
         }
+
         public void SetGridParameters(float s, float g) { _segmentDistance = s + g; }
         public void SetTailLock(bool l) => _snakeRope.SetTailLock(l);
         public void SetHeadTarget(Vector3 p) => _snakeRope.SetHeadTarget(p);

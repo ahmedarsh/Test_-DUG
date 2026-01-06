@@ -34,6 +34,15 @@ namespace SnakeHole
         // This ensures we consume the exact hole that was reserved, never re-query
         private Dictionary<SnakeEntity, Hole> _reservedBySnake = new Dictionary<SnakeEntity, Hole>();
 
+        // Track assigned storage slots: SnakeEntity -> StorageSlot
+        // GamePlay moves the snake to the slot, then OnSnakePathCompleted stores it
+        // This prevents double movement (callback overwriting bug)
+        private Dictionary<SnakeEntity, StorageSlot> _assignedStorageSlot = new Dictionary<SnakeEntity, StorageSlot>();
+
+        // Track snakes currently entering holes to prevent movement overwrites
+        // If a snake is in this set, do NOT call MoveSnakeAlongPath on it (would overwrite entry animation callback)
+        private HashSet<SnakeEntity> _snakesEnteringHole = new HashSet<SnakeEntity>();
+
         #endregion
 
         #region Public properties
@@ -181,17 +190,44 @@ namespace SnakeHole
             else
             {
                 // No matching hole - must go to storage
-                // Enqueue for storage processing
-                _removedSnakesQueue.Enqueue(snake);
+                // CRITICAL: Assign storage slot immediately and return slot.transform
+                // GamePlay will move the snake to this transform (single movement, no callback overwrite)
+                Transform storageTarget = GetStorageTargetTransform();
+                StorageSlot targetSlot = GetStorageSlotFromTransform(storageTarget);
                 
-                // Start processing if not already processing
-                if (!_isProcessing)
+                if (storageTarget != null && targetSlot != null)
                 {
-                    ProcessQueue();
+                    // Store assignment for later (when OnSnakePathCompleted is called)
+                    _assignedStorageSlot[snakeEntity] = targetSlot;
+                    
+                    Debug.Log($"[Coordinator] CLICK-TIME: Assigned storage slot {_storageManager.GetAllSlots().IndexOf(targetSlot)} to snake {snakeEntity.name}. GamePlay will move snake to slot.transform.");
+                    
+                    // Enqueue for processing (handles failure cases, but NOT movement)
+                    _removedSnakesQueue.Enqueue(snake);
+                    
+                    // Start processing if not already processing
+                    if (!_isProcessing)
+                    {
+                        ProcessQueue();
+                    }
+                    
+                    // Return slot.transform - GamePlay will build exit path to this transform
+                    // IMPORTANT: Must return the SAME transform that corresponds to targetSlot
+                    return storageTarget; // This should be slot.CoilCenter or slot.transform
                 }
-                
-                // Return storage position
-                return GetStorageTargetTransform();
+                else
+                {
+                    // No storage target available - failure
+                    if (_storageManager.LockedSlotsRemaining > 0)
+                    {
+                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    }
+                    else
+                    {
+                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    }
+                    return null; // No target - failure
+                }
             }
         }
 
@@ -209,7 +245,7 @@ namespace SnakeHole
             {
                 if (slot.IsAvailable)
                 {
-                    return slot.transform;
+                    return slot.CoilCenter;
                 }
             }
             return null; // No available slot (will trigger failure)
@@ -290,6 +326,9 @@ namespace SnakeHole
         /// 
         /// CRITICAL: Uses stable reservation mapping to get the exact hole that was reserved at click time.
         /// If snake has a reservation, it MUST enter that hole - never fallback to queue-based re-decision.
+        /// 
+        /// For storage-bound snakes: Store the snake in the assigned slot and trigger coil animation.
+        /// This is where storage actually happens (not in ProcessStorageForSnake) to avoid double movement.
         /// </summary>
         public void OnSnakePathCompleted(SnakeEntity snake)
         {
@@ -298,26 +337,79 @@ namespace SnakeHole
 
             Debug.Log($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} finished moving along exit path");
 
-            // Use stable reservation mapping to get the exact hole reserved at click time
+            // First priority: Check if snake has a reserved hole
             if (_reservedBySnake.TryGetValue(snake, out Hole reservedHole))
             {
                 Debug.Log($"[Coordinator] Snake {snake.name} has reserved hole {reservedHole.name}. Entering hole now.");
+                // Set processing flag to prevent other operations during hole entry
+                _isProcessing = true;
                 // Enter the hole (mapping will be cleared in OnHoleEntryComplete)
                 // DO NOT fallback to queue - click-time decision is final
                 EnterHole(snake as IMovableSnake, reservedHole);
+                return;
             }
-            else
+
+            // Second priority: Check if snake has an assigned storage slot
+            if (_assignedStorageSlot.TryGetValue(snake, out StorageSlot assignedSlot))
             {
-                // No reservation found - this snake should have been in the queue for storage
-                // But since it reached here, it means it was moving to storage (path completed)
-                // Storage handling should have been done when the snake was enqueued
-                // This is a fallback - log warning and process queue
-                Debug.LogWarning($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} has no reservation. Should have been handled by storage queue. Processing queue as fallback.");
-                if (!_isProcessing)
+                Debug.Log($"[Coordinator] Snake {snake.name} has assigned storage slot. Storing now.");
+                
+                // Store the snake in the assigned slot
+                bool stored = _storageManager.StoreInSlot(snake, assignedSlot);
+                
+                if (stored)
                 {
-                    ProcessQueue();
+                    int slotIndex = _storageManager.GetSlotIndex(snake);
+                    int colorId = snake.ColorId;
+                    
+                    // Fire storage event
+                    EventManager.GamePlay.OnSnakeStoredEvent(colorId, slotIndex);
+                    
+                    Debug.Log($"[Coordinator] Snake {snake.name} stored successfully in slot {slotIndex}. Slot StoredSnake={assignedSlot.StoredSnake?.name ?? "null"}, IsOccupied={assignedSlot.IsOccupied}");
+                    
+                    // CRITICAL: After storage, trigger coil animation
+                    // The snake must coil into a neat circular coil and face toward holes
+                    StartCoilAnimation(snake, assignedSlot);
+                    
+                    // Remove from assignment mapping (storage complete)
+                    _assignedStorageSlot.Remove(snake);
+                    
+                    // Check if stored snakes can now enter holes
+                    CheckStoredSnakesAfterStore();
                 }
+                else
+                {
+                    // Storage failed - slot might have been taken by another snake
+                    Debug.LogWarning($"[Coordinator] Failed to store snake {snake.name} in assigned slot. Slot may have been taken. Attempting to find another slot.");
+                    
+                    // Try to find another free slot as fallback
+                    Transform fallbackTarget = GetStorageTargetTransform();
+                    StorageSlot fallbackSlot = GetStorageSlotFromTransform(fallbackTarget);
+                    
+                    if (fallbackTarget != null && fallbackSlot != null && fallbackSlot.IsAvailable)
+                    {
+                        _assignedStorageSlot[snake] = fallbackSlot;
+                        Debug.Log($"[Coordinator] Assigned fallback storage slot for snake {snake.name}");
+                        // Re-queue to try again (but this shouldn't happen in normal flow)
+                        _removedSnakesQueue.Enqueue(snake);
+                        if (!_isProcessing)
+                        {
+                            ProcessQueue();
+                        }
+                    }
+                    else
+                    {
+                        // No fallback available - failure
+                        Debug.LogError($"[Coordinator] Failed to store snake {snake.name} and no fallback slot available. This is a critical error.");
+                        _isProcessing = false;
+                    }
+                }
+                return;
             }
+
+            // No reservation and no storage assignment - this shouldn't happen
+            Debug.LogWarning($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} has no reservation and no storage assignment. This is unexpected.");
+            _isProcessing = false;
         }
 
         /// <summary>
@@ -389,6 +481,14 @@ namespace SnakeHole
 
         /// <summary>
         /// Processes storage for a snake
+        /// 
+        /// CRITICAL: This method NO LONGER calls RouteToStorage (which would cause double movement).
+        /// Instead, storage slot assignment happens in RegisterRemovedSnakeAndGetTarget,
+        /// and actual storage happens in OnSnakePathCompleted when GamePlay movement finishes.
+        /// 
+        /// This method now only handles:
+        /// - Failure cases (no storage available)
+        /// - Verification that assignment was made
         /// </summary>
         private void ProcessStorageForSnake(IMovableSnake nextSnake)
         {
@@ -414,64 +514,45 @@ namespace SnakeHole
                 return;
             }
 
-            // Try to store SnakeEntity
+            // Verify that storage slot was assigned in RegisterRemovedSnakeAndGetTarget
             SnakeEntity snakeEntity = nextSnake as SnakeEntity;
             if (snakeEntity != null)
             {
-                // Get storage target position AND the specific slot
-                Transform storageTarget = GetStorageTargetTransform();
-                StorageSlot targetSlot = GetStorageSlotFromTransform(storageTarget);
-                
-                if (storageTarget != null && targetSlot != null && _borderWaypoints != null)
+                if (_assignedStorageSlot.ContainsKey(snakeEntity))
                 {
-                    Debug.Log($"[Coordinator] Routing snake {snakeEntity.name} to storage slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}");
-                    
-                    // Route snake to storage via borders
-                    snakeEntity.RouteToStorage(_borderWaypoints, storageTarget, (storedMovable) =>
-                    {
-                        // Cast to SnakeEntity (callback returns IMovableSnake)
-                        SnakeEntity storedSnake = storedMovable as SnakeEntity;
-                        if (storedSnake == null)
-                        {
-                            Debug.LogWarning("[Coordinator] Stored movable is not a SnakeEntity");
-                            _isProcessing = false;
-                            return;
-                        }
-
-                        Debug.Log($"[Coordinator] Snake {storedSnake.name} reached storage. Storing in specific slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}, StoredSnake={targetSlot.StoredSnake?.name ?? "null"}");
-
-                        // CRITICAL: Store in the SPECIFIC slot it routed to, not search for available slots
-                        if (_storageManager.StoreInSlot(storedSnake, targetSlot))
-                        {
-                            int slotIndex = _storageManager.GetSlotIndex(storedSnake);
-                            EventManager.GamePlay.OnSnakeStoredEvent(colorId, slotIndex);
-                            
-                            // Verify storage
-                            Debug.Log($"[Coordinator] Snake {storedSnake.name} stored successfully. Slot StoredSnake={targetSlot.StoredSnake?.name ?? "null"}, IsOccupied={targetSlot.IsOccupied}");
-                            
-                            // Check if stored snakes can now enter holes
-                            CheckStoredSnakesAfterStore();
-                        }
-                        else
-                        {
-                            // Storage failed - slot might have been taken by another snake
-                            Debug.LogWarning($"[Coordinator] Failed to store snake {storedSnake.name} in slot {_storageManager.GetAllSlots().IndexOf(targetSlot)}. Slot IsAvailable={targetSlot.IsAvailable}, StoredSnake={targetSlot.StoredSnake?.name ?? "null"}");
-                            _isProcessing = false;
-                        }
-                    });
+                    // Assignment already made - GamePlay is moving the snake
+                    // Storage will happen in OnSnakePathCompleted
+                    Debug.Log($"[Coordinator] ProcessStorageForSnake: Snake {snakeEntity.name} already has assigned storage slot. Waiting for OnSnakePathCompleted.");
+                    _isProcessing = false; // Done here - OnSnakePathCompleted will handle storage
                 }
                 else
                 {
-                    // No storage target - failure
-                    if (_storageManager.LockedSlotsRemaining > 0)
+                    // Assignment not made - this shouldn't happen, but handle gracefully
+                    Debug.LogWarning($"[Coordinator] ProcessStorageForSnake: Snake {snakeEntity.name} has no assigned storage slot. This should have been set in RegisterRemovedSnakeAndGetTarget.");
+                    
+                    // Try to assign now as fallback
+                    Transform storageTarget = GetStorageTargetTransform();
+                    StorageSlot targetSlot = GetStorageSlotFromTransform(storageTarget);
+                    
+                    if (storageTarget != null && targetSlot != null)
                     {
-                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                        _assignedStorageSlot[snakeEntity] = targetSlot;
+                        Debug.Log($"[Coordinator] ProcessStorageForSnake: Assigned storage slot as fallback for snake {snakeEntity.name}");
+                        _isProcessing = false;
                     }
                     else
                     {
-                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                        // No storage target - failure
+                        if (_storageManager.LockedSlotsRemaining > 0)
+                        {
+                            EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                        }
+                        else
+                        {
+                            EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                        }
+                        _isProcessing = false;
                     }
-                    _isProcessing = false;
                 }
                 return;
             }
@@ -484,6 +565,9 @@ namespace SnakeHole
         /// <summary>
         /// Moves a stored snake into a matching hole via borders
         /// Uses reservation system to ensure stable mapping
+        /// 
+        /// CRITICAL: Stops any ongoing coil animation before moving to hole
+        /// Because head faces holes after coiling, the path to hole should be short and direct
         /// </summary>
         private void MoveStoredSnakeToHole(SnakeEntity storedSnake, Hole hole)
         {
@@ -492,6 +576,25 @@ namespace SnakeHole
                 _isProcessing = false;
                 ProcessNextRemovedSnake();
                 return;
+            }
+
+            // CRITICAL: Do not move snake to hole if it's already entering a hole
+            // This prevents overwriting the entry animation callback
+            if (_snakesEnteringHole.Contains(storedSnake))
+            {
+                Debug.LogWarning($"[Coordinator] MoveStoredSnakeToHole: Snake {storedSnake.name} is already entering a hole. Skipping to prevent callback overwrite.");
+                _isProcessing = false;
+                ProcessNextRemovedSnake();
+                return;
+            }
+
+            // CRITICAL: Stop any ongoing coil animation cleanly before moving to hole
+            // This ensures we can interrupt the coil and move to hole immediately
+            SnakeController controller = storedSnake.GetComponent<SnakeController>();
+            if (controller != null && controller.IsMoving)
+            {
+                Debug.Log($"[Coordinator] Stopping coil animation for snake {storedSnake.name} before moving to hole");
+                controller.StopMovement();
             }
 
             // For stored snakes, reservation happens here (not at click time)
@@ -569,8 +672,8 @@ namespace SnakeHole
             if (snake == null || hole == null)
             {
                 Debug.LogWarning($"[Coordinator] EnterHole: snake or hole is null! snake={snake}, hole={hole}");
+                // Don't call ProcessNextRemovedSnake for hole-bound snakes (they're not in queue)
                 _isProcessing = false;
-                ProcessNextRemovedSnake();
                 return;
             }
 
@@ -586,10 +689,25 @@ namespace SnakeHole
                 return;
             }
 
+            // Snake should be at EntryPointBelow when EnterHole is called
+            // The hole.EnterHole method will handle moving the snake the rest of the way into the hole
+            // No need to move to hole position here - the entry animation handles it
+
+            // CRITICAL: Add snake to entering set to prevent movement overwrites during entry
+            // This protects against other systems (storage, coil, dispatch) calling MoveSnakeAlongPath
+            // which would overwrite the entry animation callback
+            if (!_snakesEnteringHole.Contains(snakeEntity))
+            {
+                _snakesEnteringHole.Add(snakeEntity);
+                Debug.Log($"[Coordinator] Added snake {snakeEntity.name} to entering set. Protected from movement overwrites.");
+            }
+
             Debug.Log($"[Coordinator] Sending snake {snakeEntity.name} (ID: {snakeEntity.ID}) to hole {hole.name} (ColorIndex: {hole.ColorIndex})");
             hole.EnterHole(snakeEntity, () =>
             {
                 Debug.Log($"[Coordinator] Hole.EnterHole callback completed for snake {snakeEntity.name} and hole {hole.name}");
+                // Remove from entering set when entry completes
+                _snakesEnteringHole.Remove(snakeEntity);
                 OnHoleEntryComplete(hole, colorIndex);
             });
         }
@@ -628,6 +746,149 @@ namespace SnakeHole
             
             // Continue processing queue (will check stored snakes first, then next removed snake)
             ProcessQueue();
+        }
+
+        /// <summary>
+        /// Builds a circular coil path for a snake in storage
+        /// 
+        /// WHY COIL USES CONTROLLER MOVEMENT (not head tween):
+        /// - The whole snake must move through SnakeController.MoveSnakeAlongPath() so that:
+        ///   1. controller.IsMoving remains correct (prevents clicks during animation)
+        ///   2. Body segments follow the head properly (rope physics work correctly)
+        ///   3. All segments animate smoothly together
+        /// 
+        /// HOW FINAL COIL POINT ENSURES HEAD FACES HOLES:
+        /// - The last point of the circular path is chosen so the tangent direction aligns with toHoles
+        /// - We compute: rDir = Cross(toHoles, Vector3.up) to get the radius direction
+        /// - finalPoint = center + rDir * radius ensures the snake ends at a point where:
+        ///   - The tangent (perpendicular to radius) points toward holes
+        ///   - The head's forward naturally aligns with the holes direction
+        /// </summary>
+        private List<Vector3> BuildCoilPath(Vector3 center, Vector3 toHolesDir, float radius, float turns, int stepsPerTurn)
+        {
+            List<Vector3> path = new List<Vector3>();
+            
+            // Ensure toHolesDir is normalized and on XZ plane
+            Vector3 toHoles = toHolesDir;
+            toHoles.y = 0;
+            toHoles.Normalize();
+            
+            // Calculate the radius direction (perpendicular to toHolesDir on XZ plane)
+            // This ensures the final point's tangent aligns with toHolesDir
+            Vector3 rDir = Vector3.Cross(toHoles, Vector3.up).normalized;
+            
+            // Calculate total steps
+            int totalSteps = Mathf.RoundToInt(turns * stepsPerTurn);
+            
+            // Build circular path
+            for (int i = 0; i <= totalSteps; i++)
+            {
+                float angle = (i / (float)totalSteps) * turns * 360f * Mathf.Deg2Rad;
+                
+                // Rotate radius direction around center
+                Vector3 point = center + rDir * radius;
+                point = Quaternion.AngleAxis(angle * Mathf.Rad2Deg, Vector3.up) * (point - center) + center;
+                
+                path.Add(point);
+            }
+            
+            // Ensure the final point aligns with the desired tangent direction
+            // The last point should have its tangent pointing toward holes
+            if (path.Count > 0)
+            {
+                // Adjust final point to ensure proper tangent alignment
+                Vector3 finalRDir = Vector3.Cross(toHoles, Vector3.up).normalized;
+                float finalAngle = turns * 360f * Mathf.Deg2Rad;
+                Vector3 finalPoint = center + Quaternion.AngleAxis(finalAngle * Mathf.Rad2Deg, Vector3.up) * (finalRDir * radius);
+                path[path.Count - 1] = finalPoint;
+            }
+            
+            return path;
+        }
+
+        /// <summary>
+        /// Starts the coil animation for a snake that just entered storage
+        /// The snake will coil into a neat circular coil and end facing toward holes
+        /// </summary>
+        private void StartCoilAnimation(SnakeEntity snake, StorageSlot slot)
+        {
+         print("coil Animation started");   
+            if (snake == null || slot == null)
+            {
+                Debug.LogWarning("[Coordinator] StartCoilAnimation: snake or slot is null");
+                return;
+            }
+
+            // CRITICAL: Do not start coil animation if snake is entering a hole
+            // This prevents overwriting the entry animation callback
+            if (_snakesEnteringHole.Contains(snake))
+            {
+                Debug.LogWarning($"[Coordinator] StartCoilAnimation: Snake {snake.name} is entering a hole. Skipping coil animation to prevent callback overwrite.");
+                return;
+            }
+
+            SnakeController controller = snake.GetComponent<SnakeController>();
+            if (controller == null)
+            {
+                Debug.LogWarning($"[Coordinator] StartCoilAnimation: No SnakeController found for {snake.name}");
+                return;
+            }
+
+            // Get coil configuration from slot
+            Vector3 coilCenter = slot.CoilCenterPosition;
+            Vector3 toHolesDir = slot.HolesDirection;
+            float radius = slot.CoilRadius;
+            float turns = slot.CoilTurns;
+            int stepsPerTurn = slot.StepsPerTurn;
+
+            // Build coil path
+            List<Vector3> coilPath = BuildCoilPath(coilCenter, toHolesDir, radius, turns, stepsPerTurn);
+            
+            if (coilPath.Count == 0)
+            {
+                Debug.LogWarning("[Coordinator] StartCoilAnimation: Coil path is empty");
+                return;
+            }
+
+            Debug.Log($"[Coordinator] Starting coil animation for snake {snake.name} in slot. CoilCenter={coilCenter}, Radius={radius}, Turns={turns}");
+
+            // Enable rope physics for smooth movement
+            controller.EnableRopePhysics();
+
+            // Move snake along coil path using SnakeController
+            // This ensures controller.IsMoving is correct and body segments follow properly
+            controller.MoveSnakeAlongPath(coilPath, () =>
+            {
+                // Coil animation complete - set head rotation to face holes
+                SetSnakeHeadFacingHoles(snake, toHolesDir);
+                
+                Debug.Log($"[Coordinator] Coil animation complete for snake {snake.name}. Head now faces holes.");
+            });
+        }
+
+        /// <summary>
+        /// Sets the snake's head rotation to face toward holes
+        /// This ensures when the snake leaves storage, it can go straight to the hole with a short direct path
+        /// </summary>
+        private void SetSnakeHeadFacingHoles(SnakeEntity snake, Vector3 toHolesDir)
+        {
+            if (snake == null)
+                return;
+
+            Transform headTransform = snake.HeadTransform;
+            if (headTransform != null)
+            {
+                // Set head rotation to face holes direction
+                Quaternion targetRotation = Quaternion.LookRotation(toHolesDir, Vector3.up);
+                headTransform.rotation = targetRotation;
+                
+                // Also update snake's root rotation if it controls head direction
+                // (adjust based on your snake's rotation hierarchy)
+                if (snake.transform != headTransform)
+                {
+                    snake.transform.rotation = targetRotation;
+                }
+            }
         }
 
         /// <summary>

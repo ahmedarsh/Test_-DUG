@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
@@ -149,15 +150,15 @@ namespace SnakeHole
         /// Starts the entry effects (particles and animation) when snake reaches EntryPointAbove
         /// This is called before the snake fully enters the hole
         /// </summary>
-        public void StartEntryEffects(SnakeEntity snakeEntity)
+        public void StartEntryEffects()
         {
-            Debug.Log($"[Hole] StartEntryEffects: Starting entry effects for snake {snakeEntity?.name ?? "null"} on hole {gameObject.name}");
+          //  Debug.Log($"[Hole] StartEntryEffects: Starting entry effects for snake {snakeEntity?.name ?? "null"} on hole {gameObject.name}");
             
-            if (snakeEntity == null)
+            /*if (snakeEntity == null)
             {
                 Debug.LogWarning("[Hole] StartEntryEffects: snakeEntity is null!");
                 return;
-            }
+            }*/
 
             // Activate particle effect (juice splash)
             if (_particlePrefab != null)
@@ -199,55 +200,110 @@ namespace SnakeHole
                 onComplete?.Invoke();
                 return;
             }
+            StartCoroutine(SpinAndShrinkHole(snakeEntity.gameObject, onComplete));
 
             // Start entry process - snake will burrow in
             // Note: Entry effects (particles/animation) should already be playing from StartEntryEffects
-            StartCoroutine(EnterHoleSnakeCoroutine(snakeEntity, onComplete));
+         //   StartCoroutine(EnterHoleSnakeCoroutine(snakeEntity, onComplete));
         }
 
         /// <summary>
         /// Coroutine to handle SnakeEntity entry - waits for all segments to enter
+        /// 
+        /// CRITICAL: During entry animation, snake moves through EntryPointAbove (jump up) and EntryPointBelow (dive down)
+        /// This creates the satisfying jump-and-dive effect as the snake enters the hole
+        /// 
+        /// WHY WE DON'T USE controller.IsMoving FOR COMPLETION GATING:
+        /// - controller.IsMoving can become false if movement is interrupted or callback is overwritten
+        /// - If another system calls MoveSnakeAlongPath on the same snake, IsMoving may be true but the callback is lost
+        /// - We use a callback flag (finishedEntry) to ensure the entry path actually completed
+        /// - This makes the entry animation deterministic and robust against cancellation
         /// </summary>
         private System.Collections.IEnumerator EnterHoleSnakeCoroutine(SnakeEntity snakeEntity, Action onComplete)
         {
             Debug.Log($"[Hole] EnterHoleSnakeCoroutine: Starting entry for snake {snakeEntity.name}");
             
-            // Note: Entry effects (particles/animation) should already be playing from StartEntryEffects
-            // which was called when snake reached EntryPointAbove
-            
-            // Move snake head to hole position (if not already there)
-            Transform headTransform = snakeEntity.HeadTransform;
-            if (headTransform != null)
-            {
-                float moveDuration = _enterAnimationDuration * 0.3f;
-                headTransform.DOMove(transform.position, moveDuration)
-                    .SetEase(Ease.InQuad);
-            }
-
-            // Wait for snake to fully enter (all body parts including tail)
-            // Check if snake controller is still moving or if all segments are at hole
             SnakeController controller = snakeEntity.GetComponent<SnakeController>();
-            if (controller != null)
+            if (controller == null)
             {
-                // Wait until snake is not moving (all segments have entered)
-                while (controller.IsMoving)
-                {
-                    yield return null;
-                }
+                Debug.LogWarning($"[Hole] EnterHoleSnakeCoroutine: No SnakeController found for {snakeEntity.name}");
+                StartCoroutine(SpinAndShrinkHole(snakeEntity.gameObject, onComplete));
+                yield break;
+            }
 
-                // Additional wait to ensure all segments are visually at hole
-                yield return new WaitForSeconds(0.2f);
-            }
-            else
+            Transform headTransform = snakeEntity.HeadTransform;
+            if (headTransform == null)
             {
-                // Fallback: wait for fixed duration
-                yield return new WaitForSeconds(_enterAnimationDuration * 0.5f);
+                Debug.LogWarning($"[Hole] EnterHoleSnakeCoroutine: No HeadTransform found for {snakeEntity.name}");
+                StartCoroutine(SpinAndShrinkHole(snakeEntity.gameObject, onComplete));
+                yield break;
             }
+
+            // Get current head position
+            Vector3 currentHeadPos = headTransform.position;
+            Vector3 entryPointAbove = EntryPointAbove;
+            Vector3 entryPointBelow = EntryPointBelow;
+
+            // CRITICAL: Build a single entry path: currentHeadPos -> EntryPointAbove -> EntryPointBelow
+            // This ensures the snake always moves through both entry points during entry animation
+            List<Vector3> entryPath = new List<Vector3> { currentHeadPos, entryPointAbove, entryPointBelow };
+            
+            Debug.Log($"[Hole] Moving snake through EntryPointAbove and EntryPointBelow during entry animation. Path: {entryPath.Count} points");
+
+            // Callback flag to track completion - DO NOT use controller.IsMoving
+            // WHY: controller.IsMoving can become false if movement is interrupted or callback is overwritten
+            // If another system calls MoveSnakeAlongPath on the same snake, IsMoving may be true but the callback is lost
+            // We use a callback flag (finishedEntry) to ensure the entry path actually completed
+            // This makes the entry animation deterministic and robust against cancellation
+            bool finishedEntry = false;
+            
+            // Trigger entry effects immediately when starting entry animation
+           // StartEntryEffects(snakeEntity);
+            
+            // Move snake along entry path
+            controller.MoveSnakeAlongPath(entryPath, () =>
+            {
+                finishedEntry = true;
+                Debug.Log($"[Hole] Entry path completed for snake {snakeEntity.name}. Snake has moved through EntryPointAbove and EntryPointBelow.");
+            });
+
+            // CRITICAL: Wait ONLY for finishedEntry callback flag - do NOT use controller.IsMoving
+            // This ensures we wait for the actual callback, not just movement state
+            float timeout = 3.0f; // Maximum wait time (2-3 seconds as requested)
+            float elapsed = 0f;
+            
+            while (!finishedEntry && elapsed < timeout)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+
+            // Defensive check: If callback didn't fire, log error and handle safely
+            if (!finishedEntry)
+            {
+                Debug.LogError($"[Hole] TIMEOUT: Entry path did not complete for snake {snakeEntity.name} (ColorIndex: {ColorIndex}) within {timeout} seconds. " +
+                              $"This may indicate a movement overwrite or callback issue. Snake may be stuck at hole position.");
+                // Do NOT proceed to shrink/deactivate - entry failed
+                // Let the system handle this error case
+                onComplete?.Invoke(); // Still invoke callback to unblock coordinator
+                yield break;
+            }
+
+            // Additional wait to ensure all segments are visually at hole
+            yield return new WaitForSeconds(0.2f);
 
             // Snake fully entered - now spin and shrink hole
             StartCoroutine(SpinAndShrinkHole(snakeEntity.gameObject, onComplete));
         }
 
+        private void OnTriggerEnter(Collider other)
+        {
+            if(other.gameObject.tag=="Head")
+                StartEntryEffects();
+            // if(other.gameObject.tag=="Tail")
+            //     StartCoroutine(SpinAndShrinkHole(other.gameObject.transform.parent.gameObject, onComplete));
+            
+        }
 
         /// <summary>
         /// Spins the hole while shrinking, then deactivates snake and hole

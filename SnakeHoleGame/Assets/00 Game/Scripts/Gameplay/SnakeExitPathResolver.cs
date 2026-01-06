@@ -74,17 +74,21 @@ namespace SnakeHole
                 // If going to storage, just go directly to destination
                 if (holeEntry.HasValue && holeComponent != null)
                 {
+                    Debug.Log("Hole Entry Provided");
                     // Use the hole's entry points for smooth jump and dive effect
-                    Vector3 entryAbove = holeComponent.EntryPointAbove;
+                    //Vector3 entryAbove = holeComponent.EntryPointAbove;
                     Vector3 entryBelow = holeComponent.EntryPointBelow;
                     
                     // Add above point (jump effect) - snake jumps up
-                    path.Add(entryAbove);
+                    path.Add(holeComponent.EntryPointAbove);
                     // Add below point (dive into hole) - snake dives down into hole
-                    path.Add(entryBelow);
+                    path.Add(holeComponent.EntryPointBelow);
+                   // path.Add(holeComponent.EntryPointBelow);
+                    //path.Add(holeComponent.EntryPointBelow);
+                   
                 }
-                else if (holeEntry.HasValue)
-                {
+                else if (holeEntry.HasValue && holeComponent==null)
+                {   Debug.Log("No Hole Entry Provided");
                     // Fallback: calculate entry points if hole component not provided
                     Vector3 entryAbove = new Vector3(dest.x, dest.y + 0.5f, dest.z);
                     Vector3 entryBelow = new Vector3(dest.x, dest.y - 0.5f, dest.z);

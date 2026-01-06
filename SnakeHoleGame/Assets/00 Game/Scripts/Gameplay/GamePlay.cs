@@ -326,56 +326,43 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
             // Enable rope for visual smoothing
             controller.EnableRopePhysics();
 
-            // If going to a hole, split the path to trigger effects at EntryPointAbove
-            if (holeComponent != null && exitPath.Count >= 2)
+            // For holes: Move snake to hole position first (without entry points)
+            // Entry points (EntryPointAbove and EntryPointBelow) will be handled DURING entry animation in Hole.EnterHole
+            // This ensures the snake reaches the hole, then jumps and dives during the entry animation
+            /*if (holeComponent != null)
             {
-                // Find EntryPointAbove in the path (should be second to last)
+                // Remove entry points from path if they exist (we'll add them during entry animation)
+                // The path should end at the hole position
+                List<Vector3> pathToHole = new List<Vector3>(exitPath);
+                
+                // Remove EntryPointAbove and EntryPointBelow if they're in the path
                 Vector3 entryPointAbove = holeComponent.EntryPointAbove;
                 Vector3 entryPointBelow = holeComponent.EntryPointBelow;
+                pathToHole.RemoveAll(p => Vector3.Distance(p, entryPointAbove) < 0.1f || Vector3.Distance(p, entryPointBelow) < 0.1f);
                 
-                // Find the index of EntryPointAbove
-                int aboveIndex = -1;
+                // Ensure path ends at hole position
+                Vector3 holePosition = holeComponent.transform.position;
+                if (pathToHole.Count == 0 || Vector3.Distance(pathToHole[pathToHole.Count - 1], holePosition) > 0.1f)
+                {
+                    pathToHole.Add(holePosition);
+                }
+                
+                // Move snake to hole position (entry animation will handle EntryPointAbove and EntryPointBelow)
+                Debug.Log($"[GamePlay] Moving snake to hole position. Entry points will be handled during entry animation.");
+                controller.MoveSnakeAlongPath(pathToHole, () =>
+                {
+                    Debug.Log($"[GamePlay] Snake reached hole position. Calling OnSnakePathCompleted.");
+                    MovableGoForwardCallback(snake);
+                });
+            }
+            else*/
+            {
+                // Not going to a hole - use direct path
                 for (int i = 0; i < exitPath.Count; i++)
                 {
-                    if (Vector3.Distance(exitPath[i], entryPointAbove) < 0.1f)
-                    {
-                        aboveIndex = i;
-                        break;
-                    }
-                }
-                
-                if (aboveIndex >= 0)
-                {
-                    // Split path: up to EntryPointAbove, then from EntryPointAbove to EntryPointBelow
-                    List<Vector3> pathToAbove = exitPath.GetRange(0, aboveIndex + 1);
-                    List<Vector3> pathToBelow = new List<Vector3> { entryPointAbove, entryPointBelow };
+                    print(exitPath[i] +"  "+i);
                     
-                    // Move to EntryPointAbove first
-                    controller.MoveSnakeAlongPath(pathToAbove, () =>
-                    {
-                        // When snake reaches EntryPointAbove, trigger hole entry effects
-                        Debug.Log($"[GamePlay] Snake reached EntryPointAbove, starting hole entry effects");
-                        holeComponent.StartEntryEffects(snake);
-                        
-                        // Then continue to EntryPointBelow
-                        controller.MoveSnakeAlongPath(pathToBelow, () =>
-                        {
-                            MovableGoForwardCallback(snake);
-                        });
-                    });
                 }
-                else
-                {
-                    // EntryPointAbove not found in path, use direct path
-                    controller.MoveSnakeAlongPath(exitPath, () =>
-                    {
-                        MovableGoForwardCallback(snake);
-                    });
-                }
-            }
-            else
-            {
-                // Not going to a hole, or path doesn't have entry points - use direct path
                 controller.MoveSnakeAlongPath(exitPath, () =>
                 {
                     MovableGoForwardCallback(snake);
@@ -442,6 +429,7 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
 
         private void MovableGoForwardCallback(IMovableSnake movable)
         {
+            print("Move Snake to Hole From GP");
             SnakeEntity snake = movable as SnakeEntity;
             if (snake != null)
             {
