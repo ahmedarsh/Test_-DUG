@@ -30,6 +30,10 @@ namespace SnakeHole
         // Track which snake is going to which hole (for callback when path completes)
         private Dictionary<SnakeEntity, Hole> _snakeToHole = new Dictionary<SnakeEntity, Hole>();
 
+        // Track reservations: SnakeEntity -> reserved Hole (stable mapping from click time)
+        // This ensures we consume the exact hole that was reserved, never re-query
+        private Dictionary<SnakeEntity, Hole> _reservedBySnake = new Dictionary<SnakeEntity, Hole>();
+
         #endregion
 
         #region Public properties
@@ -108,18 +112,37 @@ namespace SnakeHole
         /// <summary>
         /// Registers a snake that has been removed from the map and determines its target (hole or storage)
         /// Returns the target transform for border movement, or null if going to storage
-        /// Implements FIFO queue: snakes are processed in order of arrival
+        /// 
+        /// CRITICAL: Click-time decision is FINAL. If a snake reserves a hole on click, it MUST NEVER be routed to storage.
+        /// - Hole-bound snakes are NOT enqueued; they are handled directly by OnSnakePathCompleted
+        /// - Only storage-bound snakes are enqueued for processing
         /// </summary>
         public Transform RegisterRemovedSnakeAndGetTarget(IMovableSnake snake)
         {
             if (snake == null)
                 return null;
 
+            SnakeEntity snakeEntity = snake as SnakeEntity;
+            if (snakeEntity == null)
+            {
+                Debug.LogWarning("[Coordinator] RegisterRemovedSnakeAndGetTarget: snake is not a SnakeEntity");
+                return null;
+            }
+
+            // CONCURRENCY SAFETY: Prevent double-booking - if snake already has a reservation, return existing target
+            if (_reservedBySnake.TryGetValue(snakeEntity, out Hole existingReservation))
+            {
+                Debug.Log($"[Coordinator] Snake {snakeEntity.name} already has reservation to hole {existingReservation.name}. Returning existing target.");
+                return existingReservation.transform;
+            }
+
             int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
-            // CRITICAL: Check for matching hole in FIRST ROW only (GetTopHoleByColor returns first row hole)
+            // CRITICAL: Reserve hole AND expose next hole IMMEDIATELY at click time (before snake starts moving)
+            // This prevents Issue 1: both snakes can match if both colors are available
+            // This achieves Issue 2: next hole is immediately available for the next click
             Hole reservedHole = null;
-            bool hasMatchingHole = _holesManager.TryReserveTopHole(colorIndex, out reservedHole);
+            bool hasMatchingHole = _holesManager.TryReserveTopHoleAndExposeNext(colorIndex, out reservedHole);
             
             // Check if storage is available (only if no matching hole)
             bool hasStorageSpace = !hasMatchingHole && _storageManager.FreeSlotsCount > 0;
@@ -141,39 +164,33 @@ namespace SnakeHole
                 return null; // No target - failure
             }
             
-            // Add to queue (FIFO - first come, first served)
-            _removedSnakesQueue.Enqueue(snake);
-            
-            // Store the hole reference for when snake finishes moving
+            // CRITICAL: Only enqueue storage-bound snakes. Hole-bound snakes are handled directly by OnSnakePathCompleted
+            // This guarantees simultaneous hole movement works and avoids race conditions
             if (hasMatchingHole && reservedHole != null)
             {
-                SnakeEntity snakeEntity = snake as SnakeEntity;
-                if (snakeEntity != null)
-                {
-                    // Store mapping: snake -> hole (for callback when path completes)
-                    if (!_snakeToHole.ContainsKey(snakeEntity))
-                    {
-                        _snakeToHole[snakeEntity] = reservedHole;
-                        Debug.Log($"[Coordinator] Registered snake {snakeEntity.name} to hole {reservedHole.name}. Will enter hole when path completes.");
-                    }
-                }
-            }
-            
-            // Start processing if not already processing
-            if (!_isProcessing)
-            {
-                ProcessQueue();
-            }
-            
-            // Return target transform
-            if (hasMatchingHole && reservedHole != null)
-            {
-                // Found matching first-row hole - return hole transform for border movement
+                // Store stable reservation mapping: SnakeEntity -> reserved Hole (source of truth)
+                _reservedBySnake[snakeEntity] = reservedHole;
+                _snakeToHole[snakeEntity] = reservedHole; // Also store for backward compatibility
+                
+                Debug.Log($"[Coordinator] CLICK-TIME: Reserved hole {reservedHole.name} (ColorIndex: {reservedHole.ColorIndex}) for snake {snakeEntity.name}. Next hole exposed immediately. NOT enqueued - will be handled by OnSnakePathCompleted.");
+                
+                // Return hole transform immediately - snake will move to hole
+                // OnSnakePathCompleted will handle entering the hole using _reservedBySnake mapping
                 return reservedHole.transform;
             }
             else
             {
-                // Will go to storage - return storage position
+                // No matching hole - must go to storage
+                // Enqueue for storage processing
+                _removedSnakesQueue.Enqueue(snake);
+                
+                // Start processing if not already processing
+                if (!_isProcessing)
+                {
+                    ProcessQueue();
+                }
+                
+                // Return storage position
                 return GetStorageTargetTransform();
             }
         }
@@ -270,7 +287,9 @@ namespace SnakeHole
 
         /// <summary>
         /// Called when a snake finishes moving along the exit path
-        /// Checks if the snake has a hole assigned and enters it, or processes storage
+        /// 
+        /// CRITICAL: Uses stable reservation mapping to get the exact hole that was reserved at click time.
+        /// If snake has a reservation, it MUST enter that hole - never fallback to queue-based re-decision.
         /// </summary>
         public void OnSnakePathCompleted(SnakeEntity snake)
         {
@@ -279,21 +298,21 @@ namespace SnakeHole
 
             Debug.Log($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} finished moving along exit path");
 
-            // Check if this snake has a hole assigned
-            if (_snakeToHole.TryGetValue(snake, out Hole assignedHole))
+            // Use stable reservation mapping to get the exact hole reserved at click time
+            if (_reservedBySnake.TryGetValue(snake, out Hole reservedHole))
             {
-                Debug.Log($"[Coordinator] Snake {snake.name} has assigned hole {assignedHole.name}. Entering hole now.");
-                // Remove from dictionary
-                _snakeToHole.Remove(snake);
-                // Enter the hole
-                EnterHole(snake as IMovableSnake, assignedHole);
+                Debug.Log($"[Coordinator] Snake {snake.name} has reserved hole {reservedHole.name}. Entering hole now.");
+                // Enter the hole (mapping will be cleared in OnHoleEntryComplete)
+                // DO NOT fallback to queue - click-time decision is final
+                EnterHole(snake as IMovableSnake, reservedHole);
             }
             else
             {
-                // No hole assigned - should go to storage
-                // This will be handled by ProcessNextRemovedSnake when dequeued
-                Debug.Log($"[Coordinator] Snake {snake.name} has no assigned hole. Will process storage from queue.");
-                // Process queue to handle storage
+                // No reservation found - this snake should have been in the queue for storage
+                // But since it reached here, it means it was moving to storage (path completed)
+                // Storage handling should have been done when the snake was enqueued
+                // This is a fallback - log warning and process queue
+                Debug.LogWarning($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} has no reservation. Should have been handled by storage queue. Processing queue as fallback.");
                 if (!_isProcessing)
                 {
                     ProcessQueue();
@@ -303,6 +322,10 @@ namespace SnakeHole
 
         /// <summary>
         /// Processes the next removed snake in the queue
+        /// 
+        /// CRITICAL: This method ONLY processes storage-bound snakes.
+        /// Hole-bound snakes are NOT in the queue - they are handled directly by OnSnakePathCompleted.
+        /// If a snake is in _reservedBySnake, it should NEVER be in the queue.
         /// </summary>
         private void ProcessNextRemovedSnake()
         {
@@ -321,57 +344,46 @@ namespace SnakeHole
                 return;
             }
 
-            int colorId = nextSnake.ColorId;
-            
-            // CRITICAL: Check for matching hole in FIRST ROW only
-            // GetTopHoleByColor returns the top hole (first row, row 0) in any column
-            Hole reservedHole = _holesManager.GetTopHoleByColor(colorId);
-            
-            // Check if hole is available and reserved (should be reserved from RegisterRemovedSnakeAndGetTarget)
-            // GetTopHoleByColor already returns first-row holes, so RowIndex should be 0
-            if (reservedHole != null && reservedHole.IsReserved)
+            SnakeEntity snakeEntity = nextSnake as SnakeEntity;
+            if (snakeEntity == null)
             {
-                // Check if snake has already finished moving (is in _snakeToHole)
-                SnakeEntity snakeEntity = nextSnake as SnakeEntity;
-                if (snakeEntity != null && _snakeToHole.ContainsKey(snakeEntity))
-                {
-                    // Snake is still moving - wait for OnSnakePathCompleted
-                    Debug.Log($"[Coordinator] Snake {snakeEntity.name} is still moving to hole. Will enter when path completes.");
-                    // Re-queue to process later
-                    _removedSnakesQueue.Enqueue(nextSnake);
-                    _isProcessing = false;
-                    return;
-                }
-                
-                // Snake should already be at hole position from border movement
-                // But if it's not in _snakeToHole, it means it already finished moving
-                // So enter the hole now
-                EnterHole(nextSnake, reservedHole);
+                Debug.LogWarning("[Coordinator] ProcessNextRemovedSnake: nextSnake is not a SnakeEntity");
+                _isProcessing = false;
+                ProcessNextRemovedSnake();
+                return;
+            }
+
+            // SAFETY CHECK: If snake has a reservation, it should NOT be in the queue
+            // This is a programming error - log warning and skip
+            if (_reservedBySnake.ContainsKey(snakeEntity))
+            {
+                Debug.LogWarning($"[Coordinator] ProcessNextRemovedSnake: Snake {snakeEntity.name} has reservation but was in queue. This should not happen. Skipping queue processing - will be handled by OnSnakePathCompleted.");
+                _isProcessing = false;
+                ProcessNextRemovedSnake();
+                return;
+            }
+
+            // This snake has NO hole reservation - it must go to storage
+            // Check if storage is available
+            if (_storageManager.FreeSlotsCount > 0)
+            {
+                ProcessStorageForSnake(nextSnake);
             }
             else
             {
-                // No matching hole in first row - go to storage
-                // Check if storage is available
-                if (_storageManager.FreeSlotsCount > 0)
+                // No storage available - failure
+                // Check if locked slots remain for failure guide
+                if (_storageManager.LockedSlotsRemaining > 0)
                 {
-                    ProcessStorageForSnake(nextSnake);
+                    // Show failure guide with finger animation on ad slot
+                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
                 }
                 else
                 {
-                    // No storage available - failure
-                    // Check if locked slots remain for failure guide
-                    if (_storageManager.LockedSlotsRemaining > 0)
-                    {
-                        // Show failure guide with finger animation on ad slot
-                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
-                    }
-                    else
-                    {
-                        // All slots full and no more to unlock - show failure popup
-                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
-                    }
-                    _isProcessing = false;
+                    // All slots full and no more to unlock - show failure popup
+                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
                 }
+                _isProcessing = false;
             }
         }
 
@@ -471,6 +483,7 @@ namespace SnakeHole
 
         /// <summary>
         /// Moves a stored snake into a matching hole via borders
+        /// Uses reservation system to ensure stable mapping
         /// </summary>
         private void MoveStoredSnakeToHole(SnakeEntity storedSnake, Hole hole)
         {
@@ -481,10 +494,37 @@ namespace SnakeHole
                 return;
             }
 
-            // Reserve the hole
-            if (!hole.IsReserved)
+            // For stored snakes, reservation happens here (not at click time)
+            // Use TryReserveTopHoleAndExposeNext to properly reserve and expose next hole
+            int colorIndex = storedSnake.ColorId;
+            Hole reservedHole = null;
+            bool reserved = _holesManager.TryReserveTopHoleAndExposeNext(colorIndex, out reservedHole);
+            
+            if (reserved && reservedHole == hole)
             {
-                hole.Reserve();
+                // Successfully reserved the expected hole
+                Debug.Log($"[Coordinator] Reserved hole {hole.name} for stored snake {storedSnake.name}");
+            }
+            else if (reserved && reservedHole != hole)
+            {
+                // Different hole was reserved (shouldn't happen, but handle it)
+                Debug.LogWarning($"[Coordinator] Stored snake {storedSnake.name} expected hole {hole.name} but got {reservedHole.name}");
+                hole = reservedHole; // Use the actually reserved hole
+            }
+            else
+            {
+                // Reservation failed - hole might have been taken by another snake
+                Debug.LogWarning($"[Coordinator] Failed to reserve hole for stored snake {storedSnake.name}. Hole may have been taken.");
+                _isProcessing = false;
+                ProcessNextRemovedSnake();
+                return;
+            }
+            
+            // Store reservation mapping for stored snake
+            if (!_reservedBySnake.ContainsKey(storedSnake))
+            {
+                _reservedBySnake[storedSnake] = hole;
+                _snakeToHole[storedSnake] = hole;
             }
             
             // Release from storage
@@ -556,10 +596,30 @@ namespace SnakeHole
 
         /// <summary>
         /// Called when hole entry animation completes
+        /// Consumes the reserved hole for visual removal/shift (logical availability was already updated at click time)
         /// </summary>
         private void OnHoleEntryComplete(Hole hole, int colorIndex)
         {
-            // Hole entry complete - consume the hole (this shifts the column)
+            // Find the snake that entered this hole and clear reservation mapping
+            SnakeEntity enteredSnake = null;
+            foreach (var kvp in _reservedBySnake)
+            {
+                if (kvp.Value == hole)
+                {
+                    enteredSnake = kvp.Key;
+                    break;
+                }
+            }
+            if (enteredSnake != null)
+            {
+                _reservedBySnake.Remove(enteredSnake);
+                _snakeToHole.Remove(enteredSnake); // Also clear from old mapping
+                Debug.Log($"[Coordinator] Cleared reservation mapping for snake {enteredSnake.name} and hole {hole.name}");
+            }
+
+            // Hole entry complete - consume the hole for VISUAL removal/shift
+            // Note: Logical availability (usable list) was already updated at click time via TryReserveTopHoleAndExposeNext
+            // ConsumeReservedHole is now idempotent - it won't re-expose the next hole if already exposed
             _holesManager.ConsumeReservedHole(hole);
             EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
             

@@ -9,7 +9,7 @@ namespace SnakeHole
     {
         #region Serialize properties
 
-        [SerializeField] private Dot _dotPrefab;
+      //  [SerializeField] private Dot _dotPrefab;
 
         [SerializeField] private Transform _levelParent;
 
@@ -70,7 +70,7 @@ namespace SnakeHole
 
                 callback?.Invoke();
 
-                yield return _CreateDots();
+               // yield return _CreateDots();
             }
         }
 
@@ -114,36 +114,7 @@ namespace SnakeHole
                 -height / 2 + 0.5f + _levelParentOffset.y);
         }
 
-        private IEnumerator _CreateDots()
-        {
-            yield return null;
-            int count = 0;
-            if (Snakes != null)
-            {
-                foreach (var pair in Snakes)
-                {
-                    if (pair.Value?.Nodes != null)
-                    {
-                        foreach (var node in pair.Value.Nodes)
-                        {
-                            var dot = Instantiate(_dotPrefab, _levelParent);
-                            dot.transform.localPosition = new Vector3(node.x, node.y);
-                            dot.gameObject.SetActive(false);
-
-                            _dots[node.y, node.x] = dot;
-
-                            count++;
-                        }
-                    }
-
-                    if (count % 20 == 0)
-                    {
-                        yield return null;
-                    }
-                }
-            }
-        }
-
+        
         /// <summary>
         /// Checks if a movable snake can move
         /// </summary>

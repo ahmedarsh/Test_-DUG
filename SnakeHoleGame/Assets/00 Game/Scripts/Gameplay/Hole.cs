@@ -138,6 +138,14 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Releases reservation on this hole (for cancellation scenarios)
+        /// </summary>
+        public void UnReserve()
+        {
+            IsReserved = false;
+        }
+
+        /// <summary>
         /// Starts the entry effects (particles and animation) when snake reaches EntryPointAbove
         /// This is called before the snake fully enters the hole
         /// </summary>
