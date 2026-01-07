@@ -499,6 +499,10 @@ namespace SnakeHole
         private void OnOpenHolesPanelClicked()
         {
             _holesPanelVisible = !_holesPanelVisible;
+            if (_validationPanel != null)
+            {
+                _validationPanel.SetActive(true);
+            }
             UpdateHoleValidation(showPanel: _holesPanelVisible);
         }
 
@@ -619,10 +623,10 @@ namespace SnakeHole
             }
 
             // Only show panel if explicitly requested (load or manual open)
-            if (_validationPanel != null)
-            {
-                _validationPanel.SetActive(showPanel && !isValid);
-            }
+            // if (_validationPanel != null)
+            // {
+            //     _validationPanel.SetActive(showPanel && !isValid);
+            // }
         }
 
         #endregion
