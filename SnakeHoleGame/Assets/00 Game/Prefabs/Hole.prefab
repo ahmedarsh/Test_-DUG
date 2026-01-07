@@ -83,7 +83,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.1985073, y: 1.2452886, z: 0.1078212}
-  m_Center: {x: -0.007373214, y: -0.0035842657, z: -0.052793775}
+  m_Center: {x: -0.007373214, y: -0.0035842657, z: 0.4}
 --- !u!54 &3744820125427504056
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -398,7 +398,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 2.2
+      scalar: 3.3
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -4970,7 +4970,7 @@ ParticleSystemRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_RenderMode: 3
+  m_RenderMode: 2
   m_MeshDistribution: 0
   m_SortMode: 0
   m_MinParticleSize: 0
@@ -10180,7 +10180,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 2.2
+      scalar: 3.3
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -14752,7 +14752,7 @@ ParticleSystemRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_RenderMode: 3
+  m_RenderMode: 2
   m_MeshDistribution: 0
   m_SortMode: 0
   m_MinParticleSize: 0
@@ -14794,7 +14794,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3683097545469994393}
   - component: {fileID: 3987115155969831773}
-  - component: {fileID: 4759703859491561028}
   - component: {fileID: 2828460023709416585}
   m_Layer: 0
   m_Name: Hole (1)_1
@@ -14813,7 +14812,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000042071906, y: 0.7071068, z: -0.70710677, w: 0.00000044405388}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 6.7, y: 6.7, z: 6.7}
+  m_LocalScale: {x: 7, y: 7, z: 7}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3956999629977869783}
@@ -14875,22 +14874,6 @@ SkinnedMeshRenderer:
     m_Center: {x: 0, y: 0.020531641, z: 0}
     m_Extent: {x: 0.15459187, y: 0.020531652, z: 0.15545677}
   m_DirtyAABB: 0
---- !u!111 &4759703859491561028
-Animation:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4397065149818903814}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Animation: {fileID: 7400000, guid: b7982284e47abb8479724c1ce4d326cb, type: 2}
-  m_Animations:
-  - {fileID: 7400000, guid: b7982284e47abb8479724c1ce4d326cb, type: 2}
-  m_WrapMode: 0
-  m_PlayAutomatically: 1
-  m_AnimatePhysics: 0
-  m_CullingType: 0
 --- !u!95 &2828460023709416585
 Animator:
   serializedVersion: 5
@@ -15199,7 +15182,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 2.2
+      scalar: 3.3
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -19771,7 +19754,7 @@ ParticleSystemRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_RenderMode: 3
+  m_RenderMode: 2
   m_MeshDistribution: 0
   m_SortMode: 0
   m_MinParticleSize: 0
@@ -20124,7 +20107,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.7
+      scalar: 1
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -24898,8 +24881,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.65
-      minScalar: 0.6
+      scalar: 0.975
+      minScalar: 0.9
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -29771,7 +29754,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 2.2
+      scalar: 3.3
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -34343,7 +34326,7 @@ ParticleSystemRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_RenderMode: 3
+  m_RenderMode: 2
   m_MeshDistribution: 0
   m_SortMode: 0
   m_MinParticleSize: 0
