@@ -545,7 +545,7 @@ namespace SnakeHole
                 if (btn == null)
                     btn = btnObj.GetComponentInChildren<Button>();
 
-                var Img = btnObj.GetComponent<Image>();
+                var Img = btnObj.transform.GetChild(0).GetComponent<Image>();
                 var sp=  images[index].GetComponent<SpriteRenderer>().sprite;
 
                 if (Img != null && sp != null) Img.sprite = sp;
@@ -721,7 +721,7 @@ namespace SnakeHole
                 }
 
                 // Set color indicator if available (using ColorType)
-                Image colorImage = toggleObj.GetComponentInChildren<Image>();
+                Image colorImage = toggleObj.transform.GetChild(0).GetComponent<Image>();
                 if (colorImage != null)
                 {
                     ColorType colorType = colorLibrary.GetColorTypeByIndex(colorIndex);
