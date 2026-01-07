@@ -21,6 +21,7 @@ namespace SnakeHole
 
         [Header("Color Library")]
         [SerializeField] private SnakeColorLibrary _colorLibrary;
+        [SerializeField] private float slideDuration = 0.15f; 
 
         #endregion
 
@@ -499,7 +500,7 @@ namespace SnakeHole
             // Animate all holes sliding down simultaneously
             if (holesToSlide.Count > 0)
             {
-                float slideDuration = 0.3f; // Animation duration
+             // Animation duration
                 List<Tween> tweens = new List<Tween>();
                 
                 for (int i = 0; i < holesToSlide.Count; i++)

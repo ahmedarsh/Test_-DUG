@@ -55,6 +55,14 @@ MonoBehaviour:
   _entryAnimationTrigger: Enter
   _entryPointAboveOffset: 0.5
   _entryPointBelowOffset: -20
+  _holeParticles:
+  - {fileID: 7314376188267972352}
+  - {fileID: 5685266516894713814}
+  - {fileID: 1038205888263938912}
+  - {fileID: 7599658882913510115}
+  - {fileID: 594319744912233162}
+  - {fileID: 5347083858526066420}
+  - {fileID: 1546143245851946363}
 --- !u!65 &7640504886038242182
 BoxCollider:
   m_ObjectHideFlags: 0

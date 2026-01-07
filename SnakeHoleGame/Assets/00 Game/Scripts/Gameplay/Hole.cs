@@ -26,15 +26,17 @@ namespace SnakeHole
         [Header("Entry Path Points")]
         [SerializeField] private float _entryPointAboveOffset = 0.5f; // Y offset above hole for entry jump
         [SerializeField] private float _entryPointBelowOffset = -0.5f; // Y offset below hole for entry dive
-
-        private SnakeColorLibrary library;
+        
+        [SerializeField]  private List<ParticleSystem> _holeParticles=new List<ParticleSystem>();
         #endregion
 
         #region Private properties
 
-        private Vector3 _originalScale;
-
+        private Vector3 _originalScale; 
+        private SnakeColorLibrary library;
         private Quaternion _originalRotation;
+
+       
 
         #endregion
 
@@ -124,7 +126,12 @@ namespace SnakeHole
             RowIndex = rowIndex;
             IsReserved = false;
             this.library=library;
-            
+
+            foreach (var ps in _holeParticles)
+            {
+                var main = ps.main;
+                main.startColor = library.GetUnityColor(colorIndex);
+            }
         }
 
         [System.Obsolete("Use Initialize with colorIndex instead")]
