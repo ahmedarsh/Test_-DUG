@@ -1277,8 +1277,8 @@ namespace SnakeHole
                     else
                     {
                         // Direct renderer color application
-                        Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
-                        foreach (var renderer in renderers)
+                       // Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
+                        foreach (var renderer in snakeSegment.renderers)
                         {
                             if (renderer.material != null)
                             {

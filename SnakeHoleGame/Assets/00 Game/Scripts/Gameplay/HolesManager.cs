@@ -129,7 +129,7 @@ namespace SnakeHole
             // Unity automatically converts world position to local when parent exists
             hole.transform.position = position;
             
-            hole.Initialize(colorIndex, columnIndex, rowIndex);
+            hole.Initialize(colorIndex, columnIndex, rowIndex,_colorLibrary);
             
             // Apply color to hole materials after initialization
             ApplyColorToHole(hole, colorIndex);

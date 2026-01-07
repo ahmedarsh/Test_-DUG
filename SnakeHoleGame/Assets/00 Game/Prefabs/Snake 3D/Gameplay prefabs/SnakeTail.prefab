@@ -71,6 +71,8 @@ MonoBehaviour:
   _clickableLayer:
     serializedVersion: 2
     m_Bits: 128
+  _renderer:
+  - {fileID: 2224979194927471556}
 --- !u!1 &6922796479694963595
 GameObject:
   m_ObjectHideFlags: 0

@@ -45,13 +45,17 @@ namespace SnakeHole
         /// </summary>
         public void ApplyColorTint(Color color)
         {
-            Renderer[] renderers = GetComponentsInChildren<Renderer>();
-            foreach (var renderer in renderers)
+            SnakeSegment[] snakeSegments = GetComponentsInChildren<SnakeSegment>();
+            foreach (var segment in snakeSegments)
             {
-                if (renderer.material != null)
+                foreach (var renderer in segment.renderers)
                 {
-                    renderer.material.color = color;
+                       if (renderer.material != null)
+                       {
+                           renderer.material.color = color;
+                       }
                 }
+             
             }
         }
 

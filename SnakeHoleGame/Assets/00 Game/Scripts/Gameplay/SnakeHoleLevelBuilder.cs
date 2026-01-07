@@ -508,9 +508,7 @@ namespace SnakeHole
                     // Calculate rotation based on segment type and neighbors
                     Quaternion rotation = GetGameplayRotationFromNeighbors(snakeData.cells, i);
                     segment.transform.rotation = rotation;
-
                     // Apply color to segment using MaterialPropertyBlock (stable, no material instancing)
-                    ApplyColorToRenderer(segment, snakeColor);
 
                     // Store references
                     if (i == 0)
@@ -531,7 +529,10 @@ namespace SnakeHole
                     if (clickable == null)
                     {
                         clickable = segment.AddComponent<SnakeClickable>();
+                        
+                       
                     }
+                    ApplyColorToRenderer(clickable.Renderers, snakeColor);
                 }
 
                 // Initialize Verlet rope from EXACT JSON cell positions (tail→head order in cells, but rope needs head→tail)
@@ -833,19 +834,15 @@ namespace SnakeHole
         /// <summary>
         /// Applies color to a segment renderer using MaterialPropertyBlock (avoids material instancing)
         /// </summary>
-        private void ApplyColorToRenderer(GameObject segment, Color color)
+        private void ApplyColorToRenderer(List<Renderer> renderers, Color color)
         {
-            Renderer[] renderers = segment.GetComponentsInChildren<Renderer>();
-            MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+           // Renderer[] renderers = segment.GetComponentsInChildren<Renderer>();
 
             foreach (var renderer in renderers)
             {
                 if (renderer != null)
                 {
-                    renderer.GetPropertyBlock(mpb);
-                    mpb.SetColor("_Color", color);
-                    mpb.SetColor("_BaseColor", color); // For URP/HDRP
-                    renderer.SetPropertyBlock(mpb);
+                    renderer.material.color=color;
                 }
             }
         }

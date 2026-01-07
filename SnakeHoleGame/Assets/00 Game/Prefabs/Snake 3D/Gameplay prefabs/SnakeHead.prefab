@@ -71,6 +71,8 @@ MonoBehaviour:
   _clickableLayer:
     serializedVersion: 2
     m_Bits: 128
+  _renderer:
+  - {fileID: 7981547412543040713}
 --- !u!1001 &4139044989457828052
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -131,6 +133,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: SnakeHead
       objectReference: {fileID: 0}
+    - target: {fileID: 8081444784971238939, guid: e09b3dd87cf054fb099cde7ad466d94b, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 8233750959316224230, guid: e09b3dd87cf054fb099cde7ad466d94b, type: 3}
     m_RemovedGameObjects: []
@@ -140,5 +146,10 @@ PrefabInstance:
 --- !u!4 &2732041765220313191 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2061240153573318835, guid: e09b3dd87cf054fb099cde7ad466d94b, type: 3}
+  m_PrefabInstance: {fileID: 4139044989457828052}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &7981547412543040713 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6319940508377310237, guid: e09b3dd87cf054fb099cde7ad466d94b, type: 3}
   m_PrefabInstance: {fileID: 4139044989457828052}
   m_PrefabAsset: {fileID: 0}

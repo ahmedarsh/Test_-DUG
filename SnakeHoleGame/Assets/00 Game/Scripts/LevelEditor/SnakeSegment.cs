@@ -12,6 +12,7 @@ namespace SnakeHole
         public SegmentType segmentType;
         public SnakeGroup snakeGroup;
         public SnakeGridCell relevantCell;
+        public List<Renderer> renderers = new List<Renderer>();
        
     }
 }

@@ -27,6 +27,7 @@ namespace SnakeHole
         [SerializeField] private float _entryPointAboveOffset = 0.5f; // Y offset above hole for entry jump
         [SerializeField] private float _entryPointBelowOffset = -0.5f; // Y offset below hole for entry dive
 
+        private SnakeColorLibrary library;
         #endregion
 
         #region Private properties
@@ -57,7 +58,7 @@ namespace SnakeHole
             get
             {
                 // Try to get ColorType from library if available
-                var library = FindObjectOfType<SnakeColorLibrary>();
+              //  var library = FindObjectOfType<SnakeColorLibrary>();
                 if (library != null && ColorIndex >= 0)
                 {
                     try
@@ -116,12 +117,14 @@ namespace SnakeHole
         /// <summary>
         /// Initializes the hole with color index, column, and row indices
         /// </summary>
-        public void Initialize(int colorIndex, int columnIndex, int rowIndex)
+        public void Initialize(int colorIndex, int columnIndex, int rowIndex, SnakeColorLibrary library = null)
         {
             ColorIndex = colorIndex;
             ColumnIndex = columnIndex;
             RowIndex = rowIndex;
             IsReserved = false;
+            this.library=library;
+            
         }
 
         [System.Obsolete("Use Initialize with colorIndex instead")]

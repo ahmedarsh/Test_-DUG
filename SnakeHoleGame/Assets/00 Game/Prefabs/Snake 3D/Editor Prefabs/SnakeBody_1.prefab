@@ -96,4 +96,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d06a9242a4f8e4bd598d00226e8f102c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  segmentType: 0
+  snakeGroup: {fileID: 0}
   relevantCell: {fileID: 0}
+  renderers:
+  - {fileID: 8295916887426492616}

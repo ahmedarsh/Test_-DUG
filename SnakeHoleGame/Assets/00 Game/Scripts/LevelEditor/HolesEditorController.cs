@@ -635,7 +635,7 @@ namespace SnakeHole
                 Hole holeComponent = instance.GetComponent<Hole>();
                 if (holeComponent != null)
                 {
-                    holeComponent.Initialize(holeData.colorIndex, holeData.column, holeData.row);
+                    holeComponent.Initialize(holeData.colorIndex, holeData.column, holeData.row,_colorLibrary);
                 }
 
                 // Apply color visuals using SnakeColorLibrary

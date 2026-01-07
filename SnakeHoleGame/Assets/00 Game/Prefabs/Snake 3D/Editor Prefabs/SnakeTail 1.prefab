@@ -48,6 +48,8 @@ MonoBehaviour:
   segmentType: 3
   snakeGroup: {fileID: 0}
   relevantCell: {fileID: 0}
+  renderers:
+  - {fileID: 2223077169141607442}
 --- !u!1001 &655380716176404630
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -124,5 +126,10 @@ PrefabInstance:
 --- !u!4 &1050139383176927101 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 092518c0f09890d4099070d4cf66c5db, type: 3}
+  m_PrefabInstance: {fileID: 655380716176404630}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &2223077169141607442 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 092518c0f09890d4099070d4cf66c5db, type: 3}
   m_PrefabInstance: {fileID: 655380716176404630}
   m_PrefabAsset: {fileID: 0}

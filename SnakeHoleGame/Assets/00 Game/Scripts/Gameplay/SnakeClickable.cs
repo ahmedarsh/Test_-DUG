@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnakeHole
@@ -13,6 +14,7 @@ namespace SnakeHole
 
         [SerializeField] private bool _debugClick = false;
         [SerializeField] private LayerMask _clickableLayer = -1; // All layers by default
+        [SerializeField] private List<Renderer> _renderer=new List<Renderer>();
 
         #endregion
 
@@ -20,6 +22,11 @@ namespace SnakeHole
 
         private SnakeEntity _snakeEntity;
         private Collider _collider;
+
+        #endregion
+        #region Public properties
+
+       public List<Renderer> Renderers => _renderer;
 
         #endregion
 

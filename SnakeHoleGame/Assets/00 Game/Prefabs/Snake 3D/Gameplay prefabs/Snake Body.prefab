@@ -71,6 +71,8 @@ MonoBehaviour:
   _clickableLayer:
     serializedVersion: 2
     m_Bits: 128
+  _renderer:
+  - {fileID: 5849012479784670945}
 --- !u!1001 &2453012266683743785
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -129,6 +131,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b0bea9997a7d74fa28a8957ddc5b9b82, type: 3}
+--- !u!23 &5849012479784670945 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8295916887426492616, guid: b0bea9997a7d74fa28a8957ddc5b9b82, type: 3}
+  m_PrefabInstance: {fileID: 2453012266683743785}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &7668876131648792416 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5217292200365906249, guid: b0bea9997a7d74fa28a8957ddc5b9b82, type: 3}
