@@ -25,10 +25,13 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - TCP2_MOBILE
   - TCP2_REFLECTIONS_FRESNEL
   - TCP2_SHADOW_LIGHT_COLOR
+  - TCP2_SPECULAR
   - _NORMALMAP
   m_InvalidKeywords:
+  - TCP2_UV_NORMALS_FULL
   - _SPECULAR_SETUP
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -186,7 +189,7 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _UseAlphaTest: 0
-    - _UseEmission: 1
+    - _UseEmission: 0
     - _UseFresnelReflections: 1
     - _UseMatCap: 0
     - _UseMatCapMask: 0
@@ -195,14 +198,14 @@ Material:
     - _UseOcclusion: 0
     - _UseOutline: 0
     - _UseReflections: 0
-    - _UseRim: 61.49
+    - _UseRim: 0
     - _UseRimLightMask: 0
     - _UseShadowTexture: 0
     - _UseSpecular: 1
     - _WorkflowMode: 0
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.58131033, g: 0.13725486, b: 0.93333334, a: 1}
+    - _BaseColor: {r: 0.12156863, g: 0, b: 1, a: 1}
     - _Color: {r: 0.5813103, g: 0.13725483, b: 0.93333334, a: 1}
     - _EmissionColor: {r: 1, g: 1, b: 1, a: 1}
     - _HColor: {r: 0.83396226, g: 0.83396226, b: 0.83396226, a: 1}
@@ -210,7 +213,7 @@ Material:
     - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
     - _ReflectionColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 3.2, g: 3.2, b: 3.2, a: 1}
-    - _SColor: {r: 0.4943396, g: 0.4943396, b: 0.4943396, a: 1}
+    - _SColor: {r: 0.3962264, g: 0.3962264, b: 0.3962264, a: 1}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
     - _SpecularColor: {r: 0.75, g: 0.75, b: 0.75, a: 1}
   m_BuildTextureStacks: []

@@ -14,36 +14,36 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _colors:
   - colorType: 0
-    color: {r: 1, g: 0, b: 0, a: 1}
-    holeColor: {r: 1, g: 0, b: 0, a: 1}
+    color: {r: 0.8901961, g: 0.11372549, b: 0.11372549, a: 1}
+    holeColor: {r: 0.8901961, g: 0.11372549, b: 0.11372549, a: 1}
     material: {fileID: 0}
   - colorType: 1
-    color: {r: 0.034784317, g: 1, b: 0, a: 1}
-    holeColor: {r: 0.034784317, g: 1, b: 0, a: 1}
+    color: {r: 0.10685095, g: 0.83396226, b: 0.08024918, a: 1}
+    holeColor: {r: 0.10980392, g: 0.8352941, b: 0.08235294, a: 1}
     material: {fileID: 0}
   - colorType: 2
-    color: {r: 0.1215291, g: 0, b: 1, a: 1}
-    holeColor: {r: 0.1215291, g: 0, b: 1, a: 1}
+    color: {r: 0.15052326, g: 0.21117449, b: 0.9169811, a: 1}
+    holeColor: {r: 0.15294118, g: 0.21176471, b: 0.91764706, a: 1}
     material: {fileID: 0}
   - colorType: 3
-    color: {r: 1, g: 0.8610413, b: 0, a: 1}
-    holeColor: {r: 1, g: 0.8610413, b: 0, a: 1}
+    color: {r: 0.93207544, g: 0.8368055, b: 0.12486295, a: 1}
+    holeColor: {r: 0.93333334, g: 0.8392157, b: 0.1254902, a: 1}
     material: {fileID: 0}
   - colorType: 4
-    color: {r: 1, g: 0.36153623, b: 0, a: 1}
-    holeColor: {r: 1, g: 0.36153623, b: 0, a: 1}
+    color: {r: 0.9169811, g: 0.4137779, b: 0.12976135, a: 1}
+    holeColor: {r: 0.91764706, g: 0.41568628, b: 0.13333334, a: 1}
     material: {fileID: 0}
   - colorType: 5
-    color: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
-    holeColor: {r: 0.57095826, g: 0, b: 0.5754717, a: 1}
+    color: {r: 0.58238673, g: 0.067176916, b: 0.6981132, a: 1}
+    holeColor: {r: 0.58431375, g: 0.07058824, b: 0.7019608, a: 1}
     material: {fileID: 0}
   - colorType: 6
-    color: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
-    holeColor: {r: 1, g: 0.4198113, b: 0.8247625, a: 1}
+    color: {r: 0.93207544, g: 0.3570024, b: 0.75722206, a: 1}
+    holeColor: {r: 0.93333334, g: 0.36078432, b: 0.7607843, a: 1}
     material: {fileID: 0}
   - colorType: 7
-    color: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
-    holeColor: {r: 0.41960788, g: 0.8105313, b: 1, a: 1}
+    color: {r: 0.33182615, g: 0.7914885, b: 0.90188676, a: 1}
+    holeColor: {r: 0.33333334, g: 0.7921569, b: 0.9019608, a: 1}
     material: {fileID: 0}
   configurationType: 0
   snakeProportionBoundariesOld:
