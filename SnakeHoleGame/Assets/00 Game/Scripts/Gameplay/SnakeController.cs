@@ -35,6 +35,7 @@ namespace SnakeHole
         #endregion
 
         public bool IsMoving => _isMoving;
+        public int SegmentCount => _segmentWorldPositions.Count;
 
         private void Start()
         {
@@ -105,7 +106,7 @@ namespace SnakeHole
                 float dist = Vector3.Distance(headPos, target);
                 //float dist = Vector2.Distance(new Vector2(headPos.x, headPos.z), new Vector2(target.x, target.z));
 //                print(dist+"  disttt");
-                if (dist < 0.05f)
+                if (dist < 0.03f)
                 {
                   //  print("Distance reduced ");
                     // Snap head to target in XZ to avoid micro-stall
@@ -393,6 +394,7 @@ namespace SnakeHole
         }*/
         public void StopMovement(bool invokeCancelCallback=false)
         {
+            print("Movement Stopped");
             if (_moveCoroutine != null) StopCoroutine(_moveCoroutine);
 
             if (_isMoving && invokeCancelCallback)

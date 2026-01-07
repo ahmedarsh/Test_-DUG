@@ -15,7 +15,8 @@ namespace SnakeHole
             float gap,
             Vector3? holeEntry,
             Vector3? storageEntry,
-            Hole holeComponent = null)
+            Hole holeComponent = null,
+            StorageSlot storageComponent = null)
         {
             List<Vector3> path = new List<Vector3>();
 
@@ -72,6 +73,14 @@ namespace SnakeHole
 
                 // 2. If going to a hole, add entry points (above then below) for jump and dive effect
                 // If going to storage, just go directly to destination
+                if (storageComponent != null && storageEntry.HasValue)
+                {
+                    for (int i = 0; i < storageComponent.StoragePath.Count; i++)
+                    {
+                        path.Add(storageComponent.StoragePath[i].position);;
+                        // print(coilPath[i]+".   "+i);
+                    }
+                }
                 if (holeEntry.HasValue && holeComponent != null)
                 {
                     Debug.Log("Hole Entry Provided");

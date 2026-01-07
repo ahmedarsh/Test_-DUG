@@ -245,7 +245,7 @@ namespace SnakeHole
             {
                 if (slot.IsAvailable)
                 {
-                    return slot.CoilCenter;
+                    return slot.transform;
                 }
             }
             return null; // No available slot (will trigger failure)
@@ -369,8 +369,8 @@ namespace SnakeHole
                     
                     // CRITICAL: After storage, trigger coil animation
                     // The snake must coil into a neat circular coil and face toward holes
-                    StartCoilAnimation(snake, assignedSlot);
-                    
+                    //StartCoilAnimation(snake, assignedSlot);
+                    //SetSnakeHeadFacingHoles(snake, assignedSlot.StoragePath[assignedSlot.StoragePath.Count - 1].rotation);;
                     // Remove from assignment mapping (storage complete)
                     _assignedStorageSlot.Remove(snake);
                     
@@ -571,6 +571,7 @@ namespace SnakeHole
         /// </summary>
         private void MoveStoredSnakeToHole(SnakeEntity storedSnake, Hole hole)
         {
+            print("Move Stored Snake To Hole");
             if (storedSnake == null || hole == null)
             {
                 _isProcessing = false;
@@ -805,6 +806,193 @@ namespace SnakeHole
             
             return path;
         }
+/*private List<Vector3> BuildCoilPathSpiral(
+    Vector3 center,
+    Vector3 toHolesDir,
+    float startRadius,
+    float ringSpacing,     // spacing between rings (1 full turn adds this much radius)
+    float targetLength,    // how much head should travel to "pull" the body into a coil
+    int stepsPerTurn,
+    bool clockwise = true,
+    float minStep = 0.05f  // clamp tiny steps to avoid duplicates
+)
+{
+    var path = new List<Vector3>(256);
+
+    // Flatten center to XZ plane if you want coil on floor level
+    // (optional) center.y = desiredY;
+
+    // 1) Normalize toHoles direction on XZ (fallback if zero)
+    Vector3 toHoles = toHolesDir;
+    toHoles.y = 0f;
+
+    if (toHoles.sqrMagnitude < 1e-6f)
+    {
+        // Fallback: pick any stable direction (forward)
+        toHoles = Vector3.forward;
+    }
+    else
+    {
+        toHoles.Normalize();
+    }
+
+    // 2) Spiral basis direction: start from a radial direction that is
+    // perpendicular to the "toHoles" direction (so the tangent can be aligned later)
+    // radial is 90 degrees from tangent.
+    // If clockwise, tangent direction = rotate(radial, -90). If CCW, rotate(radial, +90).
+    Vector3 tangentWanted = toHoles;
+    Vector3 radialStart = clockwise
+        ? Vector3.Cross(Vector3.up, tangentWanted).normalized  // gives radial so that tangent is toward toHoles (approx)
+        : Vector3.Cross(tangentWanted, Vector3.up).normalized;
+
+    if (radialStart.sqrMagnitude < 1e-6f)
+        radialStart = Vector3.right;
+
+    // 3) Spiral sampling
+    // Archimedean spiral: r(θ) = startRadius + k*θ , where k = ringSpacing / (2π)
+    float k = ringSpacing / (2f * Mathf.PI);
+
+    float dTheta = (2f * Mathf.PI) / Mathf.Max(4, stepsPerTurn); // >=4 steps per turn
+    dTheta = clockwise ? -dTheta : dTheta;
+
+    // Start at θ=0
+    float theta = 0f;
+    float traveled = 0f;
+
+    Vector3 last = center + radialStart * startRadius;
+    path.Add(last);
+
+    // Safety limits (avoid infinite loops)
+    int maxIters = 10000;
+
+    for (int iter = 0; iter < maxIters && traveled < targetLength; iter++)
+    {
+        theta += dTheta;
+
+        float r = startRadius + k * Mathf.Abs(theta); // abs so radius always grows outward even if clockwise
+        // Rotate radialStart around Y by theta
+        Vector3 radial = Quaternion.AngleAxis(theta * Mathf.Rad2Deg, Vector3.up) * radialStart;
+
+        Vector3 p = center + radial * r;
+
+        // Avoid duplicates / super tiny moves
+        float step = Vector3.Distance(last, p);
+        if (step < minStep)
+            continue;
+
+        path.Add(p);
+        traveled += step;
+        last = p;
+    }
+
+    // 4) Make the final segment face toward holes (so head looks right)
+    // We do this by adding a final tiny point in the toHoles direction.
+    if (path.Count >= 2)
+    {
+        Vector3 end = path[path.Count - 1];
+        float nudge = Mathf.Max(0.15f, minStep * 2f);
+        path.Add(end + toHoles * nudge);
+    }
+
+    return path;
+}*/
+
+
+
+private List<Vector3> BuildCoilPath_SnakeCoil(
+    Vector3 center,
+    Vector3 toHolesDir,
+    float snakeLengthWorld,     // IMPORTANT: pass real snake length in world units
+    float stopDistance,         // your MoveSnakeAlongPath stop distance (0.5f)
+    float minOuterRadius = 1.5f,// make coil visibly big ( > 0.5f )
+    float ringSpacing = 0.35f,  // radius growth per FULL turn (keep small => more turns)
+    float travelMultiplier = 2.5f, // head travel = snakeLength * multiplier (increase if still not coiling)
+    int minTurns = 3,           // ensure multiple turns even for short snakes
+    bool clockwise = true
+)
+{
+    var path = new List<Vector3>(512);
+
+    // ---- 1) Directions (robust) ----
+    Vector3 toHoles = toHolesDir; toHoles.y = 0f;
+    if (toHoles.sqrMagnitude < 1e-6f) toHoles = Vector3.forward;
+    else toHoles.Normalize();
+
+    // Start radial direction perpendicular to the desired final tangent
+    Vector3 radialStart = clockwise
+        ? Vector3.Cross(Vector3.up, toHoles).normalized
+        : Vector3.Cross(toHoles, Vector3.up).normalized;
+
+    if (radialStart.sqrMagnitude < 1e-6f) radialStart = Vector3.right;
+
+    // ---- 2) Core parameters ----
+    // point spacing MUST be > stopDistance so points aren't "instantly reached"
+    float pointSpacing = Mathf.Max(stopDistance * 1.35f, 0.7f); // ~0.7 when stopDistance=0.5
+
+    // Start radius should be big enough to not look tiny
+    float startRadius = Mathf.Max(minOuterRadius * 0.35f, stopDistance * 2.0f); // ~1.0+ recommended
+
+    // Total travel length: head must move a lot to pull body into coil
+    float targetTravel = Mathf.Max(snakeLengthWorld * travelMultiplier, snakeLengthWorld + 4f);
+
+    // Spiral: r(θ) = startRadius + k*|θ|, k = ringSpacing/(2π)
+    float k = ringSpacing / (2f * Mathf.PI);
+
+    // Make sure we do at least minTurns worth of angle
+    float minThetaAbs = minTurns * 2f * Mathf.PI;
+
+    // ---- 3) Generate by arc-length (adaptive theta) ----
+    float theta = 0f;
+    float traveled = 0f;
+
+    Vector3 last = center + radialStart * startRadius;
+    path.Add(last);
+
+    int maxIters = 50000;
+    for (int iter = 0; iter < maxIters; iter++)
+    {
+        // Estimate local radius for adaptive step size
+        float r = startRadius + k * Mathf.Abs(theta);
+        r = Mathf.Max(r, 0.01f);
+
+        // Choose dTheta so that arc length approx equals pointSpacing
+        // arc ≈ r * dTheta => dTheta ≈ pointSpacing / r
+        float dTheta = pointSpacing / r;
+        dTheta = Mathf.Clamp(dTheta, 0.05f, 0.35f); // keep stable
+        if (clockwise) dTheta = -dTheta;
+
+        theta += dTheta;
+
+        float r2 = startRadius + k * Mathf.Abs(theta);
+        Vector3 radial = Quaternion.AngleAxis(theta * Mathf.Rad2Deg, Vector3.up) * radialStart;
+        Vector3 p = center + radial * r2;
+
+        float step = Vector3.Distance(last, p);
+        if (step < pointSpacing * 0.85f) // safety, usually not needed due to adaptive dTheta
+            continue;
+
+        path.Add(p);
+        traveled += step;
+        last = p;
+
+        bool metTurns = Mathf.Abs(theta) >= minThetaAbs;
+        bool metTravel = traveled >= targetTravel;
+
+        if (metTurns && metTravel)
+            break;
+    }
+
+    // ---- 4) Ensure final orientation faces holes ----
+    // Add a last point forward so your head direction ends pointing at holes
+    if (path.Count > 0)
+    {
+        Vector3 end = path[path.Count - 1];
+        path.Add(end + toHoles * pointSpacing);
+    }
+
+    return path;
+}
+
 
         /// <summary>
         /// Starts the coil animation for a snake that just entered storage
@@ -812,6 +1000,7 @@ namespace SnakeHole
         /// </summary>
         private void StartCoilAnimation(SnakeEntity snake, StorageSlot slot)
         {
+            
          print("coil Animation started");   
             if (snake == null || slot == null)
             {
@@ -835,15 +1024,33 @@ namespace SnakeHole
             }
 
             // Get coil configuration from slot
-            Vector3 coilCenter = slot.CoilCenterPosition;
-            Vector3 toHolesDir = slot.HolesDirection;
-            float radius = slot.CoilRadius;
-            float turns = slot.CoilTurns;
-            int stepsPerTurn = slot.StepsPerTurn;
+            
 
             // Build coil path
-            List<Vector3> coilPath = BuildCoilPath(coilCenter, toHolesDir, radius, turns, stepsPerTurn);
-            
+           // List<Vector3> coilPath = BuildCoilPath(coilCenter, toHolesDir, radius, turns, stepsPerTurn);
+           
+           // Example ideas (use whichever matches your codebase)
+         //  float snakeLengthWorld = (controller.SegmentCount - 1) * controller.SegmentSpacing;
+           //float targetLength = snakeLengthWorld;
+
+           /*
+           float targetLength = (controller.SegmentCount - 1) * 0.9f; // 0.8–1.2 depending on feel
+           
+           float spacing = 1.65f;          // > stopDistance
+           float startRadius = 1.8f;        // bigger than 0.5 so it visibly coils
+           float ringSpacing = 1.8f;        // each turn grows radius by 0.8
+
+           var coilPath = BuildCoilPath_SnakeCoil(
+               center: coilCenter,
+               toHolesDir: toHolesDir,
+               snakeLengthWorld: targetLength,
+               stopDistance: 0.5f,
+               minOuterRadius: 2.2f,       // BIG circle
+               ringSpacing: 0.30f,         // small => more turns
+               travelMultiplier: 3.0f,     // pull body into coil
+               minTurns: 4,
+               clockwise: true
+           );
             if (coilPath.Count == 0)
             {
                 Debug.LogWarning("[Coordinator] StartCoilAnimation: Coil path is empty");
@@ -851,16 +1058,23 @@ namespace SnakeHole
             }
 
             Debug.Log($"[Coordinator] Starting coil animation for snake {snake.name} in slot. CoilCenter={coilCenter}, Radius={radius}, Turns={turns}");
+            */
 
             // Enable rope physics for smooth movement
             controller.EnableRopePhysics();
 
             // Move snake along coil path using SnakeController
             // This ensures controller.IsMoving is correct and body segments follow properly
+            List<Vector3> coilPath = new List<Vector3>();
+            for (int i = 0; i < slot.StoragePath.Count; i++)
+            {
+                coilPath.Add(slot.StoragePath[i].position);;
+               // print(coilPath[i]+".   "+i);
+            }
             controller.MoveSnakeAlongPath(coilPath, () =>
             {
                 // Coil animation complete - set head rotation to face holes
-                SetSnakeHeadFacingHoles(snake, toHolesDir);
+                SetSnakeHeadFacingHoles(snake, slot.StoragePath[slot.StoragePath.Count - 1].rotation);;
                 
                 Debug.Log($"[Coordinator] Coil animation complete for snake {snake.name}. Head now faces holes.");
             });
@@ -870,8 +1084,9 @@ namespace SnakeHole
         /// Sets the snake's head rotation to face toward holes
         /// This ensures when the snake leaves storage, it can go straight to the hole with a short direct path
         /// </summary>
-        private void SetSnakeHeadFacingHoles(SnakeEntity snake, Vector3 toHolesDir)
+        private void SetSnakeHeadFacingHoles(SnakeEntity snake, Quaternion toHolesDir)
         {
+            print("Head Facing To Holes");
             if (snake == null)
                 return;
 
@@ -879,14 +1094,14 @@ namespace SnakeHole
             if (headTransform != null)
             {
                 // Set head rotation to face holes direction
-                Quaternion targetRotation = Quaternion.LookRotation(toHolesDir, Vector3.up);
-                headTransform.rotation = targetRotation;
+              //  Quaternion targetRotation = Quaternion.LookRotation(toHolesDir, Vector3.up);
+                headTransform.rotation = toHolesDir;
                 
                 // Also update snake's root rotation if it controls head direction
                 // (adjust based on your snake's rotation hierarchy)
                 if (snake.transform != headTransform)
                 {
-                    snake.transform.rotation = targetRotation;
+                    snake.transform.rotation = toHolesDir;
                 }
             }
         }
@@ -921,6 +1136,7 @@ namespace SnakeHole
         private void CheckStoredSnakesAfterStore()
         {
             // Check if any stored snake can enter a hole
+            print("Process Next Snake");
             var storedSnakes = new List<SnakeEntity>();
             foreach (var slot in GetStorageSlots())
             {
@@ -929,7 +1145,8 @@ namespace SnakeHole
                     storedSnakes.Add(slot.StoredSnake);
                 }
             }
-
+            print("Process Next Snake");
+            
             // Find first match
             foreach (var storedSnake in storedSnakes)
             {
@@ -942,6 +1159,8 @@ namespace SnakeHole
                 if (matchingHole != null && !matchingHole.IsReserved)
                 {
                     // Found a match! Move stored snake to hole
+                    
+                    print("Process Next Snake");
                     MoveStoredSnakeToHole(storedSnake, matchingHole);
                     return; // Process one at a time
                 }

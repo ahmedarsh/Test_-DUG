@@ -283,6 +283,7 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
             Transform holeEntry = null;
             Transform storageEntry = null;
             Hole holeComponent = null;
+            StorageSlot storageComponent = null;
             if (_coordinator != null)
             {
                 Transform targetTransform = _coordinator.RegisterRemovedSnakeAndGetTarget(snake);
@@ -297,6 +298,8 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                     }
                     else
                     {
+                        StorageSlot slot= targetTransform.GetComponent<StorageSlot>();
+                        if(slot!=null) storageComponent = slot;
                         storageEntry = targetTransform;
                     }
                 }
@@ -313,7 +316,8 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                 gap,
                 holeEntry != null ? holeEntry.position : (Vector3?)null,
                 storageEntry != null ? storageEntry.position : (Vector3?)null,
-                holeComponent // Pass hole component for entry points
+                holeComponent,// Pass hole component for entry points
+                storageComponent
             );
 
             if (exitPath.Count == 0)
