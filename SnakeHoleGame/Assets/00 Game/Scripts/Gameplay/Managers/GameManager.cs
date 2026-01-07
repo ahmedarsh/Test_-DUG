@@ -23,6 +23,8 @@ namespace SnakeHole
         [SerializeField] private SnakeHoleCoordinator _coordinator;
 
         [SerializeField] private SnakeHoleLevelBuilder _levelBuilder;
+       
+        [SerializeField] private HolesManager _holesManager;
 
         [SerializeField] private bool _useNewSystem = true; // Toggle to use new JSON system
 
@@ -34,6 +36,8 @@ namespace SnakeHole
         public MapManager MapManager => _mapManager;
 
         public GamePlay GamePlay => _gamePlay;
+        
+        public HolesManager HolesManager => _holesManager;
         
         public SnakeHoleLevelBuilder levelBuilder => _levelBuilder;
 

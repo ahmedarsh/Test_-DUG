@@ -1499,6 +1499,14 @@ MonoBehaviour:
   _holeConfigs: []
   _colorLibrary: {fileID: 11400000, guid: 4eb9e8f8f88f24d188892ea00629801f, type: 2}
   slideDuration: 0.15
+  _holesRefPosRow1:
+  - {fileID: 5755162743404542375}
+  - {fileID: 4775974119347810885}
+  - {fileID: 5303232714495810613}
+  _holesRefPosRow2:
+  - {fileID: 8316663345078145279}
+  - {fileID: 271778832974180984}
+  - {fileID: 5788804120996211276}
 --- !u!4 &1137861059
 Transform:
   m_ObjectHideFlags: 0
@@ -1826,6 +1834,7 @@ MonoBehaviour:
   _levelManager: {fileID: 1194116118}
   _coordinator: {fileID: 1572643341}
   _levelBuilder: {fileID: 1572113375}
+  _holesManager: {fileID: 1137861058}
   _useNewSystem: 1
 --- !u!4 &1194116116
 Transform:
@@ -2160,6 +2169,8 @@ MonoBehaviour:
   _holeConfigs: []
   _colorLibrary: {fileID: 0}
   slideDuration: 0.15
+  _holesRefPosRow1: []
+  _holesRefPosRow2: []
 --- !u!114 &1278404889
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2177,6 +2188,8 @@ MonoBehaviour:
   _holeConfigs: []
   _colorLibrary: {fileID: 0}
   slideDuration: 0.15
+  _holesRefPosRow1: []
+  _holesRefPosRow2: []
 --- !u!1 &1309641144
 GameObject:
   m_ObjectHideFlags: 0
@@ -2500,14 +2513,6 @@ MonoBehaviour:
   _wallsParent: {fileID: 508175224}
   _gridOrigin: {x: 0, y: 0, z: 0}
   _gridY: 0
-  _holesRefPosRow1:
-  - {fileID: 5755162743404542375}
-  - {fileID: 4775974119347810885}
-  - {fileID: 5303232714495810613}
-  _holesRefPosRow2:
-  - {fileID: 8316663345078145279}
-  - {fileID: 271778832974180984}
-  - {fileID: 5788804120996211276}
   _colorLibrary: {fileID: 11400000, guid: 4eb9e8f8f88f24d188892ea00629801f, type: 2}
   _autoGenerateHoles: 1
 --- !u!4 &1572113376

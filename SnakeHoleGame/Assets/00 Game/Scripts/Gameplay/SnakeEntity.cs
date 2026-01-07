@@ -404,7 +404,7 @@ namespace SnakeHole
 
         #region IMovableSnake implementation
 
-        public void RouteToHoleViaBorders(Transform holeEntry, BorderWaypoints borders, Action<IMovableSnake> onComplete)
+        public void RouteToHoleViaBorders(Hole holeEntry, BorderWaypoints borders, Action<IMovableSnake> onComplete)
         {
             if (holeEntry == null || borders == null || _snakeController == null)
             {
@@ -414,33 +414,33 @@ namespace SnakeHole
             }
 
             // Get current head position (world space)
-            Vector3 currentHeadPos = transform.position;
-            if (_snakeRope != null && _snakeRope.IsInitialized)
-            {
-                currentHeadPos = _snakeRope.GetNodePosition(0);
-                // Convert to world space if rope positions are local
-                currentHeadPos = transform.TransformPoint(currentHeadPos);
-            }
+            // Vector3 currentHeadPos = transform.position;
+            // if (_snakeRope != null && _snakeRope.IsInitialized)
+            // {
+            //     currentHeadPos = _snakeRope.GetNodePosition(0);
+            //     // Convert to world space if rope positions are local
+            //     currentHeadPos = transform.TransformPoint(currentHeadPos);
+            // }
 
-            Vector3 targetPos = holeEntry.position;
+           // Vector3 targetPos = holeEntry.position;
 
             // Build path via borders
-            List<Vector3> waypoints = BorderPathBuilder3D.BuildPath(
-                _facingDirection,
-                currentHeadPos,
-                targetPos,
-                borders
-            );
+            // List<Vector3> waypoints = BorderPathBuilder3D.BuildPath(
+            //     _facingDirection,
+            //     currentHeadPos,
+            //     targetPos,
+            //     borders
+            // );
 
             // Add entry points for jump and dive effect (if hole component exists)
-            Hole holeComponent = holeEntry.GetComponent<Hole>();
+           // Hole holeComponent = holeEntry.GetComponent<Hole>();
            // if (holeComponent != null && waypoints.Count > 0)
-            {
+            //{
                 // Remove the last point (direct hole position) and add entry points instead
-                waypoints.RemoveAt(waypoints.Count - 1);
+               // waypoints.RemoveAt(waypoints.Count - 1);
                 
-                Vector3 entryPointAbove = holeComponent.EntryPointAbove;
-                Vector3 entryPointBelow = holeComponent.EntryPointBelow;
+                Vector3 entryPointAbove = holeEntry.EntryPointAbove;
+                Vector3 entryPointBelow = holeEntry.EntryPointBelow;
                 
                 // Split path into two segments:
                 // 1. Path to EntryPointAbove (jump up)
@@ -466,7 +466,7 @@ namespace SnakeHole
                         onComplete?.Invoke(this);
                    // });
                 });
-            }
+           // }
             /*else
             {
                 // No hole component - use direct path

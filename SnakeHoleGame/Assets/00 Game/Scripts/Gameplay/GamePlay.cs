@@ -24,6 +24,7 @@ namespace SnakeHole
         private IMovableSnake _currentMovable = null;
 
         private SnakeHoleCoordinator _coordinator;
+        private SnakeHoleLevelBuilder _levelBuilder;
 
         private BorderWaypoints _borderWaypoints;
 
@@ -54,8 +55,8 @@ namespace SnakeHole
             _borderWaypoints = FindObjectOfType<BorderWaypoints>();
             
             // Get grid dimensions from level builder or level data
-            var levelBuilder = FindObjectOfType<SnakeHoleLevelBuilder>();
-            if (levelBuilder != null)
+             _levelBuilder = FindObjectOfType<SnakeHoleLevelBuilder>();
+            if (_levelBuilder != null)
             {
                 // Try to get grid dimensions from level builder
                 // For now, use default values - will be set when level loads
@@ -293,7 +294,8 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                     Hole hole = targetTransform.GetComponent<Hole>();
                     if (hole != null)
                     {
-                        holeEntry = targetTransform;
+                       // holeEntry = targetTransform;
+                       holeEntry = hole.HolePosInFirstRow();
                         holeComponent = hole; // Store hole component for entry points
                     }
                     else

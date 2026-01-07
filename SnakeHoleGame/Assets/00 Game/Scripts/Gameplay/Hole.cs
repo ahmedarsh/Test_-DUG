@@ -95,8 +95,9 @@ namespace SnakeHole
         /// <summary>
         /// Gets the entry point above the hole (for jump effect)
         /// </summary>
-        public Vector3 EntryPointAbove => transform.position + Vector3.up * _entryPointAboveOffset;
-
+       
+        // public Vector3 EntryPointAbove => transform.position + Vector3.up * _entryPointAboveOffset;
+        public Vector3 EntryPointAbove => HolePosInFirstRow().position + Vector3.up * _entryPointAboveOffset;
         /// <summary>
         /// Gets the entry point below the hole (for dive effect)
         /// </summary>
@@ -115,7 +116,12 @@ namespace SnakeHole
         #endregion
 
         #region Public methods
-
+        
+        public Transform HolePosInFirstRow()
+        {
+            return GameManager.Instance.HolesManager.HolesRefPosRow1[ColumnIndex];
+        }
+        
         /// <summary>
         /// Initializes the hole with color index, column, and row indices
         /// </summary>
@@ -131,6 +137,16 @@ namespace SnakeHole
             {
                 var main = ps.main;
                 main.startColor = library.GetUnityColor(colorIndex);
+                
+                ParticleSystemRenderer psr = ps.GetComponent<ParticleSystemRenderer>();
+                if (psr != null && psr.material != null)
+                {
+                    // Try URP property first, then fallback to Built-in
+                    if (psr.material.HasProperty("_BaseColor"))
+                        psr.material.SetColor("_BaseColor", library.GetUnityColor(colorIndex));
+                    else if (psr.material.HasProperty("_Color"))
+                        psr.material.SetColor("_Color", library.GetUnityColor(colorIndex));
+                }
             }
         }
 

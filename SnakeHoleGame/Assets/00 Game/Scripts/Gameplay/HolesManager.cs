@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace SnakeHole
@@ -23,6 +24,13 @@ namespace SnakeHole
         [SerializeField] private SnakeColorLibrary _colorLibrary;
         [SerializeField] private float slideDuration = 0.15f; 
 
+
+        [Tooltip("Reference transforms for row 0 (top row) - one per column (size 3)")]
+       [FoldoutGroup("Hole Positioning Reference Transforms")] [SerializeField] private List<Transform> _holesRefPosRow1 = new List<Transform>();
+        [Tooltip("Reference transforms for row 1 (second row) - one per column (size 3)")]
+        [FoldoutGroup("Hole Positioning Reference Transforms")][SerializeField] private List<Transform> _holesRefPosRow2 = new List<Transform>();
+
+        
         #endregion
 
         #region Private properties
@@ -42,6 +50,8 @@ namespace SnakeHole
         #endregion
 
         #region Public properties
+        public List<Transform> HolesRefPosRow1 => _holesRefPosRow1;
+        public List<Transform> HolesRefPosRow2 => _holesRefPosRow2;
 
         /// <summary>
         /// Total number of holes remaining (all rows)

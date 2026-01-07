@@ -637,7 +637,9 @@ namespace SnakeHole
             // Move via borders to hole
             if (_borderWaypoints != null)
             {
-                storedSnake.RouteToHoleViaBorders(hole.transform, _borderWaypoints, (movedSnake) =>
+                Transform holePos=  hole.HolePosInFirstRow();
+                storedSnake.RouteToHoleViaBorders(hole, _borderWaypoints, (movedSnake) =>
+                //storedSnake.RouteToHoleViaBorders(holePos, _borderWaypoints, (movedSnake) =>
                 {
                     // Snake reached hole, now enter it
                     SnakeEntity snakeEntity = movedSnake as SnakeEntity;

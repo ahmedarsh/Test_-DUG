@@ -26,7 +26,7 @@ namespace SnakeHole
         /// <summary>
         /// Routes the snake to a hole via borders
         /// </summary>
-        void RouteToHoleViaBorders(Transform holeEntry, BorderWaypoints borders, Action<IMovableSnake> onComplete);
+        void RouteToHoleViaBorders(Hole holeEntry, BorderWaypoints borders, Action<IMovableSnake> onComplete);
 
         /// <summary>
         /// Routes the snake to storage via borders

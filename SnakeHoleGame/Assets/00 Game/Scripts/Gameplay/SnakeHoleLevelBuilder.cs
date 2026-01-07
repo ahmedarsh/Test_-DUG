@@ -29,13 +29,7 @@ namespace SnakeHole
         [SerializeField] private Transform _wallsParent;
         [SerializeField] private Vector3 _gridOrigin = Vector3.zero;
         [SerializeField] private float _gridY = 0f;
-
-        [Header("Hole Positioning (Reference Transforms)")]
-        [Tooltip("Reference transforms for row 0 (top row) - one per column (size 3)")]
-        [SerializeField] private List<Transform> _holesRefPosRow1 = new List<Transform>();
-        [Tooltip("Reference transforms for row 1 (second row) - one per column (size 3)")]
-        [SerializeField] private List<Transform> _holesRefPosRow2 = new List<Transform>();
-
+        
         [Header("Color Library")]
         [SerializeField] private SnakeColorLibrary _colorLibrary;
 
@@ -1052,8 +1046,8 @@ namespace SnakeHole
         private Vector3 CalculateHolePosition(int column, int row)
         {
             // Validate reference transforms
-            if (_holesRefPosRow1 == null || _holesRefPosRow1.Count != 3 ||
-                _holesRefPosRow2 == null || _holesRefPosRow2.Count != 3)
+            if (_holesManager.HolesRefPosRow1 == null || _holesManager.HolesRefPosRow1.Count != 3 ||
+                _holesManager.HolesRefPosRow2 == null || _holesManager.HolesRefPosRow2.Count != 3)
             {
                 Debug.LogWarning("SnakeHoleLevelBuilder: Hole reference transforms not properly set! Using fallback calculation.");
                 return CalculateHolePositionFallback(column, row);
@@ -1067,17 +1061,17 @@ namespace SnakeHole
             }
 
             // Validate reference transforms for this column
-            if (_holesRefPosRow1[column] == null || _holesRefPosRow2[column] == null)
+            if (_holesManager.HolesRefPosRow1[column] == null || _holesManager.HolesRefPosRow2[column] == null)
             {
                 Debug.LogWarning($"SnakeHoleLevelBuilder: Reference transform missing for column {column}, using fallback");
                 return CalculateHolePositionFallback(column, row);
             }
 
             // Get base position from row 0 reference (_holesRefPosRow1)
-            Vector3 basePos = _holesRefPosRow1[column].position;
+            Vector3 basePos = _holesManager.HolesRefPosRow1[column].position;
 
             // Calculate row delta from row 1 reference (_holesRefPosRow2)
-            Vector3 rowDelta = _holesRefPosRow2[column].position - _holesRefPosRow1[column].position;
+            Vector3 rowDelta = _holesManager.HolesRefPosRow2[column].position - _holesManager.HolesRefPosRow1[column].position;
 
             // Calculate position: base + (rowDelta * row)
             // Row 0 uses row1 ref, row 1 uses row2 ref, row 2+ extrapolates forward
@@ -1091,17 +1085,10 @@ namespace SnakeHole
 
         public Vector3 SnakeOffsetPos()
         {
-            Vector3 basePos = _holesRefPosRow1[0].position;
-
-            // Calculate row delta from row 1 reference (_holesRefPosRow2)
-            Vector3 rowDelta = _holesRefPosRow2[0].position - _holesRefPosRow1[0].position;
-
-            // Calculate position: base + (rowDelta * row)
-            // Row 0 uses row1 ref, row 1 uses row2 ref, row 2+ extrapolates forward
-          //  Vector3 position = rowDelta * 1;
-
+            Vector3 rowDelta = _holesManager.HolesRefPosRow2[0].position - _holesManager.HolesRefPosRow1[0].position;
             return rowDelta;
         }
+        
 
         /// <summary>
         /// Fallback calculation if reference transforms are not available
