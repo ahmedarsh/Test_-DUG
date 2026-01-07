@@ -310,9 +310,10 @@ namespace SnakeHole
         {
             if(other.gameObject.tag=="Head")
                 StartEntryEffects();
-            // if(other.gameObject.tag=="Tail")
-            //     StartCoroutine(SpinAndShrinkHole(other.gameObject.transform.parent.gameObject, onComplete));
-            
+            if (other.gameObject.tag == "Tail")
+                _animator.enabled = false;
+            //StartCoroutine(SpinAndShrinkHole(other.gameObject.transform.parent.gameObject, onComplete));
+
         }
 
         /// <summary>
