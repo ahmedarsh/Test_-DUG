@@ -20,6 +20,7 @@ namespace SnakeHole
         [SerializeField] private BorderWaypoints _borderWaypoints;
 
         [SerializeField] private GamePlay _gamePlay;
+        
 
         #endregion
 
@@ -45,6 +46,8 @@ namespace SnakeHole
         // If a snake is in this set, do NOT call MoveSnakeAlongPath on it (would overwrite entry animation callback)
         private HashSet<SnakeEntity> _snakesEnteringHole = new HashSet<SnakeEntity>();
 
+        private int _totalSnakes = 0;
+        private int _enteredSnakes = 0;
         #endregion
 
         #region Public properties
@@ -56,9 +59,17 @@ namespace SnakeHole
         {
             get
             {
-                return _removedSnakesQueue.Count == 0 && 
-                       _storageManager.OccupiedSlotsCount == 0 &&
-                       !_isProcessing;
+                return TotalSnakesCount == _enteredSnakes;
+            }
+        }
+
+        public int TotalSnakesCount
+        {
+            get { return _totalSnakes; }
+            set
+            {
+                _totalSnakes = value;
+
             }
         }
 
@@ -730,6 +741,8 @@ namespace SnakeHole
                 Debug.Log($"[Coordinator] Added snake {snakeEntity.name} to entering set. Protected from movement overwrites.");
             }
 
+            _enteredSnakes++;
+            
             Debug.Log($"[Coordinator] Sending snake {snakeEntity.name} (ID: {snakeEntity.ID}) to hole {hole.name} (ColorIndex: {hole.ColorIndex})");
             hole.EnterHole(snakeEntity, () =>
             {

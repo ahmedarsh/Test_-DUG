@@ -196,6 +196,9 @@ namespace SnakeHole
             // Spawn snakes (pass gamePlay so snakes can be registered)
             yield return StartCoroutine(SpawnGameplaySnakes(levelData, gridOrigin, gamePlay));
 
+            _coordinator.TotalSnakesCount=levelData.snakes.Count;
+            
+            //levelData.snakes.Count;
             // Let physics triggers handle grid cell interactions naturally
             // SnakeClickable.OnTriggerEnter will handle scale-down during spawn (no sound due to spawn phase)
             // After spawn, set spawn phase to false so sound plays during movement

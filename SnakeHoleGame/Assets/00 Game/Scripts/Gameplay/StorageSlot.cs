@@ -16,6 +16,7 @@ namespace SnakeHole
         [SerializeField] private GameObject _occupiedIndicator;
 
         [SerializeField] private Transform _snakeContainer;
+        [SerializeField] private AudioSource snakeEnterSound;
 
         [Header("Coil Configuration")]
         [SerializeField]
@@ -33,9 +34,10 @@ namespace SnakeHole
         private SnakeEntity _storedSnake = null;
 
         private bool _isReserved = false;
+        private bool _soundPlayed = false;
 
         private SnakeEntity _reservedSnake = null;
-
+        
         #endregion
 
         #region Public properties
@@ -148,6 +150,7 @@ namespace SnakeHole
             
             _isReserved = false;
             _reservedSnake = null;
+            _soundPlayed = false;
             UpdateVisuals();
         }
 
@@ -237,6 +240,11 @@ namespace SnakeHole
             }
         }
 
+        void OnTriggerEnter(Collider other)
+        {
+            if(other.gameObject.CompareTag("Head") && !_soundPlayed) snakeEnterSound.Play();
+            _soundPlayed = true;
+        }
         #endregion
     }
 }

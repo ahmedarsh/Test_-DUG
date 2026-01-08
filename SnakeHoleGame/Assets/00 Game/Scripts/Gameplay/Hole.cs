@@ -28,6 +28,8 @@ namespace SnakeHole
         [SerializeField] private float _entryPointBelowOffset = -0.5f; // Y offset below hole for entry dive
         
         [SerializeField]  private List<ParticleSystem> _holeParticles=new List<ParticleSystem>();
+     
+        [SerializeField] private AudioSource snakeEnterSound;
         #endregion
 
         #region Private properties
@@ -187,6 +189,9 @@ namespace SnakeHole
             }*/
 
             // Activate particle effect (juice splash)
+         
+            snakeEnterSound.Play();
+            
             if (_particlePrefab != null)
             {
                 Debug.Log($"[Hole] StartEntryEffects: Activating particle prefab {_particlePrefab.name}");

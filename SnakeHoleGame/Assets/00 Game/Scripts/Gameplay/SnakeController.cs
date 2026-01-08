@@ -21,6 +21,8 @@ namespace SnakeHole
         
         [Header("Blocked Exit Settings")]
         [SerializeField] private LayerMask _blockedProbeMask = -1; // Default: all layers
+       
+        [SerializeField] private AudioSource snakeExitSound;
         #endregion
 
         #region Private properties
@@ -79,6 +81,7 @@ namespace SnakeHole
         }*/
         public void MoveSnakeAlongPath(List<Vector3> headPathWorldPoints, Action onComplete)
         {
+            snakeExitSound.Play();
             print("Move Snake");
             if (headPathWorldPoints == null || headPathWorldPoints.Count == 0) { onComplete?.Invoke(); return; }
             if (!_positionsInitialized) InitializeSegmentPositions();

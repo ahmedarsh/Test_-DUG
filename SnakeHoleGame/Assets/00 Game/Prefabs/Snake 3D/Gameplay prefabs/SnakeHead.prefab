@@ -78,7 +78,7 @@ MonoBehaviour:
   _gridCellTweenDuration: 0.2
   _gridCellTweenEase: 6
   _clickSound: {fileID: 8300000, guid: 7b999a7a6b300476aa527f8e5d91fc68, type: 3}
-  _clickSoundVolume: 1
+  _clickSoundVolume: 0.5
   _animator: {fileID: 1417217792567250791}
   hitPs: {fileID: 6040810937612136539}
 --- !u!54 &-4513619619234569707

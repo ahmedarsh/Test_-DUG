@@ -567,6 +567,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7209915573069242360, guid: 259f1452237f3014ba039d1b9cb00c93, type: 3}
+      propertyPath: m_Shadows.m_Strength
+      value: 0.6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1610,11 +1614,11 @@ MonoBehaviour:
   _holdSnakeThreshold: 0.5
   _blockedProbeMask:
     serializedVersion: 2
-    m_Bits: 128
+    m_Bits: 4294967295
   _exitBlockMask:
     serializedVersion: 2
-    m_Bits: 128
-  _exitBlockRayDistance: 15
+    m_Bits: 0
+  _exitBlockRayDistance: 50
   _exitBlockRayStartOffset: 0.15
   _exitBlockRayHeightOffset: 0.05
   _exitBlockClearance: 0.05

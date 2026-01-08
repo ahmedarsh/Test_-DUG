@@ -293,8 +293,8 @@ namespace SnakeHole
         public void GameCompleted()
         {
             EventManager.UIEvents.OnRequestShowUILevelCompletedEvent(0, false);
-            _mapManager.ShowWinDots(0.5f,()=>
-            /*{
+           /* _mapManager.ShowWinDots(0.5f,()=>
+            {
                 
             });*/
         }
