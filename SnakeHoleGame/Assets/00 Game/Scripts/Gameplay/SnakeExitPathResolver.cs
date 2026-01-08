@@ -46,7 +46,10 @@ namespace SnakeHole
                 headForwardXZ = new Vector3(0, 0, Mathf.Sign(headForwardXZRaw.z));
             }
 
-            float distanceToBoundary = CalculateDistanceToBoundary(currentHeadPos, headForwardXZ, gridOrigin, gridRows, gridCols, cellSize, gap);
+            //float distanceToBoundary = CalculateDistanceToBoundary(currentHeadPos, headForwardXZ, gridOrigin, gridRows, gridCols, cellSize, gap);
+            
+            float distanceToBoundary = CalculateDistanceToBoundary(currentHeadPos, headForwardXZ, borders);
+
             Vector3 boundaryHit = currentHeadPos + headForwardXZ * distanceToBoundary;
             path.Add(boundaryHit);
 
@@ -115,7 +118,7 @@ namespace SnakeHole
             return path;
         }
 
-        private static float CalculateDistanceToBoundary(Vector3 start, Vector3 dir, Vector3 origin, int rows, int cols, float size, float gap)
+        /*private static float CalculateDistanceToBoundary(Vector3 start, Vector3 dir, Vector3 origin, int rows, int cols, float size, float gap)
         {
             float gridW = cols * size + (cols - 1) * gap;
             float gridH = rows * size + (rows - 1) * gap;
@@ -129,7 +132,25 @@ namespace SnakeHole
             if (dir.z > 0) return maxZ - start.z;
             if (dir.z < 0) return start.z - minZ;
             return 0f;
+        }*/
+        private static float CalculateDistanceToBoundary(Vector3 start, Vector3 dir, BorderWaypoints borders)
+        {
+            if (borders == null) return 0f;
+
+            float minX = borders.LeftBorder.position.x;
+            float maxX = borders.RightBorder.position.x;
+            float minZ = borders.BottomBorder.position.z;
+            float maxZ = borders.TopBorder.position.z;
+
+            // Dir is snapped to cardinal axes already, so only one component is non-zero.
+            if (dir.x > 0) return maxX - start.x;   // towards right border
+            if (dir.x < 0) return start.x - minX;   // towards left border
+            if (dir.z > 0) return maxZ - start.z;   // towards top border
+            if (dir.z < 0) return start.z - minZ;   // towards bottom border
+
+            return 0f;
         }
+
 
         private static Transform GetHitBorder(Vector3 hitPos, BorderWaypoints borders)
         {

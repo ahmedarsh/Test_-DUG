@@ -364,11 +364,11 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
             else*/
             {
                 // Not going to a hole - use direct path
-                for (int i = 0; i < exitPath.Count; i++)
-                {
-                    print(exitPath[i] +"  "+i);
-                    
-                }
+                // for (int i = 0; i < exitPath.Count; i++)
+                // {
+                //     print(exitPath[i] +"  "+i);
+                //     
+                // }
                 controller.MoveSnakeAlongPath(exitPath, () =>
                 {
                     MovableGoForwardCallback(snake);
