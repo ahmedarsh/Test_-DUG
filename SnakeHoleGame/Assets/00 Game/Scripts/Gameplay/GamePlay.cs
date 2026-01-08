@@ -15,6 +15,10 @@ namespace SnakeHole
         [SerializeField] 
         private float _holdSnakeThreshold = 0.5f;
 
+        [Header("Blocked Exit Settings")]
+        [SerializeField] 
+        private LayerMask _blockedProbeMask = -1; // Layers that count as blockers (snakes/walls)
+
         #endregion
 
         #region Private properties
@@ -377,7 +381,7 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
         }
 
         /// <summary>
-        /// Handles blocked snake exit (bump animation)
+        /// Handles blocked snake exit (realistic hit-and-return animation)
         /// </summary>
         private void HandleSnakeExitBlocked(SnakeEntity snake, SnakeEntity blockingSnake)
         {
@@ -386,7 +390,6 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
             {
                 Debug.LogWarning("GamePlay.HandleSnakeExitBlocked: SnakeController not found!");
                 _currentMovable = null;
-                //_currentArrow = null;
                 return;
             }
 
@@ -397,8 +400,13 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                 bumpDir = snake.HeadTransform.forward;
             }
 
-            // Play bump animation
-            controller.PlayBlockedAnimation(bumpDir);
+            // Play realistic blocked exit animation (forward until hit, then return)
+            controller.PlayBlockedExitLikeHitAndReturn(
+                bumpDir,
+                maxProbeDistance: 10f,
+                blockMask: _blockedProbeMask,
+                clearance: 0.15f
+            );
 
             // Optional: Shake camera like in ArrowHit
             if (_camera != null)

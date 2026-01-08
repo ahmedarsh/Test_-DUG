@@ -74,7 +74,7 @@ MonoBehaviour:
     m_Bits: 128
   _renderer:
   - {fileID: 7981547412543040713}
-  _gridCellScaleDownValue: 0.9
+  _gridCellScaleDownValue: 0.85
   _gridCellTweenDuration: 0.2
   _gridCellTweenEase: 6
   _clickSound: {fileID: 8300000, guid: 7b999a7a6b300476aa527f8e5d91fc68, type: 3}

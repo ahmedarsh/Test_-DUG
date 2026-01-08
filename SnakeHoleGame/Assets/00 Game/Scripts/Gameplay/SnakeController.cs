@@ -18,6 +18,9 @@ namespace SnakeHole
         [Header("Rotation Settings")]
         [SerializeField] private bool _snapRotation = true;
         [SerializeField] private float _rotationSpeed = 20f;
+        
+        [Header("Blocked Exit Settings")]
+        [SerializeField] private LayerMask _blockedProbeMask = -1; // Default: all layers
         #endregion
 
         #region Private properties
@@ -483,5 +486,250 @@ namespace SnakeHole
         public void SetTailLock(bool l) => _snakeRope.SetTailLock(l);
         public void SetHeadTarget(Vector3 p) => _snakeRope.SetHeadTarget(p);
         public void DisableRopePhysics() { _snakeRope.enabled = false; GetComponent<SnakeRopeSegmentsDriver>().enabled = false; GetComponent<SnakeEntity>().RestoreToOriginalPositions(); _positionsInitialized = false; InitializeSegmentPositions(); }
+
+        /// <summary>
+        /// Plays a realistic blocked-exit animation: moves forward until hitting blocker, then returns
+        /// Uses the same rope-enabled movement as normal exit (not a simple offset)
+        /// </summary>
+        public void PlayBlockedExitLikeHitAndReturn(
+            Vector3 worldDirection,
+            float maxProbeDistance,
+            LayerMask blockMask,
+            float clearance = 0.15f,
+            float forwardEaseTime = 0f,
+            float backwardEaseTime = 0f,
+            Action onDone = null)
+        {
+            // Cancel any current movement/tween cleanly
+            StopMovement(invokeCancelCallback: true);
+            if (_bumpTween != null && _bumpTween.IsActive())
+            {
+                _bumpTween.Kill();
+            }
+
+            // Ensure positions are initialized
+            if (!_positionsInitialized)
+            {
+                InitializeSegmentPositions();
+            }
+
+            SnakeEntity entity = GetComponent<SnakeEntity>();
+            if (entity == null || entity.HeadTransform == null)
+            {
+                Debug.LogWarning("SnakeController.PlayBlockedExitLikeHitAndReturn: SnakeEntity or HeadTransform not found!");
+                onDone?.Invoke();
+                return;
+            }
+
+            // Play hit effect on head
+            SnakeClickable clickable = entity.HeadClickable;
+            if (clickable != null)
+            {
+                clickable.PlayHitEffect();
+            }
+
+            // Capture original positions and rotations
+            List<Vector3> originalPositions = new List<Vector3>(_segmentWorldPositions);
+            List<Quaternion> originalRotations = new List<Quaternion>();
+            for (int i = 0; i < _segmentWorldPositions.Count; i++)
+            {
+                Transform t = GetTransformForIndex(entity, i);
+                if (t != null)
+                {
+                    originalRotations.Add(t.rotation);
+                }
+                else
+                {
+                    originalRotations.Add(Quaternion.identity);
+                }
+            }
+
+            // Enable rope + driver with spacing sync (same as MoveSnakeAlongPath)
+            if (entity != null)
+            {
+                float spacing = entity.SegmentSpacing;
+                SetSegmentSpacing(spacing, rebuildTrail: true);
+                if (_snakeRope != null)
+                {
+                    _snakeRope.SetSegmentLength(spacing);
+                }
+                
+                SnakeRopeSegmentsDriver driver = GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver != null)
+                {
+                    driver.SyncRopeToSegmentsNow();
+                }
+            }
+
+            _snakeRope.enabled = true;
+            GetComponent<SnakeRopeSegmentsDriver>().enabled = true;
+
+            // Compute hit stop position
+            int headIdx = _segmentWorldPositions.Count - 1;
+            Vector3 headPos = _segmentWorldPositions[headIdx];
+            Vector3 dir = worldDirection.normalized;
+            
+            // Probe forward
+            RaycastHit[] hits = Physics.RaycastAll(
+                headPos + dir * 0.05f, 
+                dir, 
+                maxProbeDistance, 
+                blockMask, 
+                QueryTriggerInteraction.Ignore
+            );
+
+            Vector3 stopPos;
+            bool hitFound = false;
+            float nearestDistance = float.MaxValue;
+            Collider nearestHitCollider = null;
+
+            // Find nearest valid hit (not from this snake)
+            foreach (var hit in hits)
+            {
+                // Ignore hits from this snake's colliders
+                if (hit.collider.transform.IsChildOf(transform) || hit.collider.transform == transform)
+                {
+                    continue;
+                }
+
+                if (hit.distance < nearestDistance)
+                {
+                    nearestDistance = hit.distance;
+                    nearestHitCollider = hit.collider;
+                    hitFound = true;
+                }
+            }
+
+            if (hitFound)
+            {
+                stopPos = headPos + dir * Mathf.Max(0f, nearestDistance - clearance);
+#if UNITY_EDITOR
+                Debug.Log($"[SnakeController] Blocked exit: Hit {nearestHitCollider.name} at distance {nearestDistance:F3}, stopPos at {Vector3.Distance(headPos, stopPos):F3}");
+#endif
+            }
+            else
+            {
+                float fallbackDistance = Mathf.Min(0.4f, maxProbeDistance);
+                stopPos = headPos + dir * fallbackDistance;
+#if UNITY_EDITOR
+                Debug.Log($"[SnakeController] Blocked exit: No hit found, using fallback distance {fallbackDistance:F3}");
+#endif
+            }
+
+            // Build paths: forward to stopPos, then return to original head position
+            Vector3 originalHeadPos = originalPositions[headIdx];
+            List<Vector3> forwardPath = new List<Vector3> { stopPos };
+            List<Vector3> returnPath = new List<Vector3> { originalHeadPos };
+
+            // Set moving flag to prevent clicks
+            _isMoving = true;
+
+            // Start the blocked movement coroutine
+            StartCoroutine(BlockedHitAndReturnCoroutine(forwardPath, returnPath, originalPositions, originalRotations, entity, onDone));
+        }
+
+        /// <summary>
+        /// Coroutine that handles forward and return movement for blocked exit
+        /// Uses the same stepping logic as MoveSnakeCoroutine
+        /// </summary>
+        private IEnumerator BlockedHitAndReturnCoroutine(
+            List<Vector3> forwardPath,
+            List<Vector3> returnPath,
+            List<Vector3> originalPositions,
+            List<Quaternion> originalRotations,
+            SnakeEntity entity,
+            Action onDone)
+        {
+            // Phase 1: Move forward
+            int pathIndex = 0;
+            while (pathIndex < forwardPath.Count)
+            {
+                Vector3 target = forwardPath[pathIndex];
+                int headIdx = _segmentWorldPositions.Count - 1;
+                Vector3 headPos = _segmentWorldPositions[headIdx];
+
+                float dist = Vector3.Distance(headPos, target);
+                if (dist < 0.03f)
+                {
+                    _segmentWorldPositions[headIdx] = new Vector3(target.x, headPos.y, target.z);
+                    pathIndex++;
+                    continue;
+                }
+
+                float step = Mathf.Min(_moveSpeed * (_useFixedUpdate ? Time.fixedDeltaTime : Time.deltaTime), dist);
+                Vector3 newHeadPos = Vector3.MoveTowards(headPos, target, step);
+                
+                _segmentWorldPositions[headIdx] = newHeadPos;
+                UpdateMasterTrail(newHeadPos);
+                UpdateBodySegmentsFollowing();
+                ApplyPositionsToTransforms();
+
+                yield return _useFixedUpdate ? new WaitForFixedUpdate() : null;
+            }
+
+            // Phase 2: Move back (immediately, rope stays enabled)
+            pathIndex = 0;
+            while (pathIndex < returnPath.Count)
+            {
+                Vector3 target = returnPath[pathIndex];
+                int headIdx = _segmentWorldPositions.Count - 1;
+                Vector3 headPos = _segmentWorldPositions[headIdx];
+
+                float dist = Vector3.Distance(headPos, target);
+                if (dist < 0.03f)
+                {
+                    _segmentWorldPositions[headIdx] = new Vector3(target.x, headPos.y, target.z);
+                    pathIndex++;
+                    continue;
+                }
+
+                float step = Mathf.Min(_moveSpeed * (_useFixedUpdate ? Time.fixedDeltaTime : Time.deltaTime), dist);
+                Vector3 newHeadPos = Vector3.MoveTowards(headPos, target, step);
+                
+                _segmentWorldPositions[headIdx] = newHeadPos;
+                UpdateMasterTrail(newHeadPos);
+                UpdateBodySegmentsFollowing();
+                ApplyPositionsToTransforms();
+
+                yield return _useFixedUpdate ? new WaitForFixedUpdate() : null;
+            }
+
+            // Finish: Disable rope, restore exact positions and rotations
+            _isMoving = false;
+
+            // Disable rope + driver
+            if (_snakeRope != null)
+            {
+                _snakeRope.enabled = false;
+            }
+            SnakeRopeSegmentsDriver driver = GetComponent<SnakeRopeSegmentsDriver>();
+            if (driver != null)
+            {
+                driver.enabled = false;
+            }
+
+            // Restore exact original positions
+            for (int i = 0; i < _segmentWorldPositions.Count && i < originalPositions.Count; i++)
+            {
+                _segmentWorldPositions[i] = originalPositions[i];
+            }
+            ApplyPositionsToTransforms();
+
+            // Restore original rotations
+            for (int i = 0; i < _segmentWorldPositions.Count && i < originalRotations.Count; i++)
+            {
+                Transform t = GetTransformForIndex(entity, i);
+                if (t != null)
+                {
+                    t.rotation = originalRotations[i];
+                }
+            }
+
+            // Rebuild trails for future movement stability
+            InitializeTrails();
+
+            // Invoke callback
+            onDone?.Invoke();
+        }
     }
 }

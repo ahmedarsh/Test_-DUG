@@ -23,19 +23,23 @@ Material:
   m_Name: BG 3
   m_Shader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
   m_Parent: {fileID: 2100000, guid: 21afe2e5edbdf40018b781f418ed90c4, type: 2}
-  m_ModifiedSerializedProperties: 0
+  m_ModifiedSerializedProperties: 16
   m_ValidKeywords:
+  - _ALPHAPREMULTIPLY_ON
   - _ENVIRONMENTREFLECTIONS_OFF
   - _SPECULARHIGHLIGHTS_OFF
   - _SPECULAR_SETUP
+  - _SURFACE_TYPE_TRANSPARENT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 3000
   stringTagMap:
-    RenderType: Opaque
-  disabledShaderPasses: []
+    RenderType: Transparent
+  disabledShaderPasses:
+  - DepthOnly
+  - SHADOWCASTER
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
@@ -50,11 +54,16 @@ Material:
         m_Offset: {x: -10.67, y: -0.08}
     m_Ints: []
     m_Floats:
+    - _DstBlend: 10
+    - _DstBlendAlpha: 10
     - _ReceiveShadows: 1
     - _Smoothness: 0
+    - _SmoothnessTextureChannel: 1
+    - _Surface: 1
     - _WorkflowMode: 0
+    - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0.735849, g: 0.70526093, b: 0.67059445, a: 1}
-    - _Color: {r: 0.735849, g: 0.70526093, b: 0.6705944, a: 1}
+    - _BaseColor: {r: 0.8396226, g: 0.71418566, b: 0.5663492, a: 0.46666667}
+    - _Color: {r: 0.8396226, g: 0.71418566, b: 0.5663492, a: 0.46666667}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []
