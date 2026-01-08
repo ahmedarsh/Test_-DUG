@@ -2097,6 +2097,9 @@ MonoBehaviour:
   _gridY: 0
   _colorLibrary: {fileID: 11400000, guid: 4eb9e8f8f88f24d188892ea00629801f, type: 2}
   _autoGenerateHoles: 1
+  _gapMultiplier: 0
+  _gridGapMultiplier: 1
+  _snakeSegmentSpacingMultiplier: 0.7
 --- !u!4 &1572113376
 Transform:
   m_ObjectHideFlags: 0

@@ -329,6 +329,90 @@ namespace SnakeHole
             }
         }
 
+        /// <summary>
+        /// Rebuilds rope nodes from positions, ensuring adjacent nodes are exactly _segmentLength apart
+        /// This ensures rope spacing matches the squeezed spacing even if input positions have different spacing
+        /// </summary>
+        public void RebuildNodesFromPositions(System.Collections.Generic.IList<Vector3> positions, float segmentLength)
+        {
+            if (positions == null || positions.Count < 2)
+            {
+                Debug.LogError("SnakeRope.RebuildNodesFromPositions: Need at least 2 positions!");
+                return;
+            }
+
+            _segmentLength = segmentLength;
+            
+            // If not initialized, initialize with the correct node count
+            if (!_initialized)
+            {
+                _nodeCount = positions.Count;
+                _positions = new Vector3[_nodeCount];
+                _prevPositions = new Vector3[_nodeCount];
+                _velocities = new Vector3[_nodeCount];
+            }
+            else if (_nodeCount != positions.Count)
+            {
+                // Resize arrays if node count changed
+                _nodeCount = positions.Count;
+                _positions = new Vector3[_nodeCount];
+                _prevPositions = new Vector3[_nodeCount];
+                _velocities = new Vector3[_nodeCount];
+            }
+
+            // Build a polyline from input positions
+            List<Vector3> polyline = new List<Vector3>(positions);
+            
+            // Place nodes along the polyline with exact segmentLength spacing
+            _positions[0] = polyline[0]; // Head at first position
+            
+            float remainingDistance = 0f;
+            int polylineIndex = 0;
+            
+            for (int nodeIndex = 1; nodeIndex < _nodeCount; nodeIndex++)
+            {
+                float targetDistance = nodeIndex * _segmentLength;
+                
+                // Find position along polyline at targetDistance
+                float accumulated = 0f;
+                for (int p = 0; p < polyline.Count - 1; p++)
+                {
+                    Vector3 a = polyline[p];
+                    Vector3 b = polyline[p + 1];
+                    float segLen = Vector3.Distance(a, b);
+                    
+                    if (segLen <= 0.0001f) continue;
+                    
+                    if (accumulated + segLen >= targetDistance)
+                    {
+                        float t = (targetDistance - accumulated) / segLen;
+                        _positions[nodeIndex] = Vector3.Lerp(a, b, t);
+                        break;
+                    }
+                    
+                    accumulated += segLen;
+                }
+                
+                // If we couldn't place it (polyline too short), place at end
+                if (nodeIndex < _nodeCount && _positions[nodeIndex] == Vector3.zero)
+                {
+                    _positions[nodeIndex] = polyline[polyline.Count - 1];
+                }
+            }
+            
+            // Ensure tail is at last polyline position
+            _positions[_nodeCount - 1] = polyline[polyline.Count - 1];
+            
+            // Reset previous positions and velocities
+            for (int i = 0; i < _nodeCount; i++)
+            {
+                _prevPositions[i] = _positions[i];
+                _velocities[i] = Vector3.zero;
+            }
+            
+            _initialized = true;
+        }
+
         #endregion
     }
 }

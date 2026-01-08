@@ -51,6 +51,77 @@ namespace SnakeHole
             _initialized = _rope != null && _head != null && _tail != null;
         }
 
+        /// <summary>
+        /// Syncs rope nodes to current segment transform positions BEFORE enabling the driver
+        /// This prevents pop when rope physics starts
+        /// Builds positions in head→tail order (rope expects this)
+        /// </summary>
+        public void SyncRopeToSegmentsNow()
+        {
+            if (!_initialized || _rope == null)
+            {
+                Debug.LogWarning("SnakeRopeSegmentsDriver.SyncRopeToSegmentsNow: Not initialized!");
+                return;
+            }
+
+            // Build list of positions in head→tail order (rope expects this)
+            List<Vector3> positions = new List<Vector3>();
+            
+            // Head first
+            if (_head != null)
+            {
+                positions.Add(_head.position);
+            }
+            
+            // Body segments in order
+            if (_bodies != null)
+            {
+                foreach (var body in _bodies)
+                {
+                    if (body != null)
+                    {
+                        positions.Add(body.position);
+                    }
+                }
+            }
+            
+            // Tail last
+            if (_tail != null)
+            {
+                positions.Add(_tail.position);
+            }
+
+            if (positions.Count < 2)
+            {
+                Debug.LogWarning("SnakeRopeSegmentsDriver.SyncRopeToSegmentsNow: Need at least 2 segments!");
+                return;
+            }
+
+            // Get segment spacing from SnakeEntity
+            SnakeEntity entity = GetComponent<SnakeEntity>();
+            float segmentSpacing = entity != null ? entity.SegmentSpacing : _rope.SegmentLength;
+
+            // Rebuild rope nodes with correct spacing
+            _rope.RebuildNodesFromPositions(positions, segmentSpacing);
+            
+#if UNITY_EDITOR
+            // Debug: verify spacing
+            if (_rope.NodeCount >= 2)
+            {
+                float actualSpacing = Vector3.Distance(_rope.GetNodePosition(0), _rope.GetNodePosition(1));
+                float tolerance = 0.01f;
+                if (Mathf.Abs(actualSpacing - segmentSpacing) > tolerance)
+                {
+                    Debug.LogWarning($"[SnakeRopeSegmentsDriver] Spacing mismatch after sync: expected {segmentSpacing:F3}, got {actualSpacing:F3}");
+                }
+                else
+                {
+                    Debug.Log($"[SnakeRopeSegmentsDriver] Rope synced successfully: spacing={actualSpacing:F3}");
+                }
+            }
+#endif
+        }
+
         #endregion
 
         #region Private methods

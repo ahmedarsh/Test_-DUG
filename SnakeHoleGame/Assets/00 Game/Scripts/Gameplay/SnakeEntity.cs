@@ -28,8 +28,10 @@ namespace SnakeHole
         private SnakeHoleLevelDataGameplay _originalLevelData;
         private Vector3 _originalGridOrigin;
         private Transform _headTransform;
+        private SnakeClickable _headClickable;
         private Transform _tailTransform;
         private List<Transform> _bodyTransforms = new List<Transform>();
+        private float _segmentSpacing = 0.5f; // Default spacing, will be set from level builder
 
         #endregion
 
@@ -39,6 +41,7 @@ namespace SnakeHole
         public int ColorIndex => _colorIndex;
         public Direction FacingDirection => _facingDirection;
         public bool IsMoving => _snakeController != null && _snakeController.IsMoving;
+        public float SegmentSpacing => _segmentSpacing;
 
         #endregion
 
@@ -134,6 +137,7 @@ namespace SnakeHole
         /// </summary>
         public Transform HeadTransform => _headTransform;
 
+        public SnakeClickable HeadClickable => _headClickable;
         /// <summary>
         /// Gets tail transform reference
         /// </summary>
@@ -189,6 +193,16 @@ namespace SnakeHole
             _headTransform = head;
             _tailTransform = tail;
             _bodyTransforms = bodies != null ? new List<Transform>(bodies) : new List<Transform>();
+            
+            _headClickable= head.GetComponent<SnakeClickable>();
+        }
+
+        /// <summary>
+        /// Initializes the segment spacing for this snake (set from level builder)
+        /// </summary>
+        public void InitSegmentSpacing(float spacing)
+        {
+            _segmentSpacing = Mathf.Max(0.01f, spacing);
         }
 
         /// <summary>

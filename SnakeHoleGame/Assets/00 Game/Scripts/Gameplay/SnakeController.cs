@@ -48,6 +48,15 @@ namespace SnakeHole
             if (_positionsInitialized && _snakeRope != null && _snakeRope.enabled)
                 UpdateVisualSmoothing();
         }
+        public void SetSegmentSpacing(float spacing, bool rebuildTrail = true)
+        {
+            _segmentDistance = Mathf.Max(0.01f, spacing);
+
+            // Rebuild trail so following distance is correct immediately
+            if (rebuildTrail && _positionsInitialized)
+                InitializeTrails();
+        }
+
 
         /*public void MoveSnakeAlongPath(List<Vector3> headPathWorldPoints, Action onComplete)
         {
@@ -80,6 +89,31 @@ namespace SnakeHole
 
             // cancel previous movement
             StopMovement(invokeCancelCallback: true);
+
+            // CRITICAL: Sync spacing and rope BEFORE enabling rope/driver to prevent pop
+            SnakeEntity entity = GetComponent<SnakeEntity>();
+            if (entity != null)
+            {
+                float spacing = entity.SegmentSpacing;
+                
+                // Set spacing on controller and rope
+                SetSegmentSpacing(spacing, rebuildTrail: true);
+                if (_snakeRope != null)
+                {
+                    _snakeRope.SetSegmentLength(spacing);
+                }
+                
+                // Sync rope to current segment positions with correct spacing
+                SnakeRopeSegmentsDriver driver = GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver != null)
+                {
+                    driver.SyncRopeToSegmentsNow();
+                }
+                
+#if UNITY_EDITOR
+                Debug.Log($"[SnakeController] MoveSnakeAlongPath: Set spacing={spacing:F3}, _segmentDistance={_segmentDistance:F3}, rope._segmentLength={(_snakeRope != null ? _snakeRope.SegmentLength : 0):F3}");
+#endif
+            }
 
             _snakeRope.enabled = true;
             GetComponent<SnakeRopeSegmentsDriver>().enabled = true;
@@ -286,11 +320,15 @@ namespace SnakeHole
             }
 
             SnakeEntity entity = GetComponent<SnakeEntity>();
+            
             if (entity == null || entity.HeadTransform == null)
             {
                 Debug.LogWarning("SnakeController.PlayBlockedAnimation: SnakeEntity or HeadTransform not found!");
                 return;
             }
+
+            SnakeClickable clickable = entity.HeadClickable;
+            if(clickable) clickable.PlayHitEffect();
 
             // Store original positions AND rotations for all segments
             if (!_positionsInitialized)
@@ -381,7 +419,29 @@ namespace SnakeHole
             });
         }
 
-        public void EnableRopePhysics() { _snakeRope.enabled = true; GetComponent<SnakeRopeSegmentsDriver>().enabled = true; }
+        public void EnableRopePhysics() 
+        { 
+            // Sync spacing and rope before enabling
+            SnakeEntity entity = GetComponent<SnakeEntity>();
+            if (entity != null)
+            {
+                float spacing = entity.SegmentSpacing;
+                SetSegmentSpacing(spacing, rebuildTrail: true);
+                if (_snakeRope != null)
+                {
+                    _snakeRope.SetSegmentLength(spacing);
+                }
+                
+                SnakeRopeSegmentsDriver driver = GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver != null)
+                {
+                    driver.SyncRopeToSegmentsNow();
+                }
+            }
+            
+            _snakeRope.enabled = true; 
+            GetComponent<SnakeRopeSegmentsDriver>().enabled = true; 
+        }
         /*public void StopMovement() 
         { 
             print("Movement Stopped");
@@ -411,7 +471,15 @@ namespace SnakeHole
                 _bumpTween.Kill();
         }
 
-        public void SetGridParameters(float s, float g) { _segmentDistance = s + g; }
+        public void SetGridParameters(float s, float g) 
+        { 
+            // Don't override _segmentDistance if it's already set from SnakeEntity.SegmentSpacing
+            // Only set if it hasn't been initialized yet
+            if (_segmentDistance <= 0.01f)
+            {
+                _segmentDistance = s + g;
+            }
+        }
         public void SetTailLock(bool l) => _snakeRope.SetTailLock(l);
         public void SetHeadTarget(Vector3 p) => _snakeRope.SetHeadTarget(p);
         public void DisableRopePhysics() { _snakeRope.enabled = false; GetComponent<SnakeRopeSegmentsDriver>().enabled = false; GetComponent<SnakeEntity>().RestoreToOriginalPositions(); _positionsInitialized = false; InitializeSegmentPositions(); }

@@ -27,6 +27,9 @@ namespace SnakeHole
         [SerializeField] private AudioClip _clickSound;
         [SerializeField] private float _clickSoundVolume = 1f;
 
+        [Header("Hit Effect")]
+        [SerializeField] private Animator _animator=null;
+        [SerializeField] private ParticleSystem hitPs=null;
         #endregion
 
         #region Private properties
@@ -85,9 +88,27 @@ namespace SnakeHole
                 _audioSource.playOnAwake = false;
                 _audioSource.spatialBlend = 0f; // 2D sound
                 _audioSource.volume = _clickSoundVolume;
+                
+                if (!_animator) _animator = GetComponentInChildren<Animator>();
+                
+                RandomiseBlinkAnimation();
             }
         }
 
+        public void RandomiseBlinkAnimation()
+        {
+            if(_isHead)
+                _animator.speed = Random.Range(0.9f, 1.1f);
+        }
+
+        public void PlayHitEffect()
+        {
+            if (_isHead)
+            {
+                _animator.SetTrigger("Hit");
+                hitPs.Play();
+            }
+        }
         private void OnTriggerEnter(Collider other)
         {
             // Check if we entered a grid cell

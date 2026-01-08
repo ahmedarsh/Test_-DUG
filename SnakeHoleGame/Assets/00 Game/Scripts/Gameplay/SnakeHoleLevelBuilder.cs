@@ -37,6 +37,15 @@ namespace SnakeHole
 
         [Header("Settings")]
         [SerializeField] private bool _autoGenerateHoles = true;
+        
+        [Header("Gameplay Spacing")]
+        [SerializeField, Range(-1f, 1f)]
+        private float _cellsGapMultiplier = 1f; // 1 = original spacing (editor gap) // 0 = no gap (cells touch) // 0.3 = 70% squeezed
+        [SerializeField, Range(0f, 1f)]  private float _gridGapMultiplier = 1f; // 1 = original spacing (editor gap) // 0 = no gap (cells touch) // 0.3 = 70% squeezed
+        
+        [SerializeField, Range(0.2f, 1.0f)]
+        private float _snakeSegmentSpacingMultiplier = 0.7f;
+
 
         #endregion
 
@@ -332,7 +341,7 @@ namespace SnakeHole
         /// <summary>
         /// Calculates grid origin to center the grid (gameplay V2 format)
         /// </summary>
-        private Vector3 CalculateGameplayGridOrigin(SnakeHoleLevelDataGameplay levelData)
+        /*private Vector3 CalculateGameplayGridOrigin(SnakeHoleLevelDataGameplay levelData)
         {
             float totalWidth = levelData.cols * (levelData.cellSize + levelData.gap) - levelData.gap;
             float totalHeight = levelData.rows * (levelData.cellSize + levelData.gap) - levelData.gap;
@@ -343,15 +352,64 @@ namespace SnakeHole
             origin.y = _gridY;
 
             return origin;
+        }*/
+        
+        private static Vector3 PointOnPolyline(List<Vector3> pts, float dist)
+        {
+            if (pts == null || pts.Count == 0) return Vector3.zero;
+            if (pts.Count == 1) return pts[0];
+
+            float remaining = dist;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector3 a = pts[i];
+                Vector3 b = pts[i + 1];
+                float segLen = Vector3.Distance(a, b);
+
+                if (segLen <= 0.0001f) continue;
+
+                if (remaining <= segLen)
+                    return Vector3.Lerp(a, b, remaining / segLen);
+
+                remaining -= segLen;
+            }
+            return pts[pts.Count - 1];
         }
+
+        private Vector3 CalculateGameplayGridOrigin(SnakeHoleLevelDataGameplay levelData)
+        {
+            float effectiveGap = levelData.gap * _cellsGapMultiplier;
+
+            float totalWidth = levelData.cols * (levelData.cellSize + effectiveGap) - effectiveGap;
+            float totalHeight = levelData.rows * (levelData.cellSize + effectiveGap) - effectiveGap;
+
+            Vector3 origin = _gridOrigin;
+            origin.x -= totalWidth * 0.5f;
+            origin.z -= totalHeight * 0.5f;
+            origin.y = _gridY;
+
+            return origin;
+        }
+
 
         /// <summary>
         /// Converts gameplay grid position (r, c) to world position
         /// </summary>
-        private Vector3 GridToWorldGameplay(GridPosGameplay gridPos, SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        /*private Vector3 GridToWorldGameplay(GridPosGameplay gridPos, SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
         {
             float x = gridOrigin.x + gridPos.c * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
             float z = gridOrigin.z + gridPos.r * (levelData.cellSize + levelData.gap) + levelData.cellSize * 0.5f;
+            float y = gridOrigin.y;
+
+            return new Vector3(x, y, z);
+        }*/
+        private Vector3 GridToWorldGameplay(GridPosGameplay gridPos, SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        {
+            float effectiveGap = levelData.gap * _cellsGapMultiplier;
+            float step = levelData.cellSize + effectiveGap;
+
+            float x = gridOrigin.x + gridPos.c * step + levelData.cellSize * 0.5f;
+            float z = gridOrigin.z + gridPos.r * step + levelData.cellSize * 0.5f;
             float y = gridOrigin.y;
 
             return new Vector3(x, y, z);
@@ -413,8 +471,10 @@ namespace SnakeHole
 
             // Double the cell size and gap for the floor grid
             float gridCellSize = levelData.cellSize * 2f;
-            float gridGap = levelData.gap * 2f;
-
+            //float gridGap = levelData.gap * 2f;
+            
+            float gridGap = levelData.gap * _gridGapMultiplier * 2f;
+            
             // Calculate total grid dimensions
             float totalWidth = gridCols * gridCellSize + (gridCols - 1) * gridGap;
             float totalHeight = gridRows * gridCellSize + (gridRows - 1) * gridGap;
@@ -620,6 +680,7 @@ namespace SnakeHole
         /// CRITICAL: cells[0] = tail, cells[last] = head
         /// Head direction = headCell - previousCell
         /// </summary>
+        /*
         private IEnumerator SpawnGameplaySnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin, GamePlay gamePlay)
         {
             if (_snakeHeadPrefab == null || _snakeTailPrefab == null)
@@ -627,6 +688,7 @@ namespace SnakeHole
                 Debug.LogError("SnakeHoleLevelBuilder: Snake head or tail prefab not assigned!");
                 yield break;
             }
+            
 
             Transform parent = _levelParent != null ? _levelParent : transform;
 
@@ -772,7 +834,9 @@ namespace SnakeHole
                 }
 
                 // Initialize rope from EXACT JSON cell positions (head→tail order)
-                float segmentLength = levelData.cellSize + levelData.gap;
+               // float segmentLength = levelData.cellSize + levelData.gap;
+               float segmentLength = levelData.cellSize + (levelData.gap * _gapMultiplier);
+
                 if (ropePositions.Count >= 2)
                 {
                     snakeRope.InitializeFromPositions(ropePositions, segmentLength);
@@ -814,6 +878,285 @@ namespace SnakeHole
                 }
             }
         }
+        */
+        
+        private IEnumerator SpawnGameplaySnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin, GamePlay gamePlay)
+        {
+            if (_snakeHeadPrefab == null || _snakeTailPrefab == null)
+            {
+                Debug.LogError("SnakeHoleLevelBuilder: Snake head or tail prefab not assigned!");
+                yield break;
+            }
+
+            Transform parent = _levelParent != null ? _levelParent : transform;
+
+            // Helper: get a point at distance 'dist' along a polyline (list of points)
+            Vector3 PointOnPolyline(List<Vector3> pts, float dist)
+            {
+                if (pts == null || pts.Count == 0) return Vector3.zero;
+                if (pts.Count == 1) return pts[0];
+
+                float remaining = dist;
+
+                for (int i = 0; i < pts.Count - 1; i++)
+                {
+                    Vector3 a = pts[i];
+                    Vector3 b = pts[i + 1];
+                    float segLen = Vector3.Distance(a, b);
+
+                    if (segLen <= 0.0001f) continue;
+
+                    if (remaining <= segLen)
+                        return Vector3.Lerp(a, b, remaining / segLen);
+
+                    remaining -= segLen;
+                }
+
+                return pts[pts.Count - 1];
+            }
+
+            // Helper: compute total polyline length
+            float PolylineLength(List<Vector3> pts)
+            {
+                if (pts == null || pts.Count < 2) return 0f;
+                float len = 0f;
+                for (int i = 0; i < pts.Count - 1; i++)
+                    len += Vector3.Distance(pts[i], pts[i + 1]);
+                return len;
+            }
+
+            int count = 0;
+            foreach (var snakeData in levelData.snakes)
+            {
+                // Validate snake has at least 2 cells
+                if (snakeData.cells == null || snakeData.cells.Count < 2)
+                {
+                    Debug.LogWarning($"SnakeHoleLevelBuilder: Snake {snakeData.si} has invalid cell count, skipping.");
+                    continue;
+                }
+
+                // Mark cells as occupied by snake (LOGIC stays grid-based, unchanged)
+                foreach (var cell in snakeData.cells)
+                {
+                    if (cell.r >= 0 && cell.r < levelData.rows &&
+                        cell.c >= 0 && cell.c < levelData.cols)
+                    {
+                        _occupancyMap[cell.r, cell.c] = snakeData.si;
+                    }
+                }
+
+                // Create SnakeEntity
+                SnakeEntity snakeEntity = null;
+                if (_snakeEntityPrefab != null)
+                {
+                    snakeEntity = Instantiate(_snakeEntityPrefab, parent);
+                    snakeEntity.name = $"Snake_{snakeData.si}";
+                }
+                else
+                {
+                    GameObject snakeObj = new GameObject($"Snake_{snakeData.si}");
+                    snakeObj.transform.SetParent(parent);
+                    snakeEntity = snakeObj.AddComponent<SnakeEntity>();
+                }
+
+                // Get color using ColorType from colorIndex
+                int colorIndex = snakeData.ci;
+                Color snakeColor = Color.white;
+                if (_colorLibrary != null && colorIndex >= 0)
+                {
+                    ColorType colorType = _colorLibrary.GetColorTypeByIndex(colorIndex);
+                    snakeColor = _colorLibrary.GetUnityColor(colorType);
+                }
+
+                // -------------------------------
+                // NEW: Build polyline from cells (HEAD -> TAIL) using ORIGINAL grid spacing
+                // Editor format: cells[0]=tail ... cells[last]=head
+                // So polylineHeadToTail uses reverse order
+                // -------------------------------
+                List<Vector3> polylineHeadToTail = new List<Vector3>();
+                for (int i = snakeData.cells.Count - 1; i >= 0; i--)
+                {
+                    GridPosGameplay cell = snakeData.cells[i];
+                    polylineHeadToTail.Add(GridToWorldGameplay(cell, levelData, gridOrigin));
+                }
+
+                // Original cell-to-cell step (do NOT change, keeps snakes separated from neighbors)
+                float cellStep = levelData.cellSize + levelData.gap;
+                
+                float squeezedSpacing = cellStep * _snakeSegmentSpacingMultiplier;
+
+                // Snake internal spacing (THIS is what compresses segments of the same snake)
+                float segmentSpacing = cellStep * Mathf.Clamp(_snakeSegmentSpacingMultiplier, 0.25f, 1f);
+
+                // If someone sets multiplier too small, clamp so we don't create crazy overlaps
+                segmentSpacing = Mathf.Max(0.01f, segmentSpacing);
+
+                // We want to place segments starting from HEAD and moving toward TAIL along the polyline
+                // segmentIndex 0 = head, last = tail
+                // Note: This compresses the snake length, so the tail may move closer to the head (intended).
+                float maxDistOnPath = PolylineLength(polylineHeadToTail);
+
+                // Spawn segments (same count as cells, but positions are compressed along snake direction)
+                Transform headTransform = null;
+                Transform tailTransform = null;
+                List<Transform> bodyTransforms = new List<Transform>();
+
+                int segCount = snakeData.cells.Count; // keep same number of segments
+                for (int segIndexHeadToTail = 0; segIndexHeadToTail < segCount; segIndexHeadToTail++)
+                {
+                    // distance from head along snake path
+                    float d = segIndexHeadToTail * segmentSpacing;
+
+                    // Clamp to path length so we don't go beyond the tail direction
+                    d = Mathf.Min(d, maxDistOnPath);
+
+                    Vector3 worldPos = PointOnPolyline(polylineHeadToTail, d);
+
+                    // Map this back to your original “i” indexing (tail->head format)
+                    // Original loop had i=0 tail ... i=last head
+                    int i = (segCount - 1) - segIndexHeadToTail; // convert: head->tail index -> tail->head index
+
+                    GameObject segmentPrefab = null;
+                    string segmentName = "";
+
+                    if (i == 0)
+                    {
+                        segmentPrefab = _snakeTailPrefab;
+                        segmentName = "Tail";
+                    }
+                    else if (i == segCount - 1)
+                    {
+                        segmentPrefab = _snakeHeadPrefab;
+                        segmentName = "Head";
+                    }
+                    else
+                    {
+                        segmentPrefab = _snakeBodyPrefab;
+                        segmentName = $"Body_{i:D2}";
+                    }
+
+                    if (segmentPrefab == null)
+                    {
+                        Debug.LogWarning($"SnakeHoleLevelBuilder: {segmentName} prefab not assigned for snake {snakeData.si}, skipping segment.");
+                        continue;
+                    }
+
+                    GameObject segment = Instantiate(segmentPrefab, snakeEntity.transform);
+                    segment.name = segmentName;
+                    segment.transform.position = worldPos;
+
+                    // Tag head segment for grid interaction sound
+                    if (i == segCount - 1)
+                    {
+                        segment.tag = "Head";
+                    }
+
+                    // Rotation still based on neighbors in GRID (keeps correct turning shape)
+                    Quaternion rotation = GetGameplayRotationFromNeighbors(snakeData.cells, i);
+                    segment.transform.rotation = rotation;
+
+                    // Store references
+                    if (i == 0)
+                    {
+                        tailTransform = segment.transform;
+                    }
+                    else if (i == segCount - 1)
+                    {
+                        headTransform = segment.transform;
+                    }
+                    else
+                    {
+                       // bodyTransforms.Add(segment.transform);
+                       bodyTransforms.Insert(0, segment.transform);
+                    }
+
+                    // Add SnakeClickable component
+                    SnakeClickable clickable = segment.GetComponent<SnakeClickable>();
+                    if (clickable == null)
+                    {
+                        clickable = segment.AddComponent<SnakeClickable>();
+                    }
+                    ApplyColorToRenderer(clickable.Renderers, snakeColor);
+                }
+
+                // -------------------------------
+                // NEW: Initialize rope from COMPRESSED positions to match visuals
+                // Rope needs head->tail order
+                // -------------------------------
+                // OLD WORKING: Rope positions from exact grid cells (head->tail)
+                List<Vector3> ropePositions = new List<Vector3>();
+                for (int i = snakeData.cells.Count - 1; i >= 0; i--)
+                {
+                    Vector3 wp = GridToWorldGameplay(snakeData.cells[i], levelData, gridOrigin);
+                    ropePositions.Add(wp);
+                }
+
+                float segmentLength = levelData.cellSize + (levelData.gap * _cellsGapMultiplier); // or your original
+               // snakeRope.InitializeFromPositions(ropePositions, segmentLength);
+
+
+                SnakeRope snakeRope = snakeEntity.GetComponent<SnakeRope>();
+                if (snakeRope == null)
+                {
+                    snakeRope = snakeEntity.gameObject.AddComponent<SnakeRope>();
+                    snakeRope.SetSegmentLength(squeezedSpacing);
+                }
+                
+                // Store squeezed spacing on SnakeEntity
+                snakeEntity.InitSegmentSpacing(squeezedSpacing);
+                
+                var controller = snakeEntity.GetComponent<SnakeController>();
+                if (controller != null)
+                {
+                    controller.SetSegmentSpacing(squeezedSpacing);
+                }
+                
+#if UNITY_EDITOR
+                Debug.Log($"[SnakeHoleLevelBuilder] Snake {snakeData.si}: squeezedSpacing={squeezedSpacing:F3}, cellStep={cellStep:F3}, multiplier={_snakeSegmentSpacingMultiplier:F3}");
+#endif
+
+                // Initialize rope with squeezed spacing using RebuildNodesFromPositions
+                // This ensures exact spacing even if input positions have different spacing
+                if (ropePositions.Count >= 2)
+                {
+                    snakeRope.RebuildNodesFromPositions(ropePositions, squeezedSpacing);
+                }
+
+               
+                
+                snakeRope.enabled = false;
+
+                SnakeRopeSegmentsDriver driver = snakeEntity.GetComponent<SnakeRopeSegmentsDriver>();
+                if (driver == null)
+                {
+                    driver = snakeEntity.gameObject.AddComponent<SnakeRopeSegmentsDriver>();
+                }
+                driver.Init(headTransform, bodyTransforms, tailTransform, snakeRope);
+                driver.enabled = false;
+
+                // IMPORTANT: keep gameplay logic based on original grid cells (unchanged)
+                InitializeSnakeEntity(
+                    snakeEntity, snakeData.si, colorIndex, snakeData.cells,
+                    headTransform, tailTransform, bodyTransforms,
+                    levelData, gridOrigin
+                );
+
+                _spawnedSnakes.Add(snakeEntity);
+
+                // Register snake with GamePlay using original cells
+                if (gamePlay != null && snakeData.cells != null)
+                {
+                    gamePlay.RegisterSnake(snakeEntity, snakeData.cells);
+                }
+
+                count++;
+                if (count % 5 == 0)
+                {
+                    yield return null;
+                }
+            }
+        }
+
 
         /// <summary>
         /// Calculates rotation for a segment based on its neighbors (gameplay V2 format)
