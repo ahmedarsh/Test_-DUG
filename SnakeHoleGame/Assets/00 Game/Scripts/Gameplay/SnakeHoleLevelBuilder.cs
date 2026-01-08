@@ -45,6 +45,11 @@ namespace SnakeHole
         
         [SerializeField, Range(0.2f, 1.0f)]
         private float _snakeSegmentSpacingMultiplier = 0.7f;
+        
+        [Header("Floor Grid Settings")]
+        [SerializeField, Range(0.5f, 2.0f)]
+        [Tooltip("Multiplier for floor grid cell size. 1.0 = same as gameplay cells, 2.0 = double size (half grid), 0.5 = half size (double grid)")]
+        private float _gridSizeMultiplier = 2.0f; // Default 2.0 = double size cells (half grid rows/cols)
 
 
         #endregion
@@ -464,15 +469,16 @@ namespace SnakeHole
             }
             _spawnedGridCells.Clear();
 
-            // Calculate grid dimensions: half rows/cols (since cells are double size)
-            int gridRows = Mathf.CeilToInt(levelData.rows / 2f);
-            int gridCols = Mathf.CeilToInt(levelData.cols / 2f);
+            // Calculate grid dimensions using multiplier
+            // If multiplier is 2.0, we get half rows/cols (double size cells)
+            // If multiplier is 1.0, we get same rows/cols (same size cells)
+            // If multiplier is 0.5, we get double rows/cols (half size cells)
+            int gridRows = Mathf.CeilToInt(levelData.rows / _gridSizeMultiplier);
+            int gridCols = Mathf.CeilToInt(levelData.cols / _gridSizeMultiplier);
 
-            // Double the cell size and gap for the floor grid
-            float gridCellSize = levelData.cellSize * 2f;
-            //float gridGap = levelData.gap * 2f;
-            
-            float gridGap = levelData.gap * _gridGapMultiplier * 2f;
+            // Apply multiplier to cell size and gap for the floor grid
+            float gridCellSize = levelData.cellSize * _gridSizeMultiplier;
+            float gridGap = levelData.gap * _gridGapMultiplier * _gridSizeMultiplier;
             
             // Calculate total grid dimensions
             float totalWidth = gridCols * gridCellSize + (gridCols - 1) * gridGap;
@@ -498,6 +504,7 @@ namespace SnakeHole
                     );
 
                     GameObject cellObj = Instantiate(_gridMeshPrefab, _gridRoot);
+                    cellObj.transform.localScale = new Vector3(cellObj.transform.localScale.x*_gridSizeMultiplier, 1, cellObj.transform.localScale.x*_gridSizeMultiplier);
                     cellObj.transform.position = cellPos;
                     cellObj.name = $"GridCell_{row}_{col}";
 
@@ -513,7 +520,7 @@ namespace SnakeHole
                 }
             }
 
-            Debug.Log($"SnakeHoleLevelBuilder: Generated floor grid with {gridRows}x{gridCols} cells (cellSize: {gridCellSize}, gap: {gridGap})");
+            Debug.Log($"SnakeHoleLevelBuilder: Generated floor grid with {gridRows}x{gridCols} cells (cellSize: {gridCellSize}, gap: {gridGap}, multiplier: {_gridSizeMultiplier})");
         }
 
         // NOTE: TriggerGridCellsUnderSnakes() method removed

@@ -2110,6 +2110,7 @@ MonoBehaviour:
   _cellsGapMultiplier: 1
   _gridGapMultiplier: 1
   _snakeSegmentSpacingMultiplier: 0.7
+  _gridSizeMultiplier: 1.5
 --- !u!4 &1572113376
 Transform:
   m_ObjectHideFlags: 0
