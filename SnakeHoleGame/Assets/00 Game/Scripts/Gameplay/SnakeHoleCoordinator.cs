@@ -119,6 +119,27 @@ namespace SnakeHole
         #region Public methods
 
         /// <summary>
+        /// Releases storage reservation if snake movement is cancelled or fails
+        /// Call this when snake movement is cancelled before reaching storage
+        /// </summary>
+        public void OnSnakeStorageMoveCancelled(SnakeEntity snake)
+        {
+            if (snake == null) return;
+            
+            // Only release if snake was assigned to storage (not a hole)
+            if (_assignedStorageSlot.ContainsKey(snake))
+            {
+                // Remove from assignment mapping
+                _assignedStorageSlot.Remove(snake);
+                
+                // Release reservation
+                _storageManager.ReleaseReservation(snake);
+                
+                Debug.Log($"[Coordinator] Released storage reservation for snake {snake.name} due to movement cancellation");
+            }
+        }
+
+        /// <summary>
         /// Registers a snake that has been removed from the map and determines its target (hole or storage)
         /// Returns the target transform for border movement, or null if going to storage
         /// 
@@ -190,17 +211,13 @@ namespace SnakeHole
             else
             {
                 // No matching hole - must go to storage
-                // CRITICAL: Assign storage slot immediately and return slot.transform
-                // GamePlay will move the snake to this transform (single movement, no callback overwrite)
-                Transform storageTarget = GetStorageTargetTransform();
-                StorageSlot targetSlot = GetStorageSlotFromTransform(storageTarget);
-                
-                if (storageTarget != null && targetSlot != null)
+                // CRITICAL: Reserve storage slot immediately at click time to prevent race conditions
+                if (_storageManager.TryReserveSlot(snakeEntity, out var reservedSlot))
                 {
                     // Store assignment for later (when OnSnakePathCompleted is called)
-                    _assignedStorageSlot[snakeEntity] = targetSlot;
+                    _assignedStorageSlot[snakeEntity] = reservedSlot;
                     
-                    Debug.Log($"[Coordinator] CLICK-TIME: Assigned storage slot {_storageManager.GetAllSlots().IndexOf(targetSlot)} to snake {snakeEntity.name}. GamePlay will move snake to slot.transform.");
+                    Debug.Log($"[Coordinator] CLICK-TIME: Reserved storage slot {_storageManager.GetAllSlots().IndexOf(reservedSlot)} for snake {snakeEntity.name}. GamePlay will move snake to slot.transform.");
                     
                     // Enqueue for processing (handles failure cases, but NOT movement)
                     _removedSnakesQueue.Enqueue(snake);
@@ -212,8 +229,8 @@ namespace SnakeHole
                     }
                     
                     // Return slot.transform - GamePlay will build exit path to this transform
-                    // IMPORTANT: Must return the SAME transform that corresponds to targetSlot
-                    return storageTarget; // This should be slot.CoilCenter or slot.transform
+                    // IMPORTANT: Must return the SAME transform that corresponds to reservedSlot
+                    return reservedSlot.transform;
                 }
                 else
                 {
@@ -379,17 +396,18 @@ namespace SnakeHole
                 }
                 else
                 {
-                    // Storage failed - slot might have been taken by another snake
-                    Debug.LogWarning($"[Coordinator] Failed to store snake {snake.name} in assigned slot. Slot may have been taken. Attempting to find another slot.");
+                    // Storage failed - release reservation and try to find another slot
+                    Debug.LogWarning($"[Coordinator] Failed to store snake {snake.name} in assigned slot. Releasing reservation and attempting to find another slot.");
                     
-                    // Try to find another free slot as fallback
-                    Transform fallbackTarget = GetStorageTargetTransform();
-                    StorageSlot fallbackSlot = GetStorageSlotFromTransform(fallbackTarget);
+                    // Release the failed reservation
+                    _storageManager.ReleaseReservation(snake);
+                    _assignedStorageSlot.Remove(snake);
                     
-                    if (fallbackTarget != null && fallbackSlot != null && fallbackSlot.IsAvailable)
+                    // Try to reserve another slot as fallback
+                    if (_storageManager.TryReserveSlot(snake, out var fallbackSlot))
                     {
                         _assignedStorageSlot[snake] = fallbackSlot;
-                        Debug.Log($"[Coordinator] Assigned fallback storage slot for snake {snake.name}");
+                        Debug.Log($"[Coordinator] Reserved fallback storage slot {_storageManager.GetAllSlots().IndexOf(fallbackSlot)} for snake {snake.name}");
                         // Re-queue to try again (but this shouldn't happen in normal flow)
                         _removedSnakesQueue.Enqueue(snake);
                         if (!_isProcessing)

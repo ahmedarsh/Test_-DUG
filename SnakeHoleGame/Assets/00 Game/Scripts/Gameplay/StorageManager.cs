@@ -28,6 +28,8 @@ namespace SnakeHole
 
         private Dictionary<SnakeEntity, StorageSlot> _snakeToSlot = new Dictionary<SnakeEntity, StorageSlot>();
 
+        private Dictionary<SnakeEntity, StorageSlot> _reservedBySnake = new Dictionary<SnakeEntity, StorageSlot>();
+
         #endregion
 
         #region Public properties
@@ -55,7 +57,7 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Number of free (available) slots
+        /// Number of free (available) slots (not locked, not occupied, not reserved)
         /// </summary>
         public int FreeSlotsCount
         {
@@ -98,6 +100,7 @@ namespace SnakeHole
         {
             _slots.Clear();
             _snakeToSlot.Clear();
+            _reservedBySnake.Clear(); // Clear reservations on reset
 
             if (_slotPrefab == null)
             {
@@ -156,7 +159,60 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Attempts to reserve a slot for a snake (called at click time)
+        /// </summary>
+        public bool TryReserveSlot(SnakeEntity snake, out StorageSlot slot)
+        {
+            slot = null;
+            if (snake == null) return false;
+
+            // If already reserved for this snake, return it
+            if (_reservedBySnake.TryGetValue(snake, out var existing) && existing != null)
+            {
+                slot = existing;
+                return true;
+            }
+
+            // Find first available slot
+            foreach (var s in _slots)
+            {
+                if (s != null && s.IsAvailable)
+                {
+                    if (s.Reserve(snake))
+                    {
+                        _reservedBySnake[snake] = s;
+                        slot = s;
+                        NotifyStorageChanged();
+                        Debug.Log($"[StorageManager] Reserved slot {_slots.IndexOf(s)} for snake {snake.name}");
+                        return true;
+                    }
+                }
+            }
+            
+            Debug.LogWarning($"[StorageManager] TryReserveSlot failed: No available slots for snake {snake.name}. FreeSlotsCount={FreeSlotsCount}");
+            return false;
+        }
+
+        /// <summary>
+        /// Releases a reservation for a snake (called if movement is cancelled)
+        /// </summary>
+        public void ReleaseReservation(SnakeEntity snake)
+        {
+            if (snake == null) return;
+            
+            if (_reservedBySnake.TryGetValue(snake, out var s) && s != null)
+            {
+                s.Unreserve(snake);
+                Debug.Log($"[StorageManager] Released reservation for snake {snake.name} from slot {_slots.IndexOf(s)}");
+            }
+            
+            _reservedBySnake.Remove(snake);
+            NotifyStorageChanged();
+        }
+
+        /// <summary>
         /// Stores a snake in a SPECIFIC slot (used when snake routes to a specific slot)
+        /// Permits storing if slot is available OR reserved by this snake
         /// </summary>
         public bool StoreInSlot(SnakeEntity snake, StorageSlot slot)
         {
@@ -166,10 +222,10 @@ namespace SnakeHole
                 return false;
             }
 
-            // Check if slot is available
-            if (!slot.IsAvailable)
+            // Check if slot is available OR reserved by this snake
+            if (!slot.IsAvailable && !slot.IsReservedBy(snake))
             {
-                Debug.LogWarning($"[StorageManager] StoreInSlot failed: Slot {slot.name} is not available. IsLocked={slot.IsLocked}, IsOccupied={slot.IsOccupied}, StoredSnake={slot.StoredSnake?.name ?? "null"}");
+                Debug.LogWarning($"[StorageManager] StoreInSlot failed: Slot {slot.name} is not available and not reserved by this snake. IsLocked={slot.IsLocked}, IsOccupied={slot.IsOccupied}, IsReserved={slot.IsReserved}, StoredSnake={slot.StoredSnake?.name ?? "null"}");
                 return false;
             }
 
@@ -177,6 +233,8 @@ namespace SnakeHole
             if (slot.Store(snake))
             {
                 _snakeToSlot[snake] = slot;
+                // Remove from reservations when storing
+                _reservedBySnake.Remove(snake);
                 NotifyStorageChanged();
                 Debug.Log($"[StorageManager] Stored snake {snake.name} in specific slot {_slots.IndexOf(slot)}. Slot StoredSnake={slot.StoredSnake?.name ?? "null"}, IsOccupied={slot.IsOccupied}");
                 return true;

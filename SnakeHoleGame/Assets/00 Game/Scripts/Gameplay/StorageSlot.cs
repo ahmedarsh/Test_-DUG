@@ -32,6 +32,10 @@ namespace SnakeHole
 
         private SnakeEntity _storedSnake = null;
 
+        private bool _isReserved = false;
+
+        private SnakeEntity _reservedSnake = null;
+
         #endregion
 
         #region Public properties
@@ -68,9 +72,14 @@ namespace SnakeHole
         public SnakeEntity StoredSnake => _storedSnake;
 
         /// <summary>
-        /// Whether this slot is available for storage (not locked and not occupied)
+        /// Whether this slot is reserved (snake is en route)
         /// </summary>
-        public bool IsAvailable => !_isLocked && !_isOccupied;
+        public bool IsReserved => _isReserved;
+
+        /// <summary>
+        /// Whether this slot is available for storage (not locked, not occupied, and not reserved)
+        /// </summary>
+        public bool IsAvailable => !_isLocked && !_isOccupied && !_isReserved;
 
         /// <summary>
         /// Gets the coil center position (world space)
@@ -111,15 +120,58 @@ namespace SnakeHole
             IsLocked = isLocked;
             IsOccupied = false;
             _storedSnake = null;
+            _isReserved = false;
+            _reservedSnake = null;
         }
 
         /// <summary>
+        /// Reserves this slot for a snake (called at click time before movement)
+        /// </summary>
+        public bool Reserve(SnakeEntity snake)
+        {
+            if (snake == null) return false;
+            if (!IsAvailable) return false;
+            
+            _isReserved = true;
+            _reservedSnake = snake;
+            UpdateVisuals();
+            return true;
+        }
+
+        /// <summary>
+        /// Unreserves this slot (called if movement is cancelled)
+        /// </summary>
+        public void Unreserve(SnakeEntity snake = null)
+        {
+            // If snake is provided, only unreserve if it matches (safety)
+            if (snake != null && _reservedSnake != snake) return;
+            
+            _isReserved = false;
+            _reservedSnake = null;
+            UpdateVisuals();
+        }
+
+        /// <summary>
+        /// Checks if this slot is reserved by a specific snake
+        /// </summary>
+        public bool IsReservedBy(SnakeEntity snake) => _isReserved && _reservedSnake == snake;
+
+        /// <summary>
         /// Stores a snake in this slot
+        /// Allows storing if slot is available OR if it's reserved by this snake
         /// </summary>
         public bool Store(SnakeEntity snake)
         {
-            if (!IsAvailable || snake == null)
+            if (snake == null)
                 return false;
+
+            // Allow storing if available OR reserved by this snake
+            if (!IsAvailable && !IsReservedBy(snake))
+                return false;
+
+            // Clear reservation when storing
+            _isReserved = false;
+            _reservedSnake = null;
 
             _storedSnake = snake;
             IsOccupied = true;
@@ -138,6 +190,7 @@ namespace SnakeHole
                 snake.transform.localRotation = Quaternion.identity;
             }
 
+            UpdateVisuals();
             return true;
         }
 
@@ -179,7 +232,8 @@ namespace SnakeHole
 
             if (_occupiedIndicator != null)
             {
-                _occupiedIndicator.SetActive(_isOccupied && !_isLocked);
+                // Show occupied indicator if occupied OR reserved (visual feedback)
+                _occupiedIndicator.SetActive((_isOccupied || _isReserved) && !_isLocked);
             }
         }
 
