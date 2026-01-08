@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 617661423470957829}
   - component: {fileID: 3397567261744129175}
   - component: {fileID: 8230058159900865524}
+  - component: {fileID: 1434056708333737472}
   m_Layer: 7
   m_Name: Snake Body
   m_TagString: Body
@@ -73,6 +74,38 @@ MonoBehaviour:
     m_Bits: 128
   _renderer:
   - {fileID: 5849012479784670945}
+  _gridCellScaleDownValue: 0.9
+  _gridCellTweenDuration: 0.2
+  _gridCellTweenEase: 6
+  _clickSound: {fileID: 8300000, guid: 7b999a7a6b300476aa527f8e5d91fc68, type: 3}
+  _clickSoundVolume: 1
+--- !u!54 &1434056708333737472
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940923536742943819}
+  serializedVersion: 4
+  m_Mass: 1
+  m_Drag: 0
+  m_AngularDrag: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
 --- !u!1001 &2453012266683743785
 PrefabInstance:
   m_ObjectHideFlags: 0

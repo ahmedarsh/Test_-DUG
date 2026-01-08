@@ -9,6 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3730495213687008867}
+  - component: {fileID: 3629556145623260086}
   m_Layer: 0
   m_Name: GridCell
   m_TagString: Untagged
@@ -32,6 +33,27 @@ Transform:
   - {fileID: 2437330392843028125}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &3629556145623260086
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6684459152655558137}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.6802962, y: 0.021621197, z: 1.7835693}
+  m_Center: {x: 0.01822424, y: 0.012305662, z: -0.015185595}
 --- !u!1001 &2763409623591510390
 PrefabInstance:
   m_ObjectHideFlags: 0

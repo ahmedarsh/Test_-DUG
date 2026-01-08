@@ -165,11 +165,11 @@ namespace SnakeHole
             _currentGridOrigin = gridOrigin;
             _currentLevelData = levelData;
 
+            // Set spawn phase flag to true (no sound during spawn)
+            SnakeClickable.IsSpawnPhase = true;
+
             // Generate floor grid (double-sized cells, half the rows/cols)
             GenerateFloorGrid(levelData, gridOrigin);
-
-            // Spawn walls first (they block cells)
-            yield return StartCoroutine(SpawnGameplayWalls(levelData, gridOrigin));
 
             // Validate no snake overlaps with walls
             if (!ValidateGameplaySnakePlacements(levelData))
@@ -181,6 +181,12 @@ namespace SnakeHole
 
             // Spawn snakes (pass gamePlay so snakes can be registered)
             yield return StartCoroutine(SpawnGameplaySnakes(levelData, gridOrigin, gamePlay));
+
+            // After snakes are spawned, trigger scale down for cells under snake parts
+            TriggerGridCellsUnderSnakes(levelData, gridOrigin);
+
+            // Set spawn phase flag to false (enable sound during movement)
+            SnakeClickable.IsSpawnPhase = false;
 
             // Initialize holes from JSON data (not auto-generate)
             if (_holesManager != null && levelData.holes != null && levelData.holes.Count > 0)
@@ -436,11 +442,135 @@ namespace SnakeHole
                     cellObj.transform.position = cellPos;
                     cellObj.name = $"GridCell_{row}_{col}";
 
+                    // Ensure grid cell has a trigger collider for interaction
+                    Collider cellCollider = cellObj.GetComponent<Collider>();
+                    if (cellCollider == null)
+                    {
+                        cellCollider = cellObj.AddComponent<BoxCollider>();
+                    }
+                    cellCollider.isTrigger = true;
+
                     _spawnedGridCells.Add(cellObj);
                 }
             }
 
             Debug.Log($"SnakeHoleLevelBuilder: Generated floor grid with {gridRows}x{gridCols} cells (cellSize: {gridCellSize}, gap: {gridGap})");
+        }
+
+        /// <summary>
+        /// Triggers scale down animation for grid cells that are under snake parts during spawn
+        /// </summary>
+        private void TriggerGridCellsUnderSnakes(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        {
+            // Calculate grid cell size and gap (double-sized)
+            float gridCellSize = levelData.cellSize * 2f;
+            float gridGap = levelData.gap * 2f;
+            int gridRows = Mathf.CeilToInt(levelData.rows / 2f);
+            int gridCols = Mathf.CeilToInt(levelData.cols / 2f);
+
+            // Calculate grid start position (same as GenerateFloorGrid)
+            float totalWidth = gridCols * gridCellSize + (gridCols - 1) * gridGap;
+            float totalHeight = gridRows * gridCellSize + (gridRows - 1) * gridGap;
+            Vector3 startPos = new Vector3(
+                -totalWidth / 2f + gridCellSize / 2f,
+                _gridY,
+                -totalHeight / 2f + gridCellSize / 2f
+            );
+
+            // Create a set of grid cell positions that have snakes
+            HashSet<(int gridRow, int gridCol)> occupiedCells = new HashSet<(int, int)>();
+
+            // For each snake, mark which grid cells it occupies
+            foreach (var snake in _spawnedSnakes)
+            {
+                if (snake == null) continue;
+
+                // Get snake segments
+                if (snake.HeadTransform != null)
+                {
+                    Vector3 headPos = snake.HeadTransform.position;
+                    int gridRow = Mathf.FloorToInt((headPos.z - startPos.z) / (gridCellSize + gridGap));
+                    int gridCol = Mathf.FloorToInt((headPos.x - startPos.x) / (gridCellSize + gridGap));
+                    if (gridRow >= 0 && gridRow < gridRows && gridCol >= 0 && gridCol < gridCols)
+                    {
+                        occupiedCells.Add((gridRow, gridCol));
+                    }
+                }
+
+                if (snake.TailTransform != null)
+                {
+                    Vector3 tailPos = snake.TailTransform.position;
+                    int gridRow = Mathf.FloorToInt((tailPos.z - startPos.z) / (gridCellSize + gridGap));
+                    int gridCol = Mathf.FloorToInt((tailPos.x - startPos.x) / (gridCellSize + gridGap));
+                    if (gridRow >= 0 && gridRow < gridRows && gridCol >= 0 && gridCol < gridCols)
+                    {
+                        occupiedCells.Add((gridRow, gridCol));
+                    }
+                }
+
+                if (snake.BodyTransforms != null)
+                {
+                    foreach (var bodyTransform in snake.BodyTransforms)
+                    {
+                        if (bodyTransform == null) continue;
+                        Vector3 bodyPos = bodyTransform.position;
+                        int gridRow = Mathf.FloorToInt((bodyPos.z - startPos.z) / (gridCellSize + gridGap));
+                        int gridCol = Mathf.FloorToInt((bodyPos.x - startPos.x) / (gridCellSize + gridGap));
+                        if (gridRow >= 0 && gridRow < gridRows && gridCol >= 0 && gridCol < gridCols)
+                        {
+                            occupiedCells.Add((gridRow, gridCol));
+                        }
+                    }
+                }
+            }
+
+            // Trigger scale down for occupied cells by finding snake segments on those cells
+            foreach (var snake in _spawnedSnakes)
+            {
+                if (snake == null) continue;
+
+                // Find grid cells under this snake's segments and trigger scale down
+                List<GameObject> segmentsToCheck = new List<GameObject>();
+                
+                if (snake.HeadTransform != null)
+                    segmentsToCheck.Add(snake.HeadTransform.gameObject);
+                if (snake.TailTransform != null)
+                    segmentsToCheck.Add(snake.TailTransform.gameObject);
+                if (snake.BodyTransforms != null)
+                {
+                    foreach (var body in snake.BodyTransforms)
+                    {
+                        if (body != null) segmentsToCheck.Add(body.gameObject);
+                    }
+                }
+
+                foreach (var segment in segmentsToCheck)
+                {
+                    if (segment == null) continue;
+
+                    // Find which grid cell this segment is on
+                    Vector3 segmentPos = segment.transform.position;
+                    int gridRow = Mathf.FloorToInt((segmentPos.z - startPos.z) / (gridCellSize + gridGap));
+                    int gridCol = Mathf.FloorToInt((segmentPos.x - startPos.x) / (gridCellSize + gridGap));
+                    
+                    if (gridRow >= 0 && gridRow < gridRows && gridCol >= 0 && gridCol < gridCols)
+                    {
+                        // Find the grid cell GameObject
+                        string cellName = $"GridCell_{gridRow}_{gridCol}";
+                        GameObject gridCell = _spawnedGridCells.Find(c => c != null && c.name == cellName);
+                        
+                        if (gridCell != null)
+                        {
+                            // Get SnakeClickable from segment and trigger scale down
+                            SnakeClickable clickable = segment.GetComponent<SnakeClickable>();
+                            if (clickable != null)
+                            {
+                                clickable.TriggerGridCellScaleDown(gridCell);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -586,6 +716,12 @@ namespace SnakeHole
                     GameObject segment = Instantiate(segmentPrefab, snakeEntity.transform);
                     segment.name = segmentName;
                     segment.transform.position = worldPos;
+
+                    // Tag head segment for grid interaction sound
+                    if (i == snakeData.cells.Count - 1)
+                    {
+                        segment.tag = "Head";
+                    }
 
                     // Calculate rotation based on segment type and neighbors
                     Quaternion rotation = GetGameplayRotationFromNeighbors(snakeData.cells, i);
