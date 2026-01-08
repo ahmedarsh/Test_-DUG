@@ -68,6 +68,8 @@ MonoBehaviour:
   _useFixedUpdate: 1
   _segmentDistance: 0.04
   _bodyFollowSpeed: 120
+  _snapRotation: 1
+  _rotationSpeed: 20
 --- !u!114 &5047158961667663917
 MonoBehaviour:
   m_ObjectHideFlags: 0

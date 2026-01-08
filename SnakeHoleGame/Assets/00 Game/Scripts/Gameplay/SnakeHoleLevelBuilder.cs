@@ -20,6 +20,7 @@ namespace SnakeHole
         [SerializeField] private GameObject _snakeBodyPrefab;
         [SerializeField] private GameObject _snakeTailPrefab;
         [SerializeField] private GameObject _wallPrefab;
+        [SerializeField] private GameObject _gridMeshPrefab; // Grid cell prefab for floor grid (double-sized cells)
 
         [Header("References")]
         [SerializeField] private SnakeHoleCoordinator _coordinator;
@@ -27,6 +28,7 @@ namespace SnakeHole
         [SerializeField] private StorageManager _storageManager;
         [SerializeField] private Transform _levelParent;
         [SerializeField] private Transform _wallsParent;
+        [SerializeField] private Transform _gridRoot; // Parent for grid mesh cells
         [SerializeField] private Vector3 _gridOrigin = Vector3.zero;
         [SerializeField] private float _gridY = 0f;
         
@@ -42,6 +44,7 @@ namespace SnakeHole
 
         private List<SnakeEntity> _spawnedSnakes = new List<SnakeEntity>();
         private List<GameObject> _spawnedWalls = new List<GameObject>();
+        private List<GameObject> _spawnedGridCells = new List<GameObject>();
         private int[,] _occupancyMap;
 
         #endregion
@@ -87,6 +90,16 @@ namespace SnakeHole
         /// </summary>
         public void ClearLevel()
         {
+            // Clear grid cells
+            foreach (var cell in _spawnedGridCells)
+            {
+                if (cell != null)
+                {
+                    Destroy(cell);
+                }
+            }
+            _spawnedGridCells.Clear();
+
             // Unregister snakes from exit checker before destroying
             var gamePlay = FindObjectOfType<GamePlay>();
             foreach (var snake in _spawnedSnakes)
@@ -151,6 +164,9 @@ namespace SnakeHole
             Vector3 gridOrigin = CalculateGameplayGridOrigin(levelData);
             _currentGridOrigin = gridOrigin;
             _currentLevelData = levelData;
+
+            // Generate floor grid (double-sized cells, half the rows/cols)
+            GenerateFloorGrid(levelData, gridOrigin);
 
             // Spawn walls first (they block cells)
             yield return StartCoroutine(SpawnGameplayWalls(levelData, gridOrigin));
@@ -353,6 +369,78 @@ namespace SnakeHole
         private Vector3 GridToWorld(GridPos gridPos, SnakeHoleLevelData levelData, Vector3 gridOrigin)
         {
             return Vector3.zero;
+        }
+
+        /// <summary>
+        /// Generates floor grid with double-sized cells (half the rows/cols from JSON)
+        /// Uses the same format as level editor GridManager
+        /// </summary>
+        private void GenerateFloorGrid(SnakeHoleLevelDataGameplay levelData, Vector3 gridOrigin)
+        {
+            if (_gridMeshPrefab == null)
+            {
+                Debug.LogWarning("SnakeHoleLevelBuilder: GridMeshPrefab not assigned, skipping floor grid generation.");
+                return;
+            }
+
+            // Create grid root if not assigned
+            if (_gridRoot == null)
+            {
+                GameObject gridRootObj = new GameObject("GridRoot");
+                gridRootObj.transform.SetParent(_levelParent != null ? _levelParent : transform);
+                _gridRoot = gridRootObj.transform;
+            }
+
+            // Clear existing grid cells
+            foreach (var cell in _spawnedGridCells)
+            {
+                if (cell != null)
+                {
+                    Destroy(cell);
+                }
+            }
+            _spawnedGridCells.Clear();
+
+            // Calculate grid dimensions: half rows/cols (since cells are double size)
+            int gridRows = Mathf.CeilToInt(levelData.rows / 2f);
+            int gridCols = Mathf.CeilToInt(levelData.cols / 2f);
+
+            // Double the cell size and gap for the floor grid
+            float gridCellSize = levelData.cellSize * 2f;
+            float gridGap = levelData.gap * 2f;
+
+            // Calculate total grid dimensions
+            float totalWidth = gridCols * gridCellSize + (gridCols - 1) * gridGap;
+            float totalHeight = gridRows * gridCellSize + (gridRows - 1) * gridGap;
+
+            // Calculate start position using the same formula as level editor GridManager
+            // This ensures the grid starts at the same position as in the level editor
+            Vector3 startPos = new Vector3(
+                -totalWidth / 2f + gridCellSize / 2f,
+                _gridY, // Place on floor
+                -totalHeight / 2f + gridCellSize / 2f
+            );
+
+            // Generate grid cells
+            for (int row = 0; row < gridRows; row++)
+            {
+                for (int col = 0; col < gridCols; col++)
+                {
+                    Vector3 cellPos = startPos + new Vector3(
+                        col * (gridCellSize + gridGap),
+                        0,
+                        row * (gridCellSize + gridGap)
+                    );
+
+                    GameObject cellObj = Instantiate(_gridMeshPrefab, _gridRoot);
+                    cellObj.transform.position = cellPos;
+                    cellObj.name = $"GridCell_{row}_{col}";
+
+                    _spawnedGridCells.Add(cellObj);
+                }
+            }
+
+            Debug.Log($"SnakeHoleLevelBuilder: Generated floor grid with {gridRows}x{gridCols} cells (cellSize: {gridCellSize}, gap: {gridGap})");
         }
 
         /// <summary>
