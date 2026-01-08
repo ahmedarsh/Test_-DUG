@@ -19,6 +19,8 @@ namespace SnakeHole
 
         [SerializeField] private BorderWaypoints _borderWaypoints;
 
+        [SerializeField] private GamePlay _gamePlay;
+
         #endregion
 
         #region Private properties
@@ -84,6 +86,11 @@ namespace SnakeHole
             if (_borderWaypoints == null)
             {
                 _borderWaypoints = FindObjectOfType<BorderWaypoints>();
+            }
+
+            if (_gamePlay == null)
+            {
+                _gamePlay = FindObjectOfType<GamePlay>();
             }
 
             // Subscribe to hole consumption events to check stored snakes
@@ -706,7 +713,7 @@ namespace SnakeHole
             {
                 Debug.LogWarning($"[Coordinator] EnterHole: snake is not a SnakeEntity! Type: {snake.GetType()}");
                 snake.gameObject.SetActive(false);
-                OnHoleEntryComplete(hole, colorIndex);
+                OnHoleEntryComplete(hole, colorIndex, null);
                 return;
             }
 
@@ -729,7 +736,7 @@ namespace SnakeHole
                 Debug.Log($"[Coordinator] Hole.EnterHole callback completed for snake {snakeEntity.name} and hole {hole.name}");
                 // Remove from entering set when entry completes
                 _snakesEnteringHole.Remove(snakeEntity);
-                OnHoleEntryComplete(hole, colorIndex);
+                OnHoleEntryComplete(hole, colorIndex, snakeEntity);
             });
         }
 
@@ -737,18 +744,9 @@ namespace SnakeHole
         /// Called when hole entry animation completes
         /// Consumes the reserved hole for visual removal/shift (logical availability was already updated at click time)
         /// </summary>
-        private void OnHoleEntryComplete(Hole hole, int colorIndex)
+        private void OnHoleEntryComplete(Hole hole, int colorIndex, SnakeEntity enteredSnake)
         {
-            // Find the snake that entered this hole and clear reservation mapping
-            SnakeEntity enteredSnake = null;
-            foreach (var kvp in _reservedBySnake)
-            {
-                if (kvp.Value == hole)
-                {
-                    enteredSnake = kvp.Key;
-                    break;
-                }
-            }
+            // Clear reservation mapping for the snake that entered this hole
             if (enteredSnake != null)
             {
                 _reservedBySnake.Remove(enteredSnake);
@@ -761,6 +759,12 @@ namespace SnakeHole
             // ConsumeReservedHole is now idempotent - it won't re-expose the next hole if already exposed
             _holesManager.ConsumeReservedHole(hole);
             EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
+            
+            // Notify GamePlay that snake was cleared (for win condition check)
+            if (enteredSnake != null && _gamePlay != null)
+            {
+                _gamePlay.NotifySnakeCleared(enteredSnake);
+            }
             
             // Mark processing as done for this entry
             _isProcessing = false;

@@ -55,6 +55,15 @@ namespace SnakeHole
 
         public event Action<SnakeEntity> OnSnakeCleared;
 
+        /// <summary>
+        /// Notifies that a snake has been cleared (entered a hole).
+        /// This method can be called from outside GamePlay to trigger the event.
+        /// </summary>
+        public void NotifySnakeCleared(SnakeEntity snake)
+        {
+            OnSnakeCleared?.Invoke(snake);
+        }
+
         #endregion
 
         #region Unity messages
