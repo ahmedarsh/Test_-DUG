@@ -19,6 +19,13 @@ namespace SnakeHole
         [SerializeField] 
         private LayerMask _blockedProbeMask = -1; // Layers that count as blockers (snakes/walls)
 
+        [Header("Exit Block Check (Physics)")]
+        [SerializeField] private LayerMask _exitBlockMask; // include Snake + Wall layers
+        [SerializeField] private float _exitBlockRayDistance = 50f;
+        [SerializeField] private float _exitBlockRayStartOffset = 0.15f; // forward offset to avoid immediate self overlap
+        [SerializeField] private float _exitBlockRayHeightOffset = 0.05f; // lift ray slightly above floor
+        [SerializeField] private float _exitBlockClearance = 0.05f; // optional
+        
         #endregion
 
         #region Private properties
@@ -232,8 +239,9 @@ namespace SnakeHole
             // This matches the logic in LevelEditor's ComputeSnakeLayers
             SnakeEntity blockingSnake;
             bool canExit = _snakeExitChecker.CanSnakeExit(snake, out blockingSnake);
-print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(blockingSnake!=null?blockingSnake.name:"null"));
-            if (canExit)
+
+            print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(blockingSnake!=null?blockingSnake.name:"null"));
+            /*if (canExit)
             {
                 // Path is clear: Build path and Move
                 HandleSnakeExitUnblocked(snake);
@@ -243,7 +251,66 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
                 // Path is blocked: Play Bump animation and stay in place
                 // NO PATH IS BUILT - snake remains at its current position
                 HandleSnakeExitBlocked(snake, blockingSnake);
+            }*/
+            if (IsExitBlockedByRaycast(snake, out Vector3 bumpDir, out RaycastHit hit))
+            {
+                HandleSnakeExitBlocked(snake);
             }
+            else
+            {
+                HandleSnakeExitUnblocked(snake);
+            }
+
+        }
+
+        private static readonly HashSet<string> BlockTags = new() { "Tail","Head","body","Wall" };
+
+        private bool IsExitBlockedByRaycast(SnakeEntity snake, out Vector3 bumpDir, out RaycastHit hit)
+        {
+            bumpDir = Vector3.zero;
+            hit = default;
+            if (snake == null || snake.HeadTransform == null) return false;
+
+            // Use head forward snapped to cardinal XZ (same logic as in SnakeExitPathResolver)
+            Vector3 fwd = snake.HeadTransform.forward;
+            Vector3 fwdXZRaw = new Vector3(fwd.x, 0, fwd.z);
+            float absX = Mathf.Abs(fwdXZRaw.x);
+            float absZ = Mathf.Abs(fwdXZRaw.z);
+            Vector3 dir = (absX > absZ)
+                ? new Vector3(Mathf.Sign(fwdXZRaw.x), 0, 0)
+                : new Vector3(0, 0, Mathf.Sign(fwdXZRaw.z));
+            bumpDir = dir;
+
+            Vector3 origin = snake.HeadTransform.position
+                             + Vector3.up * _exitBlockRayHeightOffset
+                             + dir * _exitBlockRayStartOffset;
+
+            // RaycastAll so we can ignore self and find the nearest valid hit
+            var hits = Physics.RaycastAll(origin, dir, _exitBlockRayDistance, _exitBlockMask, QueryTriggerInteraction.Ignore);
+            if (hits == null || hits.Length == 0) return false;
+
+            System.Array.Sort(hits, (a,b) => a.distance.CompareTo(b.distance));
+
+            Transform snakeRoot = snake.transform;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var h = hits[i];
+                if (h.collider == null) continue;
+
+                // Ignore self colliders (head/body/tail of the same snake)
+                if (h.collider.transform.IsChildOf(snakeRoot))
+                    continue;
+
+                // Tag check for blockers
+                string tag = h.collider.tag;
+                if (BlockTags.Contains(tag))
+                {
+                    hit = h;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -383,7 +450,7 @@ print(canExit+" "+(blockingSnake!=null?"true":"false")+" "+snake.name+" "+(block
         /// <summary>
         /// Handles blocked snake exit (realistic hit-and-return animation)
         /// </summary>
-        private void HandleSnakeExitBlocked(SnakeEntity snake, SnakeEntity blockingSnake)
+        private void HandleSnakeExitBlocked(SnakeEntity snake)
         {
             SnakeController controller = snake.GetComponent<SnakeController>();
             if (controller == null)

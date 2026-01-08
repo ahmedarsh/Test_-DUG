@@ -1608,6 +1608,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _gameManager: {fileID: 1194116115}
   _holdSnakeThreshold: 0.5
+  _blockedProbeMask:
+    serializedVersion: 2
+    m_Bits: 128
+  _exitBlockMask:
+    serializedVersion: 2
+    m_Bits: 128
+  _exitBlockRayDistance: 15
+  _exitBlockRayStartOffset: 0.15
+  _exitBlockRayHeightOffset: 0.05
+  _exitBlockClearance: 0.05
 --- !u!114 &1194116118
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2097,7 +2107,7 @@ MonoBehaviour:
   _gridY: 0
   _colorLibrary: {fileID: 11400000, guid: 4eb9e8f8f88f24d188892ea00629801f, type: 2}
   _autoGenerateHoles: 1
-  _gapMultiplier: 0
+  _cellsGapMultiplier: 1
   _gridGapMultiplier: 1
   _snakeSegmentSpacingMultiplier: 0.7
 --- !u!4 &1572113376
