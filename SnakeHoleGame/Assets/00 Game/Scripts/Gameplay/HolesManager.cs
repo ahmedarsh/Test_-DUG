@@ -22,7 +22,9 @@ namespace SnakeHole
 
         [Header("Color Library")]
         [SerializeField] private SnakeColorLibrary _colorLibrary;
-        [SerializeField] private float slideDuration = 0.15f; 
+        [SerializeField] private float slideDuration = 0.15f;
+        
+        [SerializeField] private bool _debugLogs = false; // Toggle debug logs 
 
 
         [Tooltip("Reference transforms for row 0 (top row) - one per column (size 3)")]
@@ -109,6 +111,7 @@ namespace SnakeHole
 
         /// <summary>
         /// Initializes the usable holes list with all first-row holes (one per column)
+        /// Only adds holes that are actually at row 0
         /// </summary>
         private void InitializeUsableHoles()
         {
@@ -116,13 +119,19 @@ namespace SnakeHole
             for (int col = 0; col < ColumnCount; col++)
             {
                 Hole topHole = GetTopHoleInColumn(col);
-                if (topHole != null && topHole.gameObject.activeSelf)
+                if (topHole != null && topHole.gameObject.activeSelf && topHole.RowIndex == 0)
                 {
                     _usableHoles.Add(topHole);
-                    Debug.Log($"[HolesManager] Added hole {topHole.name} (ColorIndex: {topHole.ColorIndex}, Column: {col}) to usable holes list");
+                    if (_debugLogs)
+                    {
+                        Debug.Log($"[HolesManager] Added hole {topHole.name} (ColorIndex: {topHole.ColorIndex}, Column: {col}) to usable holes list");
+                    }
                 }
             }
-            Debug.Log($"[HolesManager] Initialized usable holes list with {_usableHoles.Count} holes");
+            if (_debugLogs)
+            {
+                Debug.Log($"[HolesManager] Initialized usable holes list with {_usableHoles.Count} holes");
+            }
         }
 
         private void CreateHole(int colorIndex, int columnIndex, int rowIndex, Vector3 position)
@@ -299,18 +308,8 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// CRITICAL: Reserves a top hole AND immediately exposes the next hole in the same column.
-        /// This happens at CLICK TIME (before snake starts moving) to prevent race conditions.
-        /// 
-        /// Why reservation at click time prevents Issue 1:
-        /// - When Snake 1 is clicked, its hole is immediately reserved and removed from usable list
-        /// - When Snake 2 is clicked (even milliseconds later), it sees the updated usable list
-        /// - Both snakes can match if both colors are available, preventing the second from going to storage
-        /// 
-        /// Why immediate next-hole exposure achieves Issue 2:
-        /// - The next hole (RowIndex==1) is immediately set to RowIndex==0 and added to usable list
-        /// - This happens BEFORE the snake starts moving, so another snake can click immediately
-        /// - Visual animations (slide down) happen later in ConsumeReservedHole, but logical availability is instant
+        /// Reserves a top hole of matching color index.
+        /// Does NOT expose the next hole at click time - that happens after slide animation completes.
         /// </summary>
         public bool TryReserveTopHoleAndExposeNext(int colorIndex, out Hole reservedHole)
         {
@@ -330,43 +329,25 @@ namespace SnakeHole
                 topHole.Reserve();
                 _reservedHoles[topHole] = true;
                 
-                // IMMEDIATELY remove from usable holes list (before snake starts moving)
+                // Remove from usable holes list (before snake starts moving)
                 _usableHoles.Remove(topHole);
                 
-                Debug.Log($"[HolesManager] CLICK-TIME: Reserved hole {topHole.name} (ColorIndex: {colorIndex}, Column: {columnIndex}, Row: {rowIndex}), removed from usable list.");
-                
-                // IMMEDIATELY expose the next hole in the same column (if exists)
-                // This is the "fast replacement" - logical availability updates instantly
-                if (columnIndex >= 0 && columnIndex < ColumnCount)
+                if (_debugLogs)
                 {
-                    var column = _columns[columnIndex];
-                    if (rowIndex + 1 < column.Count)
-                    {
-                        Hole nextHole = column[rowIndex + 1];
-                        if (nextHole != null && nextHole.gameObject.activeSelf && !nextHole.IsReserved)
-                        {
-                            // Immediately update logical row index (visual position updates later in ConsumeReservedHole)
-                            nextHole.RowIndex = 0;
-                            
-                            // Add to usable holes list IMMEDIATELY (if not already there)
-                            if (!_usableHoles.Contains(nextHole))
-                            {
-                                _usableHoles.Add(nextHole);
-                                Debug.Log($"[HolesManager] CLICK-TIME: Exposed next hole {nextHole.name} (ColorIndex: {nextHole.ColorIndex}, Column: {columnIndex}) to usable list. Total usable: {_usableHoles.Count} (colors: {string.Join(", ", _usableHoles.Select(h => h.ColorIndex))})");
-                            }
-                            else
-                            {
-                                Debug.Log($"[HolesManager] Next hole {nextHole.name} already in usable list (idempotent check).");
-                            }
-                        }
-                    }
+                    Debug.Log($"[HolesManager] Reserved hole {topHole.name} (ColorIndex: {colorIndex}, Column: {columnIndex}, Row: {rowIndex}), removed from usable list.");
                 }
+                
+                // DO NOT expose next hole here - it will be exposed after slide animation completes
+                // This prevents early dispatch of stored snakes before the hole visually reaches row0
                 
                 reservedHole = topHole;
                 return true;
             }
             
-            Debug.Log($"[HolesManager] No available hole for ColorIndex: {colorIndex}. Usable holes: {_usableHoles.Count} (colors: {string.Join(", ", _usableHoles.Select(h => h.ColorIndex))})");
+            if (_debugLogs)
+            {
+                Debug.Log($"[HolesManager] No available hole for ColorIndex: {colorIndex}. Usable holes: {_usableHoles.Count} (colors: {string.Join(", ", _usableHoles.Select(h => h.ColorIndex))})");
+            }
             return false;
         }
 
@@ -392,7 +373,7 @@ namespace SnakeHole
 
         /// <summary>
         /// Consumes a reserved hole (removes it and shifts the column)
-        /// Immediately adds the new first-row hole to usable list (before animation)
+        /// Does NOT add next hole to usable list here - that happens after slide animation completes
         /// </summary>
         public void ConsumeReservedHole(Hole hole)
         {
@@ -427,39 +408,16 @@ namespace SnakeHole
 
             if (rowIndex >= 0)
             {
-                // IDEMPOTENCY: Check if next hole was already exposed at click time (via TryReserveTopHoleAndExposeNext)
-                // If the next hole is already in usable list with RowIndex==0, skip re-adding it
-                // This prevents double-exposure when ConsumeReservedHole is called after reservation
-                if (rowIndex == 0 && rowIndex + 1 < column.Count)
+                if (_debugLogs)
                 {
-                    Hole newTopHole = column[rowIndex + 1];
-                    if (newTopHole != null && newTopHole.gameObject.activeSelf)
-                    {
-                        // Only update if not already exposed (idempotent check)
-                        if (!_usableHoles.Contains(newTopHole))
-                        {
-                            // This should rarely happen (only if TryReserveTopHoleAndExposeNext wasn't called)
-                            // But we handle it for safety
-                            newTopHole.RowIndex = 0;
-                            _usableHoles.Add(newTopHole);
-                            Debug.Log($"[HolesManager] ConsumeReservedHole: Added next hole {newTopHole.name} (fallback - should have been exposed at click time).");
-                        }
-                        else
-                        {
-                            // Already exposed at click time - just ensure RowIndex is correct
-                            if (newTopHole.RowIndex != 0)
-                            {
-                                newTopHole.RowIndex = 0;
-                            }
-                            Debug.Log($"[HolesManager] ConsumeReservedHole: Next hole {newTopHole.name} already in usable list (idempotent - exposed at click time).");
-                        }
-                    }
+                    Debug.Log($"[HolesManager] ConsumeReservedHole: Starting shift for column {columnIndex}, removed row {rowIndex}");
                 }
                 
                 // Remove hole from list
                 column[rowIndex] = null;
                 
                 // Shift column: move all holes above down by one row with smooth animation
+                // The new top hole will be added to usable list AFTER animation completes
                 StartCoroutine(ShiftColumnDown(column, columnIndex, rowIndex));
 
                 // Clean up null entries at the end
@@ -471,14 +429,20 @@ namespace SnakeHole
 
             _reservedHoles.Remove(hole);
 
-            // Notify that a hole was consumed (for checking stored snakes)
+            // Fire legacy event (for bookkeeping, not for dispatch)
             OnHoleConsumed?.Invoke(consumedColorIndex);
         }
 
         /// <summary>
-        /// Event fired when a hole is consumed (for checking if stored snakes can now enter)
+        /// Event fired when a hole is consumed (legacy, for bookkeeping only)
         /// </summary>
         public System.Action<int> OnHoleConsumed;
+        
+        /// <summary>
+        /// Event fired when a top hole becomes ready/usable AFTER slide animation completes
+        /// This is the correct event to use for dispatching stored snakes
+        /// </summary>
+        public System.Action<int> OnTopHoleReady;
 
         /// <summary>
         /// Smoothly animates holes sliding down in a column after a hole is consumed
@@ -547,8 +511,49 @@ namespace SnakeHole
                 column.RemoveAt(column.Count - 1);
             }
 
-            // Note: New hole was already added to usable list in ConsumeReservedHole (before animation)
-            // This ensures the hole is available immediately for the next snake
+            // AFTER slide animation completes, identify the new top hole and make it usable
+            Hole newTopHole = GetTopHoleInColumn(columnIndex);
+            if (newTopHole != null && newTopHole.gameObject.activeSelf && !newTopHole.IsReserved)
+            {
+                // Ensure it's marked as row 0
+                if (newTopHole.RowIndex != 0)
+                {
+                    newTopHole.RowIndex = 0;
+                }
+                
+                // Add to usable holes list (idempotent)
+                if (!_usableHoles.Contains(newTopHole))
+                {
+                    _usableHoles.Add(newTopHole);
+                    if (_debugLogs)
+                    {
+                        Debug.Log($"[HolesManager] ShiftColumnDown: New top hole {newTopHole.name} (ColorIndex: {newTopHole.ColorIndex}, Column: {columnIndex}) is now ready at row0. Added to usable list.");
+                    }
+                    
+                    // Fire event that top hole is ready (for dispatching stored snakes)
+                    OnTopHoleReady?.Invoke(newTopHole.ColorIndex);
+                    if (_debugLogs)
+                    {
+                        Debug.Log($"[HolesManager] ShiftColumnDown: Fired OnTopHoleReady event for ColorIndex: {newTopHole.ColorIndex}");
+                    }
+                }
+                else
+                {
+                    if (_debugLogs)
+                    {
+                        Debug.Log($"[HolesManager] ShiftColumnDown: New top hole {newTopHole.name} already in usable list (idempotent).");
+                    }
+                    // Still fire event even if already in list (in case it was added earlier)
+                    OnTopHoleReady?.Invoke(newTopHole.ColorIndex);
+                }
+            }
+            else
+            {
+                if (_debugLogs)
+                {
+                    Debug.Log($"[HolesManager] ShiftColumnDown: No new top hole found in column {columnIndex} after shift (column empty or hole reserved).");
+                }
+            }
         }
 
         /// <summary>

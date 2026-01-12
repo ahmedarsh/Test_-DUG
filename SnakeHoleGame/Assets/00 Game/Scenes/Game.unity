@@ -1614,10 +1614,10 @@ MonoBehaviour:
   _holdSnakeThreshold: 0.5
   _blockedProbeMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 128
   _exitBlockMask:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 128
   _exitBlockRayDistance: 50
   _exitBlockRayStartOffset: 0.15
   _exitBlockRayHeightOffset: 0.05
@@ -2162,6 +2162,8 @@ MonoBehaviour:
   _holesManager: {fileID: 1137861058}
   _storageManager: {fileID: 2068185192}
   _borderWaypoints: {fileID: 2126619340}
+  _gamePlay: {fileID: 0}
+  _debugLogs: 0
 --- !u!4 &1572643342
 Transform:
   m_ObjectHideFlags: 0
