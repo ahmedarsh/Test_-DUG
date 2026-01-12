@@ -426,7 +426,9 @@ namespace SnakeHole
                 onComplete?.Invoke(this);
                 return;
             }
-
+            
+            print(holeEntry.name);
+            print(holeEntry.ColorType);
             // Get current head position (world space)
             // Vector3 currentHeadPos = transform.position;
             // if (_snakeRope != null && _snakeRope.IsInitialized)

@@ -86,6 +86,7 @@ namespace SnakeHole
 
         private void InitializeColumns()
         {
+         index = 0;
             _columns.Clear();
             _usableHoles.Clear();
             for (int i = 0; i < ColumnCount; i++)
@@ -134,6 +135,7 @@ namespace SnakeHole
             }
         }
 
+        private int index = 0;
         private void CreateHole(int colorIndex, int columnIndex, int rowIndex, Vector3 position)
         {
             if (_holePrefab == null)
@@ -148,7 +150,8 @@ namespace SnakeHole
             // Position is in world space (from CalculateHolePosition using reference transforms)
             // Unity automatically converts world position to local when parent exists
             hole.transform.position = position;
-            
+            hole.name = "Hole_" + index;
+            index++;
             hole.Initialize(colorIndex, columnIndex, rowIndex,_colorLibrary);
             
             // Apply color to hole materials after initialization
@@ -276,8 +279,10 @@ namespace SnakeHole
         }
 
         /// <summary>
-        /// Attempts to reserve a top hole of matching color index
-        /// Removes the hole from usable holes list IMMEDIATELY when reserved (before snake starts moving)
+        /// Attempts to reserve a top hole of matching color index.
+        /// Only works with settled row0 holes (holes that are in _usableHoles after slide animation completes).
+        /// Removes the hole from usable holes list when reserved (before snake starts moving).
+        /// Does NOT expose any next hole - that happens after slide animation completes via OnTopHoleReady.
         /// </summary>
         public bool TryReserveTopHole(int colorIndex, out Hole reservedHole)
         {
@@ -286,6 +291,7 @@ namespace SnakeHole
             // Clean up reserved holes from usable list first
             _usableHoles.RemoveAll(h => h == null || !h.gameObject.activeSelf || h.IsReserved);
             
+            // GetTopHoleByColor only returns holes from _usableHoles (settled row0 holes)
             Hole topHole = GetTopHoleByColor(colorIndex);
             
             if (topHole != null && !topHole.IsReserved)
@@ -293,24 +299,30 @@ namespace SnakeHole
                 topHole.Reserve();
                 _reservedHoles[topHole] = true;
                 
-                // IMMEDIATELY remove from usable holes list when reserved (before snake starts moving)
-                // This ensures the next snake can immediately match with a different hole
+                // Remove from usable holes list when reserved (before snake starts moving)
                 _usableHoles.Remove(topHole);
                 
-                Debug.Log($"[HolesManager] IMMEDIATELY reserved hole {topHole.name} (ColorIndex: {colorIndex}), removed from usable list. Remaining usable: {_usableHoles.Count} (colors: {string.Join(", ", _usableHoles.Select(h => h.ColorIndex))})");
+                if (_debugLogs)
+                {
+                    Debug.Log($"[HolesManager] TryReserveTopHole: Reserved hole {topHole.name} (ColorIndex: {colorIndex}, Column: {topHole.ColumnIndex}) for snake. Removed from usable list. Remaining usable: {_usableHoles.Count}");
+                }
                 
                 reservedHole = topHole;
                 return true;
             }
             
-            Debug.Log($"[HolesManager] No available hole for ColorIndex: {colorIndex}. Usable holes: {_usableHoles.Count} (colors: {string.Join(", ", _usableHoles.Select(h => h.ColorIndex))})");
+            if (_debugLogs)
+            {
+                Debug.Log($"[HolesManager] TryReserveTopHole: No available hole for ColorIndex: {colorIndex}. Usable holes: {_usableHoles.Count}");
+            }
             return false;
         }
 
         /// <summary>
-        /// Reserves a top hole of matching color index.
-        /// Does NOT expose the next hole at click time - that happens after slide animation completes.
+        /// [OBSOLETE] Use TryReserveTopHole instead.
+        /// This method is kept for backward compatibility but should not be used.
         /// </summary>
+        [System.Obsolete("Use TryReserveTopHole instead. Holes are only available after slide animation completes.")]
         public bool TryReserveTopHoleAndExposeNext(int colorIndex, out Hole reservedHole)
         {
             reservedHole = null;

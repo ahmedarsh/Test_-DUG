@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
@@ -241,11 +242,11 @@ namespace SnakeHole
 
             int colorIndex = snake.ColorId; // IMovableSnake interface uses ColorId (maps to ColorIndex)
             
-            // CRITICAL: Reserve hole AND expose next hole IMMEDIATELY at click time (before snake starts moving)
-            // This prevents Issue 1: both snakes can match if both colors are available
-            // This achieves Issue 2: next hole is immediately available for the next click
+            // CRITICAL: Reserve hole at click time (only settled row0 holes are available)
+            // Click-time decision is FINAL - if a snake reserves a hole, it MUST enter that hole
+            // Next hole becomes available ONLY after slide animation completes (OnTopHoleReady event)
             Hole reservedHole = null;
-            bool hasMatchingHole = _holesManager.TryReserveTopHoleAndExposeNext(colorIndex, out reservedHole);
+            bool hasMatchingHole = _holesManager.TryReserveTopHole(colorIndex, out reservedHole);
             
             // Check if storage is available (only if no matching hole)
             bool hasStorageSpace = !hasMatchingHole && _storageManager.FreeSlotsCount > 0;
@@ -373,6 +374,11 @@ namespace SnakeHole
             if (_isProcessing)
                 return;
 
+            if (_debugLogs)
+            {
+                Debug.Log($"[Coordinator] ProcessQueue: Starting dispatch pass. Stored snakes have priority.");
+            }
+
             _isProcessing = true;
 
             // First, try to move stored snakes into matching holes (priority)
@@ -411,6 +417,10 @@ namespace SnakeHole
                 if (matchingHole != null && !matchingHole.IsReserved)
                 {
                     // Found a match! Move stored snake to hole (this will trigger ProcessQueue again when done)
+                    if (_debugLogs)
+                    {
+                        Debug.Log($"[Coordinator] ProcessStoredSnakes: Selected stored snake {storedSnake.name} (ColorId: {colorId}) to move to matching hole {matchingHole.name} (ColorIndex: {matchingHole.ColorIndex}, Column: {matchingHole.ColumnIndex})");
+                    }
                     MoveStoredSnakeToHole(storedSnake, matchingHole);
                     return; // Process one at a time, queue will continue after animation
                 }
@@ -480,10 +490,12 @@ namespace SnakeHole
                     //StartCoilAnimation(snake, assignedSlot);
                     //SetSnakeHeadFacingHoles(snake, assignedSlot.StoragePath[assignedSlot.StoragePath.Count - 1].rotation);;
                     // Remove from assignment mapping (storage complete)
-                    _assignedStorageSlot.Remove(snake);
+                   
+                    // _assignedStorageSlot.Remove(snake);
+                    // RequestDispatch();        // // Request dispatch to check if stored snakes can now enter holes
                     
-                    // Request dispatch to check if stored snakes can now enter holes
-                    RequestDispatch();
+                    
+                    StartCoroutine(StartDispatchCor(snake));
                 }
                 else
                 {
@@ -522,6 +534,15 @@ namespace SnakeHole
             // No reservation and no storage assignment - this shouldn't happen
             Debug.LogWarning($"[Coordinator] OnSnakePathCompleted: Snake {snake.name} has no reservation and no storage assignment. This is unexpected.");
             _isProcessing = false;
+        }
+
+        IEnumerator StartDispatchCor(SnakeEntity snake)
+        {
+            yield return new WaitForSeconds(0.25f);
+            _assignedStorageSlot.Remove(snake);
+                    
+            // Request dispatch to check if stored snakes can now enter holes
+            RequestDispatch();
         }
 
         /// <summary>
@@ -724,10 +745,10 @@ namespace SnakeHole
             }
 
             // For stored snakes, reservation happens here (not at click time)
-            // Use TryReserveTopHoleAndExposeNext to properly reserve and expose next hole
+            // Use TryReserveTopHole to reserve the matching hole (only settled row0 holes are available)
             int colorIndex = storedSnake.ColorId;
             Hole reservedHole = null;
-            bool reserved = _holesManager.TryReserveTopHoleAndExposeNext(colorIndex, out reservedHole);
+            bool reserved = _holesManager.TryReserveTopHole(colorIndex, out reservedHole);
             
             if (reserved && reservedHole == hole)
             {
@@ -875,8 +896,7 @@ namespace SnakeHole
             }
 
             // Hole entry complete - consume the hole for VISUAL removal/shift
-            // Note: Logical availability (usable list) was already updated at click time via TryReserveTopHoleAndExposeNext
-            // ConsumeReservedHole is now idempotent - it won't re-expose the next hole if already exposed
+            // The next hole will become available AFTER the slide animation completes (OnTopHoleReady event)
             _holesManager.ConsumeReservedHole(hole);
             EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
             

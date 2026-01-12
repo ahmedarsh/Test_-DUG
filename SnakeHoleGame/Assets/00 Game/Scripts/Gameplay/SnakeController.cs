@@ -136,6 +136,7 @@ namespace SnakeHole
 
         private IEnumerator MoveSnakeCoroutine()
         {
+            print(_headPath[0]+"   path 0  "+_isMoving+"    _isMoving   "+   _headPath.Count+"   _headPath.Count");
             int pathIndex = 0;
             while (_isMoving && pathIndex < _headPath.Count)
             {
@@ -168,6 +169,7 @@ namespace SnakeHole
                 UpdateMasterTrail(newHeadPos);
                 UpdateBodySegmentsFollowing();
                 ApplyPositionsToTransforms();
+                //print(pathIndex+"   path Index  "+_isMoving+"   ismoving   "+_headPath.Count);
 
                 yield return _useFixedUpdate ? new WaitForFixedUpdate() : null;
             }
