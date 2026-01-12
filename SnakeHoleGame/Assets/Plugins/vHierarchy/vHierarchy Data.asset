@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a9752b0c8e144801967e6897679604b, type: 3}
+  m_Name: vHierarchy Data
+  m_EditorClassIdentifier: VHierarchy::VHierarchy.VHierarchyData
+  sceneDatas_byGuid:
+    keys:
+    - d5d2077ee145948c38a96f9e57674216
+    values:
+    - goDatas_byGlobalId:
+        keys:
+        - globalObjectIdString: GlobalObjectId_V1-2-d5d2077ee145948c38a96f9e57674216-1930685503-0
+        - globalObjectIdString: GlobalObjectId_V1-2-d5d2077ee145948c38a96f9e57674216-963194225-0
+        values:
+        - colorIndex: 0
+          iconNameOrGuid: 7de2be6b57dfb422586a25163640e6bd
+          isIconRecursive: 0
+          isColorRecursive: 0
+        - colorIndex: 0
+          iconNameOrGuid: Camera Icon
+          isIconRecursive: 0
+          isColorRecursive: 0
+  bookmarks:
+  - _go: {fileID: 0}
+    globalId:
+      globalObjectIdString: GlobalObjectId_V1-2-2346feaf1a9e14369b3004abd37912f0-963194225-0
+  - _go: {fileID: 0}
+    globalId:
+      globalObjectIdString: GlobalObjectId_V1-2-d5d2077ee145948c38a96f9e57674216-1930685503-0
+  - _go: {fileID: 0}
+    globalId:
+      globalObjectIdString: GlobalObjectId_V1-2-d5d2077ee145948c38a96f9e57674216-963194225-0
+  bookmarkedScenePaths:
+  - Assets/ZPlay SDK/Scenes/Ad Splash.unity
+  - Assets/ZPlay SDK/Scenes/Ad Testing.unity

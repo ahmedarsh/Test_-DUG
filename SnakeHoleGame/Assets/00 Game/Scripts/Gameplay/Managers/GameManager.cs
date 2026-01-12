@@ -1,8 +1,7 @@
 using System;
 using System.Collections;
 using DG.Tweening;
-using Sirenix.OdinInspector;
-using SnakeHole;
+using ShadyInspector;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 

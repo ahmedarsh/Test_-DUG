@@ -1,0 +1,37 @@
+{
+  "IDs":
+  [
+    {
+        "Platform": "Android",
+        "GameName": "ZPlay SDK",
+        "BundleID": "com.zplay.ColorPaintGP",
+        "RateURL": "https://play.google.com/store/apps/details?id=com.zplay.ColorPaintGP",
+        "AppLovinSDKKey": "qx1n7X8i53FgIANTP6L6vRD5KlRgJCW87XvF41y94CrNMDsnJBuDd6Jyrlc9x8H3fAJlCGuHSkfqxVaFgTSIZn",
+        "AdmobAppID": "ca-app-pub-1755510051935997~2169445915",
+        "BannerAdID": "2e75f26571540749",
+        "InterstitialAdID": "e41baaed2b9bca9e",
+        "RewardedVideoAdID": "8409c0691f98d2bd",
+        "FacebookAppID": "1424143905623166",
+        "ClientToken": "",
+        "GA_GameKey": "0ee3a206c4870072784538f2733ebf8d",
+        "GA_SecretKey": "364a4671afc0631ea32342d431fcb9e32aea0f6d",
+        "Tenjin_Key": "GSPTCKSIBO7QSXNH4YQNYVWVWZ4BRK2D"
+    },
+    {
+        "Platform": "iOS",
+        "GameName": "ZPlay SDK",
+        "BundleID": "com.zplay.ColorPaintiOS",
+        "RateURL": "",
+        "AppLovinSDKKey": "Bdh_f8VTEbAseMchz5uHAOGPBJ5TOT4DHtXvfliQB9gUxHXQVp_mN9IM43LIQC1if3Gofi2mCeId39JISxoxI7",
+        "AdmobAppID": "ca-app-pub-1755510051935997~3667223127",
+        "BannerAdID": "3ec250acb87cb86d",
+        "InterstitialAdID": "12cb1363541b41b6",
+        "RewardedVideoAdID": "860be4e8e4f68e19",
+        "FacebookAppID": "1424143905623166",
+        "ClientToken": "",
+        "GA_GameKey": "f664e5a3801450938d8d92d2e0a65b35",
+        "GA_SecretKey": "b7b8ffd750a5f31db0624716e13bba53aa814e46",
+        "Tenjin_Key": "GSPTCKSIBO7QSXNH4YQNYVWVWZ4BRK2D"
+    }
+  ]
+}

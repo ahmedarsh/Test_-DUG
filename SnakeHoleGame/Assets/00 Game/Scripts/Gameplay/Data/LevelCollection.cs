@@ -1,9 +1,6 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using Sirenix.OdinInspector;
+using ShadyInspector;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 
 namespace SnakeHole
 {
@@ -32,7 +29,7 @@ namespace SnakeHole
     [Serializable]
     public class LevelAssetData
     {
-        public AssetReference LevelAsset;
+      //  public AssetReference LevelAsset;
 
         public string Name;
 

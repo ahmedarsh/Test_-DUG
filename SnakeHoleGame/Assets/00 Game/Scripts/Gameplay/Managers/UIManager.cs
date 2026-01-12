@@ -1,8 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
+
 
 namespace SnakeHole
 {
@@ -10,9 +9,9 @@ namespace SnakeHole
     {
         #region Assets
 
-        [SerializeField] private AssetReference _uiLevelCompleteAsset;
+       // [SerializeField] private AssetReference _uiLevelCompleteAsset;
 
-        [SerializeField] private AssetReference _uiGameOverAsset;
+       // [SerializeField] private AssetReference _uiGameOverAsset;
 
         #endregion
 
@@ -44,13 +43,13 @@ namespace SnakeHole
             }
             else
             {
-                CreatePanel(_uiGameOverAsset, (panel) =>
-                {
-                    _uiGameOver = panel.GetComponent<UIGameOver>();
-                    _uiGameOver.OnReplay += EventManager.GamePlay.OnGameReplayEvent;
-                    _uiGameOver.gameObject.SetActive(false);
-                    StartCoroutine(_Show(delay));
-                });
+                // CreatePanel(_uiGameOverAsset, (panel) =>
+                // {
+                //     _uiGameOver = panel.GetComponent<UIGameOver>();
+                //     _uiGameOver.OnReplay += EventManager.GamePlay.OnGameReplayEvent;
+                //     _uiGameOver.gameObject.SetActive(false);
+                //     StartCoroutine(_Show(delay));
+                // });
             }
 
             IEnumerator _Show(float delay)
@@ -68,14 +67,14 @@ namespace SnakeHole
             }
             else
             {
-                CreatePanel(_uiLevelCompleteAsset, (panel) =>
-                {
-                    _uiLevelComplete = panel.GetComponent<UILevelComplete>();
-                    _uiLevelComplete.OnNextLevel += EventManager.GamePlay.OnNextLevelEvent;
-                    _uiLevelComplete.OnReplay += EventManager.GamePlay.OnGameReplayEvent;
-                    _uiLevelComplete.gameObject.SetActive(false);
-                    StartCoroutine(_Show(delay));
-                });
+                // CreatePanel(_uiLevelCompleteAsset, (panel) =>
+                // {
+                //     _uiLevelComplete = panel.GetComponent<UILevelComplete>();
+                //     _uiLevelComplete.OnNextLevel += EventManager.GamePlay.OnNextLevelEvent;
+                //     _uiLevelComplete.OnReplay += EventManager.GamePlay.OnGameReplayEvent;
+                //     _uiLevelComplete.gameObject.SetActive(false);
+                //     StartCoroutine(_Show(delay));
+                // });
             }
 
             IEnumerator _Show(float delay)
@@ -86,17 +85,17 @@ namespace SnakeHole
         }
         #endregion
 
-        void CreatePanel(AssetReference asset, Action<GameObject> callback)
-        {
-            var handle = Addressables.InstantiateAsync(asset);
-            handle.Completed += operationHandle =>
-            {
-                if (operationHandle.Status == AsyncOperationStatus.Succeeded)
-                {
-                    handle.Result.transform.SetParent(transform);
-                    callback?.Invoke(handle.Result);
-                }
-            };
-        }
+        // void CreatePanel(AssetReference asset, Action<GameObject> callback)
+        // {
+        //     var handle = Addressables.InstantiateAsync(asset);
+        //     handle.Completed += operationHandle =>
+        //     {
+        //         if (operationHandle.Status == AsyncOperationStatus.Succeeded)
+        //         {
+        //             handle.Result.transform.SetParent(transform);
+        //             callback?.Invoke(handle.Result);
+        //         }
+        //     };
+        // }
     }
 }

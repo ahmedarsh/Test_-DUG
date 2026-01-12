@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77f9a71032babd34baa8e3f26e916a8d, type: 3}
+  m_Name: GameData
+  m_EditorClassIdentifier: 
+  _initializeLogs: 1
+  _enableLogs: 1
+  _rewardPerLevel: 45
+  _boosterCost: 900
+  _continueCost: 900
+  _liveCost: 900
+  _timerCost: 900
+  _additionalTime: 40
+  _totalLevels: 3
+  _excludeLevels: 1,2,3
+  _hardLevels: 4,5,6
+  _rateLevel: 3
+  _rateURL: https://play.google.com/store/apps/details?id=com.zplay.ColorPaintGP
+  _adSprite: {fileID: 0}
+  _boxSprite: {fileID: 0}
+  _rockSprite: {fileID: 0}
+  _mudSprite: {fileID: 0}
+  _lockSprite: {fileID: 0}
+  _keySprite: {fileID: 0}
+  _invertedSprite: {fileID: 0}
+  _tagSprite: {fileID: 0}
+  _bottleDisplacementY: 0.15
+  _bottleSelectDuration: 0.25
+  _moveToBottleDuration: 0.3
+  _moveToStartDuration: 0.3
+  _moveToBoxDuration: 0.5
+  _fillingDuration: 0.5
+  _unknownColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  _colorData:
+  - _colorType: 0
+    _color: {r: 1, g: 0, b: 0, a: 1}
+    _boxColor: {r: 0, g: 0, b: 0, a: 0}
+  - _colorType: 1
+    _color: {r: 0.112679005, g: 1, b: 0, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 2
+    _color: {r: 0, g: 0.37680292, b: 1, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 3
+    _color: {r: 1, g: 0.9600028, b: 0, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 4
+    _color: {r: 0.80569124, g: 0, b: 1, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 5
+    _color: {r: 1, g: 0.58360845, b: 0, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 6
+    _color: {r: 0, g: 1, b: 0.9355135, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 7
+    _color: {r: 1, g: 1, b: 1, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 8
+    _color: {r: 1, g: 0, b: 0.9753065, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  - _colorType: 9
+    _color: {r: 0.5764706, g: 0.27632812, b: 0.20784314, a: 1}
+    _boxColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}

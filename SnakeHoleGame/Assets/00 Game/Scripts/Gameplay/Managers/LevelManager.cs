@@ -1,7 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.AsyncOperations;
 
 
 namespace SnakeHole
@@ -12,8 +10,7 @@ namespace SnakeHole
 
         [SerializeField] private LevelCollection _levelCollection;
         [SerializeField] private StreamingAssetsLevelLoader _streamingAssetsLoader;
-        [SerializeField] private bool _useNewSystem = true; // Toggle to use new JSON system
-
+    
         #endregion
 
         #region Unity messages
@@ -39,16 +36,10 @@ namespace SnakeHole
         /// </summary>
         public void GetCurrentLevel(Action<Level> callback)
         {
-            if (_useNewSystem)
-            {
-                // NEW SYSTEM: Load from StreamingAssets
+            // NEW SYSTEM: Load from StreamingAssets
                 GetCurrentLevelFromStreamingAssets(callback);
-            }
-            else
-            {
-                // OLD SYSTEM: Load from Addressables/Resources
-                GetCurrentLevelFromAddressables(callback);
-            }
+           
+           
         }
 
         /// <summary>
@@ -81,50 +72,7 @@ namespace SnakeHole
             // Note: Level wrapper won't have old LevelData, but that's OK - we'll use builder directly
             callback?.Invoke(levelWrapper);
         }
-
-        /// <summary>
-        /// Gets current level from Addressables (old system - kept for compatibility)
-        /// </summary>
-        private void GetCurrentLevelFromAddressables(Action<Level> callback)
-        {
-#if UNITY_EDITOR
-            int test = PlayerPrefs.GetInt(Values.GameDataKeys.Test, 0);
-            
-            if (test != 0)
-            {
-                PlayerPrefs.DeleteKey(Values.GameDataKeys.Test);
-                var text = PlayerPrefs.GetString(Values.GameDataKeys.TestLevel, String.Empty);
-                if (!string.IsNullOrEmpty(text))
-                {
-                    Level level = new Level("Test","Test Level");
-                    level.LoadFromText(text);
-
-                    callback?.Invoke(level);
-                }
-                else
-                {
-                    var levelAsset = _levelCollection.GetLevel(0);
-                    LoadLevelAsset(levelAsset, callback);
-                }
-            }
-            else
-            {
-                int level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
-                int levelIndex = (level - 1) % _levelCollection.Count + 1;
-
-                var levelAsset = _levelCollection.GetLevel(levelIndex);
-                LoadLevelAsset(levelAsset, callback);
-            }
-#else
-            int level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
-            int levelIndex = (level-1) % _levelCollection.Count+1;
-
-            var levelAsset = _levelCollection.GetLevel(levelIndex);
-            LoadLevelAsset(levelAsset, callback);
-#endif
-        }
-
-        /// <summary>
+        
         /// Gets current gameplay level data in V2 format (for new system)
         /// Loads from StreamingAssets/gameplay/Level_{index}.json
         /// </summary>
@@ -155,26 +103,6 @@ namespace SnakeHole
             callback?.Invoke(null);
         }
 
-        private void LoadLevelAsset(LevelAssetData levelAssetData,Action<Level> callback)
-        {
-            var opt = Addressables.LoadAssetAsync<TextAsset>(levelAssetData.LevelAsset);
-            if (opt.IsValid())
-            {
-                opt.Completed += handle =>
-                {
-                    if (handle.Status == AsyncOperationStatus.Succeeded)
-                    {
-                        Level level = new Level(levelAssetData.Name, levelAssetData.Description);
-                        level.LoadFromText(handle.Result.text);
-
-                        callback?.Invoke(level);
-                    }
-                    else
-                    {
-                        callback?.Invoke(null);
-                    }
-                };
-            }
-        }
+       
     }
 }

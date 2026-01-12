@@ -2,8 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
-using Sirenix.OdinInspector;
 using UnityEngine;
+using VInspector;
 
 namespace SnakeHole
 {
@@ -28,9 +28,9 @@ namespace SnakeHole
 
 
         [Tooltip("Reference transforms for row 0 (top row) - one per column (size 3)")]
-       [FoldoutGroup("Hole Positioning Reference Transforms")] [SerializeField] private List<Transform> _holesRefPosRow1 = new List<Transform>();
+       [Foldout("Hole Positioning Reference Transforms")] [SerializeField] private List<Transform> _holesRefPosRow1 = new List<Transform>();
         [Tooltip("Reference transforms for row 1 (second row) - one per column (size 3)")]
-        [FoldoutGroup("Hole Positioning Reference Transforms")][SerializeField] private List<Transform> _holesRefPosRow2 = new List<Transform>();
+        [Foldout("Hole Positioning Reference Transforms")][SerializeField] private List<Transform> _holesRefPosRow2 = new List<Transform>();
 
         
         #endregion
