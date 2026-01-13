@@ -70,8 +70,19 @@ namespace SnakeHole
         public float[] holeProportionBoundaries = { 0.2f, 0.4f, 0.6f, 0.8f };
 
 
-        [Space(20)]
+        [Space] [Space]
+        [Title("Level Looping Config")]
+        [Tooltip("Maximum level ID in the pool (e.g., if you have Level_0.json to Level_49.json, this is 50)")]
+        [Foldout("LevelPoolConfig")]  public int maxLevelId = 50;
+
+        
+        [Tooltip("Level IDs to exclude from infinite mode (e.g., easy levels 1-5)")]
+        [Foldout("LevelPoolConfig")]  public List<int> excludedFromInfinite = new List<int> { 1, 2, 3, 4, 5 };
+        
+        
+        [Space] [Space]
         [Header("Background Images")]
+        [Title("Level Editor Grid Background Images")]
         [SerializeField] private List<GameObject> backgroundImages = new List<GameObject>();
 
         public IReadOnlyList<GameObject> BackgroundImages => backgroundImages;

@@ -17,7 +17,7 @@ namespace SnakeHole
 
         void Start()
         {
-            int level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
+            int level = SaveData.Instance.DisplayLevelNumber;
             _textLevel.text = $"Level {level}";
 
             _buttonReplay.onClick.AddListener(() =>

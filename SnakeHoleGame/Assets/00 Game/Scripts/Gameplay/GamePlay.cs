@@ -169,6 +169,14 @@ namespace SnakeHole
             
             if (Physics.Raycast(ray, out hit))
             {
+                // Check for StorageSlot (locked storage slots)
+                StorageSlot storageSlot = hit.collider.GetComponent<StorageSlot>();
+                if (storageSlot != null && storageSlot.IsLocked)
+                {
+                    StorageSlotClicked(storageSlot);
+                    return;
+                }
+
                 // Check for SnakeClickable (snakes)
                 SnakeClickable snakeClickable = hit.collider.GetComponent<SnakeClickable>();
                 if (snakeClickable != null)
@@ -549,6 +557,39 @@ namespace SnakeHole
             _currentMovable = null;
             _holdTime = 0;
             _isHolding = false;
+        }
+
+        /// <summary>
+        /// Handles click on a storage slot (for unlocking with ad)
+        /// </summary>
+        private void StorageSlotClicked(StorageSlot slot)
+        {
+            if (slot == null || !slot.IsLocked)
+                return;
+
+            // Get GameFlowManager to handle ad unlock
+            GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+            if (flowManager != null)
+            {
+                flowManager.UnlockStorageSlotWithRewardedAd(slot, 
+                    () => 
+                    {
+                        // On reward success - slot is unlocked
+                        Debug.Log($"[GamePlay] Storage slot unlocked successfully!");
+                    },
+                    () => 
+                    {
+                        // On reward failed/cancelled - show message
+                        if (MessageUI.Instance != null)
+                        {
+                            MessageUI.Instance.ShowMessage("Ad Not Available!");
+                        }
+                    });
+            }
+            else
+            {
+                Debug.LogWarning("[GamePlay] GameFlowManager not found! Cannot unlock storage slot.");
+            }
         }
     }
 }

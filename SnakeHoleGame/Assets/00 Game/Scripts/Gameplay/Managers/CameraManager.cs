@@ -23,23 +23,25 @@ namespace SnakeHole
 
         private void Start()
         {
-            EventManager.GamePlay.OnGameStarted += GamePlay_OnGameStarted;
-            EventManager.GamePlay.OnLevelLoaded += GamePlay_OnLevelLoaded;
-            EventManager.GamePlay.OnGamePlay += GamePlay_OnGamePlay;
+            // Auto-find GameManager
+            if (_gameManager == null)
+                _gameManager = FindObjectOfType<GameManager>();
 
+            // Subscribe to level start event
+            GameEvents.OnLevelStart += OnLevelStart;
 
             _camera = Camera.main;
         }
 
-
-        private void GamePlay_OnGamePlay()
+        private void OnDisable()
         {
-            _canInteract = true;
+            GameEvents.OnLevelStart -= OnLevelStart;
         }
 
-        private void GamePlay_OnGameStarted(GameManager gameManager)
+        private void OnLevelStart(int displayLevel, int levelFileId, bool isInfinite)
         {
-            _gameManager = gameManager;
+            _canInteract = true;
+            // Camera setup can be done here if needed
         }
 
 
@@ -82,7 +84,7 @@ namespace SnakeHole
             if (Input.GetMouseButtonUp(0))
             {
                 _isDragging = false;
-                EventManager.GamePlay.OnEnableInteractionEvent(true);
+              //  EventManager.GamePlay.OnEnableInteractionEvent(true);
             }
         }
 
@@ -108,7 +110,7 @@ namespace SnakeHole
 
                 if (difference.sqrMagnitude > _cameraMoveThreshold * _cameraMoveThreshold)
                 {
-                    EventManager.GamePlay.OnEnableInteractionEvent(false);
+                   // EventManager.GamePlay.OnEnableInteractionEvent(false);
                 }
             }
         }
@@ -188,21 +190,8 @@ namespace SnakeHole
 #endregion
 
 
-        private void GamePlay_OnLevelLoaded(Level level)
-        {
-            float x = level.Data.Width/10.0f;
-            float y = level.Data.Height/5.0f;
-            mapMin = new Vector2(-level.Data.Width / 2.0f - x, -level.Data.Height / 2.0f - y);
-            mapMax = new Vector2(level.Data.Width / 2.0f + x, level.Data.Height / 2.0f + y);
-
-            float minSizeByWidth = level.Data.Width / (2f * _camera.aspect);
-            float minSizeByHeight = level.Data.Height / 2f;
-
-            maxZoom = Mathf.Min(minSizeByWidth, minSizeByHeight) + 12;
-            minZoom = Mathf.Max(2f, maxZoom * 0.5f);
-
-            _camera.orthographicSize = maxZoom;
-        }
+        // Camera setup for level bounds - can be called from level builder or GameManager
+        // when level is loaded
 
 
     }

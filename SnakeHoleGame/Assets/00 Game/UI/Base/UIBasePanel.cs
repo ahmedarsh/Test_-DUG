@@ -37,7 +37,7 @@ namespace SnakeHole
             }
         }
 
-        public virtual void Hide(bool withAnim, Action callback)
+        public virtual void Hide(bool withAnim=true, Action callback=null)
         {
             OnHideEvent();
             if (withAnim)

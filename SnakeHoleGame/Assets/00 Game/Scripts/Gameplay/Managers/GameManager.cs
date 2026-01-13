@@ -13,7 +13,7 @@ namespace SnakeHole
     {
         #region Serialize properties
         
-        [SerializeField, Required] private MapManager _mapManager;
+       // [SerializeField, Required] private MapManager _mapManager;
 
         [SerializeField, Required] private GamePlay _gamePlay;
 
@@ -27,12 +27,14 @@ namespace SnakeHole
 
         [SerializeField] private bool _useNewSystem = true; // Toggle to use new JSON system
 
+        [SerializeField] private GameFlowManager _flowManager;
+
         #endregion
 
         #region Public properties
 
         public static GameManager Instance;
-        public MapManager MapManager => _mapManager;
+       // public MapManager MapManager => _mapManager;
 
         public GamePlay GamePlay => _gamePlay;
         
@@ -65,18 +67,23 @@ namespace SnakeHole
 #if !UNITY_EDITOR
             Application.targetFrameRate = 60;
 #endif
-            EventManager.ClearAllEventHandlers();
+            // Auto-find GameFlowManager if not assigned
+            if (_flowManager == null)
+                _flowManager = FindObjectOfType<GameFlowManager>();
+        }
 
-            EventManager.GamePlay.OnGameInit += GamePlay_OnGameInit;
-            EventManager.GamePlay.OnGameOver += GameOver;
-            EventManager.GamePlay.OnGameCompleted += GameCompleted;
-            EventManager.GamePlay.OnGameReplay += GamePlay_OnGameReplay;
-            EventManager.GamePlay.OnNextLevel += GamePlayOnOnNextLevel;
-            EventManager.GamePlay.OnEnableInteraction += GamePlay_OnEnableInteraction;
-            EventManager.GamePlay.OnGamePlay += GamePlay_OnGamePlay;
-            EventManager.GamePlay.OnNeedHint += GamePlay_OnNeedHint;
-            EventManager.GamePlay.OnHinted += GamePlay_OnHinted;
-            EventManager.GamePlay.OnUpperFailNoSpace += GamePlay_OnUpperFailNoSpace;
+        private void OnEnable()
+        {
+            // Subscribe to level events to reload level on start/retry
+            GameEvents.OnLevelStart += OnLevelStart;
+            GameEvents.OnLevelRetry += OnLevelRetry;
+        }
+
+        private void OnDisable()
+        {
+            // Unsubscribe from events
+            GameEvents.OnLevelStart -= OnLevelStart;
+            GameEvents.OnLevelRetry -= OnLevelRetry;
         }
 
         private void GamePlay_OnHinted(SnakeEntity snake)
@@ -94,16 +101,14 @@ namespace SnakeHole
                 return;
 
             IsGameOver = true;
-            EventManager.GamePlay.OnGameOverEvent();
+            // Fail level via GameFlowManager
+            if (_flowManager != null)
+            {
+                _flowManager.FailLevel();
+            }
         }
 
-        private void GamePlay_OnNeedHint()
-        {
-            _mapManager.FindHint((snake) =>
-            {
-                EventManager.GamePlay.OnHintedEvent(snake);
-            });
-        }
+       
 
         private void GamePlay_OnGamePlay()
         {
@@ -133,12 +138,12 @@ namespace SnakeHole
 
         }
 
-        private IEnumerator Start()
+        private void Start()
         {
             EnableInteract = false;
             _gamePlay = GetComponent<GamePlay>();
             _gamePlay.OnSnakeCleared += _gamePlay_OnSnakeCleared;
-            Level = PlayerPrefs.GetInt(Values.GameDataKeys.Level, 1);
+            Level = SaveData.Instance.CurrentLevelFileId;
             
             // Find coordinator if not assigned
             if (_coordinator == null)
@@ -146,56 +151,52 @@ namespace SnakeHole
                 _coordinator = FindObjectOfType<SnakeHoleCoordinator>();
             }
             
-            EventManager.GamePlay.OnGameStartedEvent(this);
-
-            yield return null;
-            EventManager.GamePlay.OnGameInitEvent(this);
+            // Level loading is now handled by OnLevelStart event handler
+            // GameFlowManager will call StartLevel() which triggers GameEvents.OnLevelStart
+            // OnLevelStart will call LoadLevelNewSystem()
         }
 
         #endregion
 
         #region Event handlers
 
-        private void GamePlay_OnGameReplay()
+        // GamePlay_OnGameReplay and GamePlayOnOnNextLevel are now handled by GameFlowManager
+        // RetryLevel() and ContinueNextLevel() methods in GameFlowManager handle scene reloading
+
+        /// <summary>
+        /// Event handler: Called when level starts (boot, continue, or retry)
+        /// </summary>
+        private void OnLevelStart(int displayLevel, int levelFileId, bool isInfinite)
         {
-            LoadGameScene();
+            // Reset game state
+            IsGameOver = false;
+            IsGameCompleted = false;
+            IsPlaying = false;
+            EnableInteract = false;
+
+            // Update level
+            Level = levelFileId;
+
+            // Reload level
+            LoadLevelNewSystem();
         }
 
-        private void GamePlayOnOnNextLevel()
+        /// <summary>
+        /// Event handler: Called when level retries
+        /// </summary>
+        private void OnLevelRetry(int displayLevel, int levelFileId, bool isInfinite)
         {
-            Level++;
-            PlayerPrefs.SetInt(Values.GameDataKeys.Level, Level);
-            PlayerPrefs.Save();
+            // Reset game state
+            IsGameOver = false;
+            IsGameCompleted = false;
+            IsPlaying = false;
+            EnableInteract = false;
 
-            LoadGameScene();
-        }
+            // Update level (should be same as current)
+            Level = levelFileId;
 
-        private void LoadGameScene()
-        {
-            DOTween.KillAll();
-            SceneManager.LoadScene(Values.Game.GameSceneName);
-        }
-
-        private void GamePlay_OnGameInit(GameManager gameManager)
-        {
-            if (_useNewSystem)
-            {
-                // NEW SYSTEM: Load from StreamingAssets and build with SnakeHoleLevelBuilder
-                LoadLevelNewSystem();
-            }
-            else
-            {
-                // OLD SYSTEM: Load from Addressables and use MapManager.Create
-                _levelManager.GetCurrentLevel((level =>
-                {
-                    EventManager.GamePlay.OnLevelLoadedEvent(level);
-                    _mapManager.Create(level, (() =>
-                    {
-                        EventManager.GamePlay.OnLevelCreatedEvent(this, level);
-                        EventManager.GamePlay.OnGamePlayEvent();
-                    }));
-                }));
-            }
+            // Reload level
+            LoadLevelNewSystem();
         }
 
         /// <summary>
@@ -231,9 +232,9 @@ namespace SnakeHole
                 // Build level using SnakeHoleLevelBuilder
                 _levelBuilder.BuildGameplayLevel(levelData, () =>
                 {
-                    // Level built successfully
-                    EventManager.GamePlay.OnLevelCreatedEvent(this, null); // Pass null for old Level, or create wrapper
-                    EventManager.GamePlay.OnGamePlayEvent();
+                    // Level built successfully - enable interaction
+                    EnableInteract = true;
+                    IsPlaying = true;
                 });
             }));
         }
@@ -252,7 +253,11 @@ namespace SnakeHole
             if (IsLevelCleared())
             {
                 IsGameCompleted = true;
-                EventManager.GamePlay.OnGameCompletedEvent();
+                // Complete level via GameFlowManager
+                if (_flowManager != null)
+                {
+                    _flowManager.CompleteLevel();
+                }
             }
         }
 
@@ -262,10 +267,6 @@ namespace SnakeHole
         private bool IsLevelCleared()
         {
             // Check if all snakes are removed from map
-            if (_mapManager.Snakes != null && _mapManager.Snakes.Count != 0)
-            {
-                return false;
-            }
 
             // Check if coordinator has resolved all removed snakes
             if (_coordinator != null && !_coordinator.IsAllResolved)
@@ -289,18 +290,8 @@ namespace SnakeHole
             }*/
         
 
-        public void GameCompleted()
-        {
-            EventManager.UIEvents.OnRequestShowUILevelCompletedEvent(0, false);
-           /* _mapManager.ShowWinDots(0.5f,()=>
-            {
-                
-            });*/
-        }
-        public void GameOver()
-        {
-            EventManager.UIEvents.OnRequestShowUIGameOverEvent(0.5f,false);
-        }
+        // GameCompleted() and GameOver() are now handled by GameFlowManager
+        // UI popups subscribe to GameEvents.OnLevelComplete and GameEvents.OnLevelFail
 
         #endregion
 

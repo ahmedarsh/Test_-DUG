@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "622444623016",
+    "project_id": "snake-hole-db09e",
+    "storage_bucket": "snake-hole-db09e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622444623016:android:6537783f4241a71dcf7e9d",
+        "android_client_info": {
+          "package_name": "com.zplay.SnakeHole"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAWat78yjvIZK-AoELqquwCZ7cUagS3v7s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -17,6 +17,7 @@ namespace SnakeHole
 
         [SerializeField] private Transform _snakeContainer;
         [SerializeField] private AudioSource snakeEnterSound;
+        [SerializeField] private ParticleSystem enterPS;
 
         [Header("Coil Configuration")]
         [SerializeField]
@@ -224,6 +225,15 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Called when user clicks on a locked storage slot to unlock with ad
+        /// </summary>
+        public void WatchAdToUnlockSlot()
+        {
+            // This will be called from GamePlay when slot is clicked
+            // The actual ad logic is handled in GameFlowManager
+        }
+
+        /// <summary>
         /// Updates visual indicators based on state
         /// </summary>
         private void UpdateVisuals()
@@ -242,8 +252,12 @@ namespace SnakeHole
 
         void OnTriggerEnter(Collider other)
         {
-            if(other.gameObject.CompareTag("Head") && !_soundPlayed) snakeEnterSound.Play();
-            _soundPlayed = true;
+            if(other.gameObject.CompareTag("Head") && !_soundPlayed)
+            {
+                enterPS.Play();
+                snakeEnterSound.Play();
+                _soundPlayed = true;
+            }
         }
         #endregion
     }

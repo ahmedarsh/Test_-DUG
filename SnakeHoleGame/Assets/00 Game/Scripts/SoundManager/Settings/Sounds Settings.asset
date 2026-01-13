@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dca9118a5c8000d4a8e90c541798beaf, type: 3}
+  m_Name: Sounds Settings
+  m_EditorClassIdentifier: 
+  audioMixer: {fileID: 24100000, guid: d09d2d3807106614a80376968e74d031, type: 2}
+  masterVolume: 1
+  sfxVolume: 1
+  uiVolume: 1
+  musicVolume: 1
+  mute: 0
+  Sounds:
+  - name: 0
+    type: 0
+    audioClip: {fileID: 8300000, guid: 284b04250edf741bc84b463bcfe748e0, type: 3}
+    usePool: 1
+    loop: 0
+    playOnAwake: 0
+    m_volume: 0.75
+    m_pitch: 1
+    isVibration: 1
+    vibrationType: 2
+    source: {fileID: 0}
+  - name: 2
+    type: 0
+    audioClip: {fileID: 8300000, guid: 10cf6912bfbf340e7832d2c0eeff7f0b, type: 3}
+    usePool: 1
+    loop: 0
+    playOnAwake: 0
+    m_volume: 0.75
+    m_pitch: 1
+    isVibration: 1
+    vibrationType: 1
+    source: {fileID: 0}
+  - name: 4
+    type: 1
+    audioClip: {fileID: 8300000, guid: 2be065b5cab8045c9b0f332f3da6fb99, type: 3}
+    usePool: 1
+    loop: 0
+    playOnAwake: 0
+    m_volume: 1
+    m_pitch: 1
+    isVibration: 1
+    vibrationType: 0
+    source: {fileID: 0}
+  - name: 5
+    type: 0
+    audioClip: {fileID: 8300000, guid: 1451d3d6a50ff46a6819d0eab9a72b60, type: 3}
+    usePool: 0
+    loop: 1
+    playOnAwake: 1
+    m_volume: 1
+    m_pitch: 1
+    isVibration: 0
+    vibrationType: 0
+    source: {fileID: 0}

@@ -302,10 +302,27 @@ namespace SnakeHole
                 if (slot.IsLocked)
                 {
                     slot.Unlock();
+                    SaveData.Instance.UnlockedStorageSlotsCount++;
+                    SaveSystem.SaveProgress();
                     NotifyStorageChanged();
                     return;
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets the first locked slot (for showing failure guide)
+        /// </summary>
+        public StorageSlot GetFirstLockedSlot()
+        {
+            foreach (var slot in _slots)
+            {
+                if (slot.IsLocked)
+                {
+                    return slot;
+                }
+            }
+            return null;
         }
 
         /// <summary>
@@ -341,7 +358,8 @@ namespace SnakeHole
         /// </summary>
         private void NotifyStorageChanged()
         {
-            EventManager.GamePlay.OnStorageChangedEvent(OccupiedSlotsCount, OpenSlotsCount, TotalSlots);
+            // Storage changed event - UI can subscribe to GameEvents if needed
+            // For now, UI can poll or use direct references
         }
 
         #endregion

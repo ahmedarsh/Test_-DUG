@@ -21,7 +21,8 @@ namespace SnakeHole
         [SerializeField] private BorderWaypoints _borderWaypoints;
 
         [SerializeField] private GamePlay _gamePlay;
-        
+
+        [SerializeField] private UILevelFail _levelFailUI;
 
         #endregion
 
@@ -254,16 +255,25 @@ namespace SnakeHole
             // If no matching hole AND no storage space, check for failure
             if (!hasMatchingHole && !hasStorageSpace)
             {
-                // Check if locked slots remain
-                if (_storageManager.LockedSlotsRemaining > 0)
+                // Check if locked slots remain (ad storage available)
+                bool hasAdStorage = _storageManager.LockedSlotsRemaining > 0;
+                
+                // Show failure UI - it will handle showing guide or fail popup
+                if (_levelFailUI != null)
                 {
-                    // Show failure guide with finger animation on ad slot
-                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    _levelFailUI.FailureOccured(canShowFail: !hasAdStorage);
                 }
                 else
                 {
-                    // All slots full - game over
-                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    // Fallback: directly fail if no UI
+                    if (!hasAdStorage)
+                    {
+                        GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+                        if (flowManager != null)
+                        {
+                            flowManager.FailLevel();
+                        }
+                    }
                 }
                 return null; // No target - failure
             }
@@ -315,13 +325,24 @@ namespace SnakeHole
                 else
                 {
                     // No storage target available - failure
-                    if (_storageManager.LockedSlotsRemaining > 0)
+                    bool hasAdStorage = _storageManager.LockedSlotsRemaining > 0;
+                    
+                    // Show failure UI - it will handle showing guide or fail popup
+                    if (_levelFailUI != null)
                     {
-                        EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                        _levelFailUI.FailureOccured(canShowFail: !hasAdStorage);
                     }
                     else
                     {
-                        EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                        // Fallback: directly fail if no UI
+                        if (!hasAdStorage)
+                        {
+                            GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+                            if (flowManager != null)
+                            {
+                                flowManager.FailLevel();
+                            }
+                        }
                     }
                     return null; // No target - failure
                 }
@@ -477,8 +498,7 @@ namespace SnakeHole
                     int slotIndex = _storageManager.GetSlotIndex(snake);
                     int colorId = snake.ColorId;
                     
-                    // Fire storage event
-                    EventManager.GamePlay.OnSnakeStoredEvent(colorId, slotIndex);
+                    // Storage event is now handled by UI/other systems subscribing to GameEvents if needed
                     
                     if (_debugLogs)
                     {
@@ -598,16 +618,24 @@ namespace SnakeHole
             else
             {
                 // No storage available - failure
-                // Check if locked slots remain for failure guide
-                if (_storageManager.LockedSlotsRemaining > 0)
+                bool hasAdStorage = _storageManager.LockedSlotsRemaining > 0;
+                
+                // Show failure UI - it will handle showing guide or fail popup
+                if (_levelFailUI != null)
                 {
-                    // Show failure guide with finger animation on ad slot
-                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    _levelFailUI.FailureOccured(canShowFail: !hasAdStorage);
                 }
                 else
                 {
-                    // All slots full and no more to unlock - show failure popup
-                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    // Fallback: directly fail if no UI
+                    if (!hasAdStorage)
+                    {
+                        GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+                        if (flowManager != null)
+                        {
+                            flowManager.FailLevel();
+                        }
+                    }
                 }
                 _isProcessing = false;
             }
@@ -632,15 +660,24 @@ namespace SnakeHole
             if (_storageManager.FreeSlotsCount == 0)
             {
                 // Storage full - check if locked slots remain
-                if (_storageManager.LockedSlotsRemaining > 0)
+                bool hasAdStorage = _storageManager.LockedSlotsRemaining > 0;
+                
+                // Show failure UI - it will handle showing guide or fail popup
+                if (_levelFailUI != null)
                 {
-                    // Show failure guide with finger animation on ad slot
-                    EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                    _levelFailUI.FailureOccured(canShowFail: !hasAdStorage);
                 }
                 else
                 {
-                    // All slots full and no more to unlock - game over
-                    EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                    // Fallback: directly fail if no UI
+                    if (!hasAdStorage)
+                    {
+                        GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+                        if (flowManager != null)
+                        {
+                            flowManager.FailLevel();
+                        }
+                    }
                 }
                 
                 // Mark processing as done (failure handled)
@@ -683,13 +720,24 @@ namespace SnakeHole
                     else
                     {
                         // No storage target - failure
-                        if (_storageManager.LockedSlotsRemaining > 0)
+                        bool hasAdStorage = _storageManager.LockedSlotsRemaining > 0;
+                        
+                        // Show failure UI - it will handle showing guide or fail popup
+                        if (_levelFailUI != null)
                         {
-                            EventManager.GamePlay.OnStorageUnlockSuggestedEvent();
+                            _levelFailUI.FailureOccured(canShowFail: !hasAdStorage);
                         }
                         else
                         {
-                            EventManager.GamePlay.OnUpperFailNoSpaceEvent();
+                            // Fallback: directly fail if no UI
+                            if (!hasAdStorage)
+                            {
+                                GameFlowManager flowManager = FindObjectOfType<GameFlowManager>();
+                                if (flowManager != null)
+                                {
+                                    flowManager.FailLevel();
+                                }
+                            }
                         }
                         _isProcessing = false;
                     }
@@ -898,7 +946,7 @@ namespace SnakeHole
             // Hole entry complete - consume the hole for VISUAL removal/shift
             // The next hole will become available AFTER the slide animation completes (OnTopHoleReady event)
             _holesManager.ConsumeReservedHole(hole);
-            EventManager.GamePlay.OnSnakeEnteredHoleEvent(colorIndex);
+            // Snake entered hole event is now handled by GameFlowManager/GameEvents if needed
             
             // Notify GamePlay that snake was cleared (for win condition check)
             if (enteredSnake != null && _gamePlay != null)

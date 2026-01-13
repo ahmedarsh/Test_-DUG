@@ -25,17 +25,34 @@ namespace SnakeHole
         #endregion
 
         #region Unity messages
-        private void Start()
+        private void OnEnable()
         {
-            EventManager.UIEvents.OnRequestShowUILevelCompleted += UIEvents_OnRequestShowUILevelCompleted;
-            EventManager.UIEvents.OnRequestShowUIGameOver += UIEvents_OnRequestShowUIGameOver;
+            // Subscribe to new GameEvents
+            GameEvents.OnLevelComplete += OnLevelComplete;
+            GameEvents.OnLevelFail += OnLevelFail;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnLevelComplete -= OnLevelComplete;
+            GameEvents.OnLevelFail -= OnLevelFail;
         }
 
         #endregion
 
         #region Event handlers
 
-        private void UIEvents_OnRequestShowUIGameOver(float delay, bool withAnim)
+        private void OnLevelComplete(int displayLevel, int levelFileId, bool isInfinite)
+        {
+            ShowLevelComplete(0, false);
+        }
+
+        private void OnLevelFail(int displayLevel, int levelFileId, bool isInfinite)
+        {
+            ShowGameOver(0.5f, false);
+        }
+
+        private void ShowGameOver(float delay, bool withAnim)
         {
             if (_uiGameOver != null)
             {
@@ -59,25 +76,15 @@ namespace SnakeHole
             }
         }
 
-        private void UIEvents_OnRequestShowUILevelCompleted(float delay, bool withAnim)
+        private void ShowLevelComplete(float delay, bool withAnim)
         {
             if (_uiLevelComplete != null)
             {
-                StartCoroutine(_Show(delay));
+                StartCoroutine(_ShowComplete(delay));
             }
-            else
-            {
-                // CreatePanel(_uiLevelCompleteAsset, (panel) =>
-                // {
-                //     _uiLevelComplete = panel.GetComponent<UILevelComplete>();
-                //     _uiLevelComplete.OnNextLevel += EventManager.GamePlay.OnNextLevelEvent;
-                //     _uiLevelComplete.OnReplay += EventManager.GamePlay.OnGameReplayEvent;
-                //     _uiLevelComplete.gameObject.SetActive(false);
-                //     StartCoroutine(_Show(delay));
-                // });
-            }
+            // UI popup creation can be handled here if needed
 
-            IEnumerator _Show(float delay)
+            IEnumerator _ShowComplete(float delay)
             {
                 yield return new WaitForSeconds(delay);
                 _uiLevelComplete.Show();

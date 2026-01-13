@@ -26,9 +26,9 @@ MonoBehaviour:
   UserMessagesFailed: 0
   CustomArea: 
   gameKey:
-  - f664e5a3801450938d8d92d2e0a65b35
+  - 80723b2a9c6647c22ec28746843f8d9f
   secretKey:
-  - b7b8ffd750a5f31db0624716e13bba53aa814e46
+  - 8c33395622279133294ef8544e9fb0e53d607913
   Build:
   - 0.1
   SelectedPlatformOrganization:
@@ -62,8 +62,8 @@ MonoBehaviour:
   ResourceItemTypes: []
   ResourceCurrencies: []
   LastCreatedGamePlatform: 0
-  Platforms: 08000000
-  CurrentInspectorState: 3
+  Platforms: 0b000000
+  CurrentInspectorState: 1
   ClosedHints: 
   DisplayHints: 0
   DisplayHintsScrollState: {x: 0, y: 0}
