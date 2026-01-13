@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/ZPlaySDK/Scenes/Ad Splash.unity
+    path: Assets/00 Game/Scenes/Splash.unity
     guid: d5d2077ee145948c38a96f9e57674216
   - enabled: 1
     path: Assets/00 Game/Scenes/Game.unity

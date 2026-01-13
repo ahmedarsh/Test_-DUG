@@ -5,7 +5,7 @@ using UnityEngine.Audio;
 
 public enum SoundName
 {
-    LevelFail,MergeSound, LevelComplete, BuildAndUpgrade, Button , MainBGM
+    LevelFail,SnakeExit ,LevelComplete, SnakeEnterStorage, Button , MainBGM, SnakeEntersHole, SnakeCollide
 }
 public enum VibrationType
 {

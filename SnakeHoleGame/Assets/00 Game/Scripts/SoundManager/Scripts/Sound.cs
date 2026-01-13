@@ -12,8 +12,8 @@ public class Sound
     public AudioClip audioClip;
     [Switch]
     public bool usePool;
-    [ShowIf("@this.usePool == false")] public bool loop = false;
-    [ShowIf("@this.usePool == false")] public bool playOnAwake = false;
+    [HideIf("usePool")] public bool loop = false;
+    [HideIf("usePool")] public bool playOnAwake = false;
     
     //public bool playRandomClip = false;
     [SerializeField, Range(0, 1)] private float m_volume = 1;

@@ -139,10 +139,10 @@ namespace SnakeHole
             _baseRewardText.text = _baseReward.ToString();
 
             // Reset animation positions
-            if (_wellDone != null)
-            {
-                _wellDone.anchoredPosition = new Vector2(0f, Mathf.Abs(_wellDone.anchoredPosition.y));
-            }
+            // if (_wellDone != null)
+            // {
+            //     _wellDone.anchoredPosition = new Vector2(0f, Mathf.Abs(_wellDone.anchoredPosition.y));
+            // }
            
             if (_trophy != null)
             {
@@ -150,7 +150,7 @@ namespace SnakeHole
             }
             if (_bottom != null)
             {
-                _bottom.anchoredPosition = new Vector2(0f, -Mathf.Abs(_bottom.anchoredPosition.y));
+               // _bottom.anchoredPosition = new Vector2(0f, -Mathf.Abs(_bottom.anchoredPosition.y));
                 _bottom.gameObject.SetActive(false);
             }
 
@@ -166,25 +166,21 @@ namespace SnakeHole
             // Animate entrance (additional animations)
             if (_wellDone != null)
             {
-                _wellDone.DOAnchorPosY(-Mathf.Abs(_wellDone.anchoredPosition.y), 0.5f)
-                    .SetEase(Ease.OutBack)
-                    .OnComplete(() =>
-                    {
-                        if (_trophy != null)
-                        {
-                            _trophy.DOScale(Vector3.one, 0.5f).SetEase(Ease.OutBack);
-                        }
-                        if (_bottom != null)
-                        {
-                            _bottom.gameObject.SetActive(true);
-                            _bottom.DOAnchorPosY(Mathf.Abs(_bottom.anchoredPosition.y), 0.5f)
-                                .SetEase(Ease.OutBack)
-                                .OnComplete(() =>
-                                {
-                                    print("Level Complete: Reward multiplier slider and buttons are now visible.");
-                                });
-                        }
-                    });
+                if (_trophy != null)
+                {
+                    _trophy.DOScale(Vector3.one, 0.5f).SetEase(Ease.OutBack);
+                }
+                if (_bottom != null)
+                {
+                    _bottom.gameObject.SetActive(true);
+                    // _bottom.DOAnchorPosY(Mathf.Abs(_bottom.anchoredPosition.y), 0.5f)
+                    //     .SetEase(Ease.OutBack)
+                    //     .OnComplete(() =>
+                    //     {
+                    //         print("Level Complete: Reward multiplier slider and buttons are now visible.");
+                    //     });
+                }
+                
             }
         }
 
@@ -250,25 +246,26 @@ namespace SnakeHole
                     {
                         _trophy.DOScale(Vector3.zero, 0.5f).SetEase(Ease.OutBack);
                     }
-                    if (_wellDone != null)
-                    {
-                        _wellDone.DOAnchorPosY(-_wellDone.anchoredPosition.y, 0.5f).SetEase(Ease.OutBack);
-                    }
-                    if (_bottom != null)
-                    {
-                        _bottom.DOAnchorPosY(-_bottom.anchoredPosition.y, 0.5f)
-                            .SetEase(Ease.OutBack)
-                            .OnComplete(() =>
-                            {
-                                gameObject.SetActive(false);
-                                callback?.Invoke();
-                            });
-                    }
-                    else
+                    // if (_wellDone != null)
+                    // {
+                    //     _wellDone.DOAnchorPosY(-_wellDone.anchoredPosition.y, 0.5f).SetEase(Ease.OutBack);
+                    // }
+                    /*if (_bottom != null)
                     {
                         gameObject.SetActive(false);
                         callback?.Invoke();
+                        // _bottom.DOAnchorPosY(-_bottom.anchoredPosition.y, 0.5f)
+                        //     .SetEase(Ease.OutBack)
+                        //     .OnComplete(() =>
+                        //     {
+                        //         
+                        //     });
                     }
+                    else
+                    {*/
+                        gameObject.SetActive(false);
+                        callback?.Invoke();
+                    /*}*/
                 });
             }
             else

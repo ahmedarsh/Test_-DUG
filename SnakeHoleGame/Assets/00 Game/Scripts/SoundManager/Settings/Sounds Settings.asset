@@ -22,7 +22,7 @@ MonoBehaviour:
   - name: 0
     type: 0
     audioClip: {fileID: 8300000, guid: 284b04250edf741bc84b463bcfe748e0, type: 3}
-    usePool: 1
+    usePool: 0
     loop: 0
     playOnAwake: 0
     m_volume: 0.75
@@ -33,7 +33,7 @@ MonoBehaviour:
   - name: 2
     type: 0
     audioClip: {fileID: 8300000, guid: 10cf6912bfbf340e7832d2c0eeff7f0b, type: 3}
-    usePool: 1
+    usePool: 0
     loop: 0
     playOnAwake: 0
     m_volume: 0.75
@@ -44,7 +44,7 @@ MonoBehaviour:
   - name: 4
     type: 1
     audioClip: {fileID: 8300000, guid: 2be065b5cab8045c9b0f332f3da6fb99, type: 3}
-    usePool: 1
+    usePool: 0
     loop: 0
     playOnAwake: 0
     m_volume: 1
