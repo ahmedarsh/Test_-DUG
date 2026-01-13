@@ -141,6 +141,7 @@ namespace SnakeHole
                 if (wall != null)
                     Destroy(wall);
             }
+            
             _spawnedWalls.Clear();
 
             // Reset occupancy map

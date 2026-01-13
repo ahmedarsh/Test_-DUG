@@ -354,6 +354,56 @@ namespace SnakeHole
         }
 
         /// <summary>
+        /// Clears all stored snakes and resets all slots
+        /// </summary>
+        public void ClearAllStorage()
+        {
+            // Release all stored snakes
+            var snakesToRelease = new List<SnakeEntity>(_snakeToSlot.Keys);
+            foreach (var snake in snakesToRelease)
+            {
+                if (snake != null)
+                {
+                    Release(snake);
+                    // Destroy the snake GameObject
+                    Destroy(snake.gameObject);
+                }
+            }
+
+            // Clear all reservations
+            var reservedSnakes = new List<SnakeEntity>(_reservedBySnake.Keys);
+            foreach (var snake in reservedSnakes)
+            {
+                if (snake != null)
+                {
+                    ReleaseReservation(snake);
+                }
+            }
+
+            // Reset all slots
+            foreach (var slot in _slots)
+            {
+                if (slot != null)
+                {
+                    // Release any stored snake
+                    var storedSnake = slot.Release();
+                    if (storedSnake != null)
+                    {
+                        Destroy(storedSnake.gameObject);
+                    }
+                    // Unreserve if reserved
+                    slot.Unreserve(null);
+                }
+            }
+
+            // Clear dictionaries
+            _snakeToSlot.Clear();
+            _reservedBySnake.Clear();
+
+            NotifyStorageChanged();
+        }
+
+        /// <summary>
         /// Notifies listeners about storage state change
         /// </summary>
         private void NotifyStorageChanged()

@@ -25,7 +25,7 @@ namespace SnakeHole
         [SerializeField] private float _exitBlockRayStartOffset = 0.15f; // forward offset to avoid immediate self overlap
         [SerializeField] private float _exitBlockRayHeightOffset = 0.05f; // lift ray slightly above floor
         [SerializeField] private float _exitBlockClearance = 0.05f; // optional
-        
+
         #endregion
 
         #region Private properties
@@ -229,6 +229,11 @@ namespace SnakeHole
             // Handle snake exit using blocking system
             if (snake != null)
             {
+                // Play snake exit sound
+                if (SoundManager.Instance != null)
+                {
+                    SoundManager.Instance.Play(SoundName.SnakeExit);
+                }
                 HandleSnakeExit(snake);
                 return;
             }
@@ -469,6 +474,12 @@ namespace SnakeHole
         /// </summary>
         private void HandleSnakeExitBlocked(SnakeEntity snake)
         {
+            // Play snake collide sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.SnakeCollide);
+            }
+
             SnakeController controller = snake.GetComponent<SnakeController>();
             if (controller == null)
             {

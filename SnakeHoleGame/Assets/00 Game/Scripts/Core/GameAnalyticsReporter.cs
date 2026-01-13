@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using GameAnalyticsSDK;
 using UnityEngine;
 using ZPlaySDK;
-using ZPlaySDK.Modules.Analytics;
+using ZPlaySDK.Data;
 
 namespace SnakeHole
 {
     /// <summary>
-    /// Subscribes to GameEvents and sends GameAnalytics events.
+    /// Subscribes to GameEvents and sends GameAnalytics events via ZDK_Manager.AnalyticsHandler.
     /// Handles progression events (only in finite mode) and design events.
     /// </summary>
     public class GameAnalyticsReporter : MonoBehaviour
@@ -83,8 +83,7 @@ namespace SnakeHole
             // Send progression event (only if NOT infinite)
             if (!isInfinite)
             {
-                // TODO: Send GA Progression Start event
-                // GameAnalytics.NewProgressionEvent(GAProgressionStatus.Start, "Level_" + levelFileId);
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGAEvent(GAProgressionStatus.Start, $"Level_{levelFileId}");
                 Debug.Log($"[GA] Progression Start: Level_{levelFileId}");
             }
         }
@@ -96,8 +95,7 @@ namespace SnakeHole
             // Send progression event (only if NOT infinite)
             if (!isInfinite)
             {
-                // TODO: Send GA Progression Complete event
-                // GameAnalytics.NewProgressionEvent(GAProgressionStatus.Complete, "Level_" + levelFileId);
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGAEvent(GAProgressionStatus.Complete, $"Level_{levelFileId}");
                 Debug.Log($"[GA] Progression Complete: Level_{levelFileId}");
             }
 
@@ -120,8 +118,7 @@ namespace SnakeHole
             // Send progression event (only if NOT infinite)
             if (!isInfinite)
             {
-                // TODO: Send GA Progression Fail event
-                // GameAnalytics.NewProgressionEvent(GAProgressionStatus.Fail, "Level_" + levelFileId);
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGAEvent(GAProgressionStatus.Fail, $"Level_{levelFileId}");
                 Debug.Log($"[GA] Progression Fail: Level_{levelFileId}");
             }
 
@@ -134,8 +131,7 @@ namespace SnakeHole
             // Send progression event (only if NOT infinite)
             if (!isInfinite)
             {
-                // TODO: Send GA Progression Exit event
-                // GameAnalytics.NewProgressionEvent(GAProgressionStatus.Undefined, "Level_" + levelFileId);
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGAEvent(GAProgressionStatus.Undefined, $"Level_{levelFileId}");
                 Debug.Log($"[GA] Progression Exit: Level_{levelFileId}");
             }
         }
@@ -155,12 +151,12 @@ namespace SnakeHole
 
             if (!alreadySent)
             {
-                
-                // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:startCount", startCount);
+                // Send startCount
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "startCount", startCount);
                 Debug.Log($"[GA] Design Event: Level_{levelFileId} startCount = {startCount}");
 
                 // Send failCount (once per level)
-                // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:failCount", failCount);
+                ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "failCount", failCount);
                 Debug.Log($"[GA] Design Event: Level_{levelFileId} failCount = {failCount}");
 
                 _designEventSentFlags[levelFileId] = true;
@@ -168,22 +164,22 @@ namespace SnakeHole
             }
 
             // Send reviveCountComplete
-            // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:reviveCountComplete", _playthroughRevives);
+            ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "reviveCountComplete", _playthroughRevives);
             Debug.Log($"[GA] Design Event: Level_{levelFileId} reviveCountComplete = {_playthroughRevives}");
 
             // Send playtimeComplete
-            // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:playtimeComplete", playtimeMinutes);
+            ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "playtimeComplete", playtimeMinutes);
             Debug.Log($"[GA] Design Event: Level_{levelFileId} playtimeComplete = {playtimeMinutes} minutes");
         }
 
         private void SendDesignEventsOnFail(int levelFileId, float playtimeMinutes)
         {
             // Send reviveCountFail
-            // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:reviveCountFail", _playthroughRevives);
+            ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "reviveCountFail", _playthroughRevives);
             Debug.Log($"[GA] Design Event: Level_{levelFileId} reviveCountFail = {_playthroughRevives}");
 
             // Send playtimeFail
-            // TODO: GameAnalytics.NewDesignEvent($"Level:Level_{levelFileId}:playtimeFail", playtimeMinutes);
+            ZDK_Manager.Instance?.AnalyticsHandler.SendGADesignEvent("Level", $"Level_{levelFileId}", "playtimeFail", playtimeMinutes);
             Debug.Log($"[GA] Design Event: Level_{levelFileId} playtimeFail = {playtimeMinutes} minutes");
         }
 
@@ -204,8 +200,8 @@ namespace SnakeHole
         /// </summary>
         public void ReportAdEvent(string placement, string adType, string action, string failReason = null)
         {
-            // TODO: Send GA Ad event
-            // Example: GameAnalytics.NewDesignEvent($"ads:{placement}:{adType}:{action}", failReason ?? "");
+            // Ad events are handled directly by AdsFlowController using ZDK_Manager
+            // This method is kept for compatibility but may not be needed
             Debug.Log($"[GA] Ad Event: placement={placement}, type={adType}, action={action}, failReason={failReason}");
         }
 

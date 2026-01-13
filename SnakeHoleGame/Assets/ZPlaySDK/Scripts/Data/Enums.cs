@@ -23,7 +23,7 @@ namespace ZPlaySDK.Data
 	public enum RewardedAdPlacement
 	{
 		None,
-		free_coins,
+		adSlots,
 		ad_bolt,
 		free_box,
 		revive_emptyBolt,

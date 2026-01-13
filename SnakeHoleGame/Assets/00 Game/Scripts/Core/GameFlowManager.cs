@@ -17,6 +17,9 @@ namespace SnakeHole
         [SerializeField] private GameManager _gameManager;
         [SerializeField] private LevelManager _levelManager;
         [SerializeField] private StorageManager _storageManager;
+        [SerializeField] private SnakeHoleCoordinator _coordinator;
+        [SerializeField] private HolesManager _holesManager;
+        [SerializeField] private SnakeHoleLevelBuilder _levelBuilder;
 
         #endregion
 
@@ -55,6 +58,15 @@ namespace SnakeHole
 
             if (_storageManager == null)
                 _storageManager = FindObjectOfType<StorageManager>();
+
+            if (_coordinator == null)
+                _coordinator = FindObjectOfType<SnakeHoleCoordinator>();
+
+            if (_holesManager == null)
+                _holesManager = FindObjectOfType<HolesManager>();
+
+            if (_levelBuilder == null)
+                _levelBuilder = FindObjectOfType<SnakeHoleLevelBuilder>();
         }
 
         private void Start()
@@ -93,6 +105,9 @@ namespace SnakeHole
         /// </summary>
         public void StartLevel(bool isRetry = false)
         {
+            // Reset everything before starting new level
+            ResetGameState();
+
             if (!isRetry && _levelProvider != null)
             {
                 _levelProvider.OnStartNewLevel();
@@ -273,6 +288,44 @@ namespace SnakeHole
                 // Show resume interstitial (handled by AdsFlowController)
                 // This will be called from AdsFlowController when it subscribes to app lifecycle
             }
+        }
+
+        /// <summary>
+        /// Resets all game state: clears storage, holes, coordinator, and level builder
+        /// </summary>
+        private void ResetGameState()
+        {
+            // Clear level builder (removes all snakes, walls, grid cells)
+            if (_levelBuilder != null)
+            {
+                _levelBuilder.ClearLevel();
+            }
+
+            // Clear storage (removes all stored snakes)
+            if (_storageManager != null)
+            {
+                _storageManager.ClearAllStorage();
+            }
+
+            // Reset holes (clears reservations)
+            if (_holesManager != null)
+            {
+                _holesManager.ResetAllHoles();
+            }
+
+            // Reset coordinator (clears queues and dictionaries)
+            if (_coordinator != null)
+            {
+                _coordinator.ResetCoordinator();
+            }
+
+            // Clear GamePlay state
+            if (_gameManager != null && _gameManager.GamePlay != null)
+            {
+                _gameManager.GamePlay.Clear();
+            }
+
+            Debug.Log("[GameFlowManager] ResetGameState: All game state cleared.");
         }
 
         #endregion

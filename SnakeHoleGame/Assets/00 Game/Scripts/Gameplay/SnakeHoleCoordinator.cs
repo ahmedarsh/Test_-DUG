@@ -495,6 +495,12 @@ namespace SnakeHole
                 
                 if (stored)
                 {
+                    // Play snake enter storage sound
+                    if (SoundManager.Instance != null)
+                    {
+                        SoundManager.Instance.Play(SoundName.SnakeEnterStorage);
+                    }
+
                     int slotIndex = _storageManager.GetSlotIndex(snake);
                     int colorId = snake.ColorId;
                     
@@ -914,6 +920,13 @@ namespace SnakeHole
             {
                 Debug.Log($"[Coordinator] Sending snake {snakeEntity.name} (ID: {snakeEntity.ID}) to hole {hole.name} (ColorIndex: {hole.ColorIndex})");
             }
+
+            // Play snake enters hole sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.SnakeEntersHole);
+            }
+
             hole.EnterHole(snakeEntity, () =>
             {
                 if (_debugLogs)
@@ -1371,6 +1384,34 @@ private List<Vector3> BuildCoilPath_SnakeCoil(
                 Debug.Log($"[Coordinator] CheckStoredSnakesAfterStore: Requesting dispatch to check stored snakes.");
             }
             RequestDispatch();
+        }
+
+        /// <summary>
+        /// Resets coordinator state: clears all queues, dictionaries, and counters
+        /// </summary>
+        public void ResetCoordinator()
+        {
+            // Clear all queues
+            _removedSnakesQueue.Clear();
+
+            // Clear all dictionaries
+            _snakeToHole.Clear();
+            _reservedBySnake.Clear();
+            _assignedStorageSlot.Clear();
+            _snakesEnteringHole.Clear();
+
+            // Reset flags
+            _isProcessing = false;
+            _pendingDispatch = false;
+
+            // Reset counters
+            _totalSnakes = 0;
+            _enteredSnakes = 0;
+
+            if (_debugLogs)
+            {
+                Debug.Log("[Coordinator] ResetCoordinator: All state cleared.");
+            }
         }
 
         #endregion

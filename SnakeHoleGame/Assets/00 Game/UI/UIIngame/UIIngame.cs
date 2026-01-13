@@ -38,6 +38,12 @@ namespace SnakeHole
             // Wire retry button to GameFlowManager
             _buttonRestart.onClick.AddListener(() =>
             {
+                // Play button sound
+                if (SoundManager.Instance != null)
+                {
+                    SoundManager.Instance.Play(SoundName.Button);
+                }
+
                 if (_flowManager != null)
                 {
                     _flowManager.RetryLevel();
@@ -46,6 +52,12 @@ namespace SnakeHole
 
             _settingButton.onClick.AddListener(() =>
             {
+                // Play button sound
+                if (SoundManager.Instance != null)
+                {
+                    SoundManager.Instance.Play(SoundName.Button);
+                }
+
                 // Home button - can open settings or exit
                 if (_flowManager != null)
                 {

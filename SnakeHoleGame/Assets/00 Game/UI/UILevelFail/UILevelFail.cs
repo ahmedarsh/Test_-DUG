@@ -146,6 +146,12 @@ namespace SnakeHole
 
         private void OnLevelFail(int displayLevel, int levelFileId, bool isInfinite)
         {
+            // Play level fail sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.LevelFail);
+            }
+
             // This is called when GameFlowManager.FailLevel() is called
             // At this point, we know all storage is full and no ad storage available
             LevelFailed();
@@ -241,6 +247,12 @@ namespace SnakeHole
         /// </summary>
         private void TryAgain()
         {
+            // Play button sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.Button);
+            }
+
             // Hide failure guide if visible
             if (_failureGuide != null)
             {

@@ -1,10 +1,13 @@
 using System;
 using UnityEngine;
+using ZPlaySDK;
+using ZPlaySDK.Core;
+using ZPlaySDK.Data;
 
 namespace SnakeHole
 {
     /// <summary>
-    /// Wrapper for AdsManager that handles ad flow rules:
+    /// Wrapper for ZDK_Manager that handles ad flow rules:
     /// - Banners after level 4
     /// - Interstitials on Continue, Retry, Settings, Fail, Resume (2min)
     /// - Rewarded ads for storage unlock
@@ -86,9 +89,7 @@ namespace SnakeHole
         public void ShowBannerLevel()
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds) return;
-
-            // TODO: _adsManager.ShowBanner("level_bottom");
-            Debug.Log("[Ads] Show banner: level_bottom");
+            ZDK_Manager.Instance?.ShowBannerAd();
         }
 
         /// <summary>
@@ -97,9 +98,7 @@ namespace SnakeHole
         public void ShowBannerComplete()
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds) return;
-
-            // TODO: _adsManager.ShowBanner("complete_bottom");
-            Debug.Log("[Ads] Show banner: complete_bottom");
+            ZDK_Manager.Instance?.ShowBannerAd();
         }
 
         /// <summary>
@@ -107,8 +106,7 @@ namespace SnakeHole
         /// </summary>
         public void HideBanner()
         {
-            // TODO: _adsManager.HideBanner();
-            Debug.Log("[Ads] Hide banner");
+            ZDK_Manager.Instance?.HideBannerAd();
         }
 
         #endregion
@@ -118,7 +116,7 @@ namespace SnakeHole
         /// <summary>
         /// Shows interstitial on Continue button (level complete)
         /// </summary>
-        public void ShowInterstitialContinue(Action onClosed)
+        public void ShowInterstitialContinue(Callback onClosed)
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds)
             {
@@ -126,15 +124,13 @@ namespace SnakeHole
                 return;
             }
 
-            // TODO: _adsManager.ShowInterstitial("continue", onClosed);
-            Debug.Log("[Ads] Show interstitial: continue");
-            onClosed?.Invoke(); // Remove this when AdsManager is integrated
+            ZDK_Manager.Instance?.ShowInterstitialAd(onClosed, null);
         }
 
         /// <summary>
         /// Shows interstitial on Retry button
         /// </summary>
-        public void ShowInterstitialRetry(Action onClosed)
+        public void ShowInterstitialRetry(Callback onClosed)
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds)
             {
@@ -142,15 +138,13 @@ namespace SnakeHole
                 return;
             }
 
-            // TODO: _adsManager.ShowInterstitial("retry", onClosed);
-            Debug.Log("[Ads] Show interstitial: retry");
-            onClosed?.Invoke(); // Remove this when AdsManager is integrated
+            ZDK_Manager.Instance?.ShowInterstitialAd(onClosed, null);
         }
 
         /// <summary>
         /// Shows interstitial on Settings button
         /// </summary>
-        public void ShowInterstitialSettings(Action onClosed)
+        public void ShowInterstitialSettings(Callback onClosed)
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds)
             {
@@ -158,15 +152,13 @@ namespace SnakeHole
                 return;
             }
 
-            // TODO: _adsManager.ShowInterstitial("settings", onClosed);
-            Debug.Log("[Ads] Show interstitial: settings");
-            onClosed?.Invoke(); // Remove this when AdsManager is integrated
+            ZDK_Manager.Instance?.ShowInterstitialAd(onClosed, null);
         }
 
         /// <summary>
         /// Shows interstitial on Fail popup Retry/Close
         /// </summary>
-        public void ShowInterstitialFailRetry(Action onClosed)
+        public void ShowInterstitialFailRetry(Callback onClosed)
         {
             if (!_adsEnabled || SaveData.Instance.RemoveAds)
             {
@@ -174,9 +166,7 @@ namespace SnakeHole
                 return;
             }
 
-            // TODO: _adsManager.ShowInterstitial("fail_retry", onClosed);
-            Debug.Log("[Ads] Show interstitial: fail_retry");
-            onClosed?.Invoke(); // Remove this when AdsManager is integrated
+            ZDK_Manager.Instance?.ShowInterstitialAd(onClosed, null);
         }
 
         /// <summary>
@@ -194,9 +184,7 @@ namespace SnakeHole
 
             if (secondsSinceLastAd >= 120) // 2 minutes
             {
-                // TODO: _adsManager.ShowInterstitial("resume_2min", () => { });
-                Debug.Log("[Ads] Show interstitial: resume_2min");
-                UpdateLastAdTimestamp();
+                ZDK_Manager.Instance?.ShowInterstitialAd(() => { UpdateLastAdTimestamp(); }, null);
             }
         }
 
@@ -207,7 +195,7 @@ namespace SnakeHole
         /// <summary>
         /// Shows rewarded ad for storage slot unlock
         /// </summary>
-        public void ShowRewardedStorageUnlock(Action onReward, Action onClosedOrFail)
+        public void ShowRewardedStorageUnlock(Callback onReward, Callback onClosedOrFail)
         {
             if (SaveData.Instance.RemoveAds)
             {
@@ -216,27 +204,20 @@ namespace SnakeHole
                 return;
             }
 
-            // Report ad event: clicked
-            var gaReporter = FindObjectOfType<GameAnalyticsReporter>();
-            gaReporter?.ReportAdEvent("adSlots", "rewarded_video", "clicked", null);
-
-            // TODO: _adsManager.ShowRewarded("adSlots", 
-            //   onReward: () => {
-            //       UpdateLastAdTimestamp();
-            //       gaReporter?.ReportAdEvent("adSlots", "rewarded_video", "reward_received", null);
-            //       onReward?.Invoke();
-            //   },
-            //   onClosedOrFail: (reason) => {
-            //       gaReporter?.ReportAdEvent("adSlots", "rewarded_video", "failed_show", reason);
-            //       onClosedOrFail?.Invoke();
-            //   }
-            // );
-            
-            Debug.Log("[Ads] Show rewarded: adSlots");
-            // For now, simulate reward (remove when AdsManager is integrated)
-            UpdateLastAdTimestamp();
-            gaReporter?.ReportAdEvent("adSlots", "rewarded_video", "reward_received", null);
-            onReward?.Invoke();
+            ZDK_Manager.Instance?.ShowRewardedVideoAd(
+                RewardedAdPlacement.adSlots,
+                () =>
+                {
+                    // On reward success
+                    UpdateLastAdTimestamp();
+                    onReward?.Invoke();
+                },
+                () =>
+                {
+                    // On closed or failed
+                    onClosedOrFail?.Invoke();
+                }
+            );
         }
 
         #endregion

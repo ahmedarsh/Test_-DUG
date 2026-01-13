@@ -607,6 +607,38 @@ namespace SnakeHole
             public Vector3 Position;
         }
 
+        /// <summary>
+        /// Resets all holes: clears reservations and resets usable holes list
+        /// </summary>
+        public void ResetAllHoles()
+        {
+            // Clear all reservations
+            foreach (var hole in _reservedHoles.Keys)
+            {
+                if (hole != null)
+                {
+                    hole.UnReserve();
+                    Destroy(hole.gameObject);
+                }
+            }
+            _reservedHoles.Clear();
+
+            // Rebuild usable holes list (only row 0 holes)
+            _usableHoles.Clear();
+            foreach (var column in _columns)
+            {
+                for (int i = 0; i < column.Count; i++)
+                {
+                   if(column[i]) Destroy(column[i].gameObject);
+                    // if (column[i] != null && column[i].gameObject.activeSelf && column[i].RowIndex == 0)
+                    // {
+                    //     _usableHoles.Add(column[i]);
+                    // }
+                }
+            }
+            _columns.Clear();
+        }
+
         #endregion
     }
 }

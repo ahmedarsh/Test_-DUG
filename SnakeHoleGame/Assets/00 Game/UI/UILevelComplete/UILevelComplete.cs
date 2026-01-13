@@ -131,8 +131,11 @@ namespace SnakeHole
 
         private void LevelComplete()
         {
-            // Play win sound
-            // AudioManager.Instance?.PlaySFX(SFX.GameWin);
+            // Play level complete sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.LevelComplete);
+            }
 
             ButtonInteractable(true);
             _coinsText.text = SaveData.Instance.Coins.ConvertToString();
@@ -186,6 +189,12 @@ namespace SnakeHole
 
         private void Continue(int reward)
         {
+            // Play button sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.Button);
+            }
+
             // Show interstitial ad
             _adsController?.ShowInterstitialContinue(() =>
             {
@@ -200,6 +209,12 @@ namespace SnakeHole
 
         private void WatchRewardedVideo()
         {
+            // Play button sound
+            if (SoundManager.Instance != null)
+            {
+                SoundManager.Instance.Play(SoundName.Button);
+            }
+
             ButtonInteractable(false);
             int reward = _rewardSlider != null ? _rewardSlider.GetFinalReward() : _baseReward;
 
